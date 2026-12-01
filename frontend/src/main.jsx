@@ -270,6 +270,7 @@ function App() {
   const [carModal, setCarModal] = useState(false);
 
   const [selectedCountry, setSelectedCountry] = useState('RU');
+  const [countryOpen, setCountryOpen] = useState(false);
 
   const [spinning, setSpinning] = useState(false);
   const [spinPreview, setSpinPreview] = useState('');
@@ -297,6 +298,10 @@ function App() {
   const selectedCar = cars.find(
     car => car.id === selectedCarId
   );
+
+  const activeCountry =
+    COUNTRIES.find(country => country.code === selectedCountry) ||
+    COUNTRIES[1];
 
   useEffect(() => {
     let active = true;
@@ -778,22 +783,71 @@ function App() {
             </p>
 
             <div className="country-selector">
-              <label htmlFor="spin-country">
-                СТРАНА НОМЕРНОГО ЗНАКА
-              </label>
+              <label>СТРАНА НОМЕРНОГО ЗНАКА</label>
 
-              <select
-                id="spin-country"
-                value={selectedCountry}
-                onChange={e => setSelectedCountry(e.target.value)}
-                disabled={spinning || !!spinResult}
-              >
-                {COUNTRIES.map(country => (
-                  <option key={country.code} value={country.code}>
-                    {country.flag} {country.name} — {country.format}
-                  </option>
-                ))}
-              </select>
+              <div className="country-picker">
+                <button
+                  type="button"
+                  className="country-picker-trigger"
+                  onClick={() => setCountryOpen(prev => !prev)}
+                  disabled={spinning || !!spinResult}
+                  aria-expanded={countryOpen}
+                >
+                  <span className="country-picker-flag">
+                    {activeCountry.flag}
+                  </span>
+
+                  <span className="country-picker-info">
+                    <b>{activeCountry.name}</b>
+                    <small>{activeCountry.format}</small>
+                  </span>
+
+                  <ChevronRight
+                    className={
+                      countryOpen
+                        ? 'country-picker-arrow open'
+                        : 'country-picker-arrow'
+                    }
+                    size={20}
+                  />
+                </button>
+
+                {countryOpen && (
+                  <div className="country-picker-list">
+                    {COUNTRIES.map(country => (
+                      <button
+                        type="button"
+                        key={country.code}
+                        className={
+                          selectedCountry === country.code
+                            ? 'country-picker-option selected'
+                            : 'country-picker-option'
+                        }
+                        onClick={() => {
+                          setSelectedCountry(country.code);
+                          setCountryOpen(false);
+                        }}
+                      >
+                        <span className="country-picker-flag">
+                          {country.flag}
+                        </span>
+
+                        <span className="country-picker-info">
+                          <b>{country.name}</b>
+                          <small>{country.format}</small>
+                        </span>
+
+                        {selectedCountry === country.code && (
+                          <CheckCircle
+                            size={18}
+                            className="country-picker-check"
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className={`spin-machine ${spinning ? 'is-spinning' : ''}`}>
