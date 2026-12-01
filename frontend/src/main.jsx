@@ -36,19 +36,39 @@ const INITIAL_GAME = {
   plates: [{
     id: 1,
     code: 'А 777 АА 99',
-    country: '🇸🇪',
+    country: 'RU',
     rarity: 'Необычный',
     price: 2500000
   }]
 };
 
-const DEMO_CODES = [
-  'А 123 ВС 77',
-  'А 777 АА 99',
-  '777 ABC 01',
-  'ABC 777',
-  'А 001 АА',
-  'А 000 АА'
+// Буквы, разрешённые в российских регистрационных номерах
+const PLATE_LETTERS = [
+  'А', 'В', 'Е', 'К', 'М', 'Н',
+  'О', 'Р', 'С', 'Т', 'У', 'Х'
+];
+
+// Реальные коды регионов РФ
+const REGIONS = [
+  '01', '02', '03', '04', '05', '06', '07',
+  '08', '09', '10', '11', '12', '13', '14',
+  '15', '16', '17', '18', '19', '21', '22',
+  '23', '24', '25', '26', '27', '28', '29',
+  '30', '31', '32', '33', '34', '35', '36',
+  '37', '38', '39', '40', '41', '42', '43',
+  '44', '45', '46', '47', '48', '49', '50',
+  '51', '52', '53', '54', '55', '56', '57',
+  '58', '59', '60', '61', '62', '63', '64',
+  '65', '66', '67', '68', '69', '70', '71',
+  '72', '73', '74', '75', '76', '77', '78',
+  '79', '86', '87', '89', '90', '91', '92',
+  '93', '94', '95', '97', '98', '99',
+  '102', '116', '123', '124', '125', '134',
+  '142', '150', '152', '154', '159', '161',
+  '163', '164', '173', '174', '177', '178',
+  '186', '190', '196', '197', '199', '702',
+  '716', '750', '761', '763', '774', '777',
+  '790', '797', '799'
 ];
 
 function loadGame() {
@@ -69,15 +89,54 @@ function loadGame() {
   return INITIAL_GAME;
 }
 
-function LicensePlate({ code, country = '🇷🇺', large = false }) {
+function randomItem(items) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function generatePlateCode() {
+  const letter = () => randomItem(PLATE_LETTERS);
+  const digits = Math.floor(Math.random() * 900) + 100;
+
+  return `${letter()} ${digits} ${letter()}${letter()} ${randomItem(REGIONS)}`;
+}
+
+function getPlateParts(code = '') {
+  const match = code.match(
+    /^([АВЕКМНОРСТУХ])\s*(\d{3})\s*([АВЕКМНОРСТУХ]{2})\s*(\d{2,3})$/
+  );
+
+  if (!match) {
+    return {
+      main: code,
+      region: ''
+    };
+  }
+
+  return {
+    main: `${match[1]} ${match[2]} ${match[3]}`,
+    region: match[4]
+  };
+}
+
+function LicensePlate({ code, large = false }) {
+  const parts = getPlateParts(code);
+
   return (
     <div className={`physical-plate ${large ? 'physical-plate-large' : ''}`}>
-      <div className="physical-plate-country">
-        <span>{country}</span>
+      <div className="physical-plate-flag">
+        <span className="rus-mark">RUS</span>
+      </div>
+
+      <div className="physical-plate-main">
+        <div className="physical-plate-code">
+          {parts.main}
+        </div>
+      </div>
+
+      <div className="physical-plate-region">
+        <b>{parts.region || '—'}</b>
         <small>RUS</small>
       </div>
-      <div className="physical-plate-code">{code}</div>
-      <div className="physical-plate-region">RUS</div>
     </div>
   );
 }
@@ -86,31 +145,38 @@ function CarVisual({ car, plate, large = false }) {
   return (
     <div className={`car-visual ${large ? 'car-visual-large' : ''}`}>
       <div className="car-visual-glow" />
+
       <div className="car-visual-top">
         <div className="car-visual-roof" />
         <div className="car-visual-window" />
       </div>
+
       <div className="car-visual-body">
         <div className="car-visual-hood" />
+
         <div className="car-visual-grille">
           <span />
           <span />
           <span />
         </div>
+
         <div className="car-visual-lights">
           <i />
           <i />
         </div>
+
         {plate && (
           <div className="car-visual-mounted-plate">
-            <LicensePlate code={plate.code} country={plate.country} />
+            <LicensePlate code={plate.code} />
           </div>
         )}
       </div>
+
       <div className="car-visual-wheels">
         <i />
         <i />
       </div>
+
       <div className="car-visual-caption">
         {car.name || `${car.brand || ''} ${car.model || ''}`}
       </div>
@@ -222,10 +288,8 @@ function App() {
     return matchesCategory && matchesSearch;
   });
 
-  // Генерация награды
+  // Генерация российского номера и награды
   const generatePlate = () => {
-    const countries = ['🇺🇦', '🇷🇺', '🇸🇪', '🇬🇪', '🇰🇿', '🇦🇲'];
-
     const rarity = [
       'Обычный',
       'Необычный',
@@ -254,17 +318,18 @@ function App() {
       r > 0.3 ? 1 : 0;
 
     return {
-      id: Date.now() + Math.floor(Math.random() * 1000),
-      code: DEMO_CODES[tier],
-      country: countries[Math.floor(Math.random() * countries.length)],
+      id: Date.now() + Math.floor(Math.random() * 100000),
+      code: generatePlateCode(),
+      country: 'RU',
       rarity: rarity[tier],
       price: prices[tier]
     };
   };
 
-  // Анимация прокрутки
+  // Анимация прокрутки.
+  // Выигрыш пока не попадает в инвентарь — сначала нужен выбор игрока.
   const spin = () => {
-    if (spinning) return;
+    if (spinning || spinResult) return;
 
     setSpinning(true);
     setShowWin(false);
@@ -280,12 +345,9 @@ function App() {
     const animate = () => {
       const elapsed = Date.now() - start;
       const progress = Math.min(elapsed / duration, 1);
-
       const delay = 45 + Math.pow(progress, 3) * 230;
 
-      setSpinPreview(
-        DEMO_CODES[Math.floor(Math.random() * DEMO_CODES.length)]
-      );
+      setSpinPreview(generatePlateCode());
 
       count++;
 
@@ -294,13 +356,6 @@ function App() {
       } else {
         setSpinPreview(result.code);
         setSpinResult(result);
-
-        setGame(prev => ({
-          ...prev,
-          spins: prev.spins + 1,
-          plates: [...prev.plates, result]
-        }));
-
         setSpinning(false);
         setShowWin(true);
       }
@@ -309,6 +364,42 @@ function App() {
     animate();
   };
 
+  // Оставить выигранный номер
+  const keepWonPlate = () => {
+    if (!spinResult || spinning) return;
+
+    const prize = spinResult;
+
+    setGame(prev => ({
+      ...prev,
+      spins: prev.spins + 1,
+      plates: [...prev.plates, prize]
+    }));
+
+    setSpinResult(null);
+    setShowWin(false);
+    setSpinPreview('');
+  };
+
+  // Продать выигранный номер государству
+  const sellWonPlate = () => {
+    if (!spinResult || spinning) return;
+
+    const prize = spinResult;
+    const payout = Math.floor(prize.price * 0.5);
+
+    setGame(prev => ({
+      ...prev,
+      balance: prev.balance + payout,
+      spins: prev.spins + 1
+    }));
+
+    setSpinResult(null);
+    setShowWin(false);
+    setSpinPreview('');
+  };
+
+  // Продажа номера из инвентаря
   const sellPlate = plate => {
     const installedCar = getCarForPlate(plate.id);
 
@@ -515,21 +606,27 @@ function App() {
 
             <div className={`spin-machine ${spinning ? 'is-spinning' : ''}`}>
               <div className="spin-machine-label">
-                {spinning ? 'ПОИСК НОМЕРА...' : showWin ? 'НОВЫЙ НОМЕР!' : 'ГОТОВ К ОХОТЕ'}
+                {spinning
+                  ? 'ПОИСК НОМЕРА...'
+                  : spinResult
+                    ? 'ВЫБЕРИ СУДЬБУ НОМЕРА'
+                    : 'ГОТОВ К ОХОТЕ'}
               </div>
+
               <div className="spin-machine-window">
                 <LicensePlate
-                  code={spinPreview || 'Н Н Н Н Н Н'}
-                  country="🇷🇺"
+                  code={spinPreview || 'А 000 АА 77'}
                   large
                 />
               </div>
+
               {spinning && (
                 <div className="spin-machine-light">
                   <Sparkles size={18} />
                   УДАЧА УЖЕ БЛИЗКО
                 </div>
               )}
+
               {showWin && spinResult && (
                 <div className="spin-win">
                   <Sparkles size={18} />
@@ -538,32 +635,50 @@ function App() {
               )}
             </div>
 
-            <button
-              className="primary"
-              onClick={spin}
-              disabled={spinning}
-            >
-              <Ticket size={18} />
-              {spinning ? 'ИДЁТ ПРОКРУТКА...' : 'ПРОКРУТИТЬ НОМЕР'}
-              <ChevronRight size={18} />
-            </button>
-
-            {spinResult && !spinning && (
-              <div className="reveal">
-                <div className="reveal-label">
-                  ПОСЛЕДНИЙ ВЫИГРАННЫЙ НОМЕР
+            {spinResult && !spinning ? (
+              <div className="prize-choice">
+                <div className="prize-choice-title">
+                  НОМЕР ВЫПАЛ!
                 </div>
-                <LicensePlate
-                  code={spinResult.code}
-                  country={spinResult.country}
-                  large
-                />
+
                 <p>
-                  {spinResult.country}
-                  {' · '}
-                  {spinResult.rarity}
+                  {spinResult.code} · {spinResult.rarity}
                 </p>
+
+                <div className="prize-choice-value">
+                  Полная стоимость: {money(spinResult.price)}
+                </div>
+
+                <button
+                  className="primary"
+                  onClick={keepWonPlate}
+                >
+                  <Ticket size={18} />
+                  ОСТАВИТЬ В ИНВЕНТАРЕ
+                </button>
+
+                <button
+                  className="secondary"
+                  onClick={sellWonPlate}
+                >
+                  <Coins size={18} />
+                  ПРОДАТЬ ГОСУДАРСТВУ · {money(Math.floor(spinResult.price * 0.5))}
+                </button>
+
+                <small className="prize-choice-note">
+                  При продаже начисляется 50% стоимости номера.
+                </small>
               </div>
+            ) : (
+              <button
+                className="primary"
+                onClick={spin}
+                disabled={spinning}
+              >
+                <Ticket size={18} />
+                {spinning ? 'ИДЁТ ПРОКРУТКА...' : 'ПРОКРУТИТЬ НОМЕР'}
+                <ChevronRight size={18} />
+              </button>
             )}
           </section>
         </>
@@ -620,6 +735,7 @@ function App() {
                     </div>
                   )}
                 </div>
+
                 <ChevronRight size={20} />
               </div>
             );
@@ -657,8 +773,8 @@ function App() {
                 return (
                   <div className="inventory" key={plate.id}>
                     <div onClick={() => openPlate(plate.id)}>
-                      <LicensePlate code={plate.code} country={plate.country} />
-                      <b>{plate.country} · {plate.rarity}</b>
+                      <LicensePlate code={plate.code} />
+                      <b>RUS · {plate.rarity}</b>
                       <p>
                         {car
                           ? `Установлен на ${getCarName(car)}`
@@ -848,14 +964,17 @@ function App() {
             <div className="modal-plate">
               <LicensePlate
                 code={selectedPlate.code}
-                country={selectedPlate.country}
                 large
               />
             </div>
 
             <div className="plate-details">
               <div className="detail-row">
-                <span>Страна</span><b>{selectedPlate.country}</b>
+                <span>Страна</span><b>Россия</b>
+              </div>
+              <div className="detail-row">
+                <span>Регион</span>
+                <b>{getPlateParts(selectedPlate.code).region || '—'}</b>
               </div>
               <div className="detail-row">
                 <span>Редкость</span><b>{selectedPlate.rarity}</b>
@@ -983,7 +1102,7 @@ function App() {
       </nav>
 
       <footer>
-        NUMBER HUNTER <span>· DEMO BUILD 0.5</span>
+        NUMBER HUNTER <span>· DEMO BUILD 0.6</span>
       </footer>
     </div>
   );
