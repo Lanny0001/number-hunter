@@ -1,0 +1,819 @@
+{
+  "businesses": [
+    {
+      "id": 1,
+      "name": "Автомойка",
+      "price": 1000000,
+      "daily_income": 50000,
+      "state_buyback": 600000
+    },
+    {
+      "id": 2,
+      "name": "Шиномонтаж",
+      "price": 3000000,
+      "daily_income": 120000,
+      "state_buyback": 1800000
+    },
+    {
+      "id": 3,
+      "name": "Автосервис",
+      "price": 5000000,
+      "daily_income": 200000,
+      "state_buyback": 3000000
+    },
+    {
+      "id": 4,
+      "name": "Детейлинг-центр",
+      "price": 8000000,
+      "daily_income": 320000,
+      "state_buyback": 4800000
+    },
+    {
+      "id": 5,
+      "name": "АЗС",
+      "price": 12000000,
+      "daily_income": 480000,
+      "state_buyback": 7200000
+    },
+    {
+      "id": 6,
+      "name": "Автостоянка",
+      "price": 15000000,
+      "daily_income": 600000,
+      "state_buyback": 9000000
+    },
+    {
+      "id": 7,
+      "name": "Тюнинг-ателье",
+      "price": 20000000,
+      "daily_income": 800000,
+      "state_buyback": 12000000
+    },
+    {
+      "id": 8,
+      "name": "Автосалон б/у",
+      "price": 25000000,
+      "daily_income": 1000000,
+      "state_buyback": 15000000
+    },
+    {
+      "id": 9,
+      "name": "Прокат автомобилей",
+      "price": 30000000,
+      "daily_income": 1200000,
+      "state_buyback": 18000000
+    },
+    {
+      "id": 10,
+      "name": "Премиум автосалон",
+      "price": 40000000,
+      "daily_income": 1600000,
+      "state_buyback": 24000000
+    },
+    {
+      "id": 11,
+      "name": "Магазин автозапчастей",
+      "price": 50000000,
+      "daily_income": 2000000,
+      "state_buyback": 30000000
+    },
+    {
+      "id": 12,
+      "name": "Логистическая компания",
+      "price": 65000000,
+      "daily_income": 2600000,
+      "state_buyback": 39000000
+    },
+    {
+      "id": 13,
+      "name": "Автомобильный аукцион",
+      "price": 80000000,
+      "daily_income": 3200000,
+      "state_buyback": 48000000
+    },
+    {
+      "id": 14,
+      "name": "Дилерский центр",
+      "price": 100000000,
+      "daily_income": 4000000,
+      "state_buyback": 60000000
+    },
+    {
+      "id": 15,
+      "name": "Завод автодеталей",
+      "price": 125000000,
+      "daily_income": 5000000,
+      "state_buyback": 75000000
+    },
+    {
+      "id": 16,
+      "name": "Пятизвёздочный отель",
+      "price": 150000000,
+      "daily_income": 6000000,
+      "state_buyback": 90000000
+    },
+    {
+      "id": 17,
+      "name": "Торговый центр",
+      "price": 180000000,
+      "daily_income": 7200000,
+      "state_buyback": 108000000
+    },
+    {
+      "id": 18,
+      "name": "Авиационный ангар",
+      "price": 210000000,
+      "daily_income": 8400000,
+      "state_buyback": 126000000
+    },
+    {
+      "id": 19,
+      "name": "Агентство недвижимости",
+      "price": 240000000,
+      "daily_income": 9600000,
+      "state_buyback": 144000000
+    },
+    {
+      "id": 20,
+      "name": "Автомобильный завод",
+      "price": 270000000,
+      "daily_income": 10800000,
+      "state_buyback": 162000000
+    },
+    {
+      "id": 21,
+      "name": "Бизнес-центр",
+      "price": 300000000,
+      "daily_income": 12000000,
+      "state_buyback": 180000000
+    },
+    {
+      "id": 22,
+      "name": "Нефтеперерабатывающий завод",
+      "price": 340000000,
+      "daily_income": 13600000,
+      "state_buyback": 204000000
+    },
+    {
+      "id": 23,
+      "name": "Морской порт",
+      "price": 380000000,
+      "daily_income": 15200000,
+      "state_buyback": 228000000
+    },
+    {
+      "id": 24,
+      "name": "Международный аэропорт",
+      "price": 450000000,
+      "daily_income": 18000000,
+      "state_buyback": 270000000
+    },
+    {
+      "id": 25,
+      "name": "Автомобильная корпорация",
+      "price": 500000000,
+      "daily_income": 20000000,
+      "state_buyback": 300000000
+    }
+  ],
+  "cars": [
+    {
+      "id": 1,
+      "name": "Toyota Camry",
+      "price": 5000000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 2,
+      "name": "BMW M3",
+      "price": 5500000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 3,
+      "name": "BMW M5",
+      "price": 6100000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 4,
+      "name": "BMW X5",
+      "price": 6700000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 5,
+      "name": "BMW X6",
+      "price": 7400000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 6,
+      "name": "Mercedes-Benz C-Class",
+      "price": 8200000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 7,
+      "name": "Mercedes-Benz E-Class",
+      "price": 9100000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 8,
+      "name": "Mercedes-Benz S-Class",
+      "price": 10000000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 9,
+      "name": "Mercedes-AMG GT",
+      "price": 11100000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 10,
+      "name": "Mercedes-Benz G-Class",
+      "price": 12200000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 11,
+      "name": "Audi A4",
+      "price": 13500000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 12,
+      "name": "Audi A6",
+      "price": 14900000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 13,
+      "name": "Audi RS6",
+      "price": 16500000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 14,
+      "name": "Audi Q7",
+      "price": 18300000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 15,
+      "name": "Audi R8",
+      "price": 20200000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 16,
+      "name": "Volkswagen Golf R",
+      "price": 22300000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 17,
+      "name": "Volkswagen Passat",
+      "price": 24700000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 18,
+      "name": "Volkswagen Tiguan",
+      "price": 27200000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 19,
+      "name": "Skoda Octavia",
+      "price": 30100000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 20,
+      "name": "Skoda Superb",
+      "price": 33300000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 21,
+      "name": "Toyota Corolla",
+      "price": 36800000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 22,
+      "name": "Toyota Land Cruiser",
+      "price": 40600000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 23,
+      "name": "Toyota Supra",
+      "price": 44900000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 24,
+      "name": "Lexus ES",
+      "price": 49600000,
+      "category": "Комфорт"
+    },
+    {
+      "id": 25,
+      "name": "Lexus LX",
+      "price": 54900000,
+      "category": "Премиум"
+    },
+    {
+      "id": 26,
+      "name": "Lexus LC",
+      "price": 60600000,
+      "category": "Премиум"
+    },
+    {
+      "id": 27,
+      "name": "Porsche 911 Carrera",
+      "price": 67000000,
+      "category": "Премиум"
+    },
+    {
+      "id": 28,
+      "name": "Porsche 911 Turbo S",
+      "price": 74000000,
+      "category": "Премиум"
+    },
+    {
+      "id": 29,
+      "name": "Porsche Cayenne",
+      "price": 81800000,
+      "category": "Премиум"
+    },
+    {
+      "id": 30,
+      "name": "Porsche Panamera",
+      "price": 90400000,
+      "category": "Премиум"
+    },
+    {
+      "id": 31,
+      "name": "Range Rover Sport",
+      "price": 99900000,
+      "category": "Премиум"
+    },
+    {
+      "id": 32,
+      "name": "Range Rover Vogue",
+      "price": 110400000,
+      "category": "Премиум"
+    },
+    {
+      "id": 33,
+      "name": "Jaguar F-Type",
+      "price": 122000000,
+      "category": "Премиум"
+    },
+    {
+      "id": 34,
+      "name": "Jaguar F-Pace",
+      "price": 134800000,
+      "category": "Премиум"
+    },
+    {
+      "id": 35,
+      "name": "Tesla Model 3",
+      "price": 149000000,
+      "category": "Премиум"
+    },
+    {
+      "id": 36,
+      "name": "Tesla Model S",
+      "price": 164600000,
+      "category": "Премиум"
+    },
+    {
+      "id": 37,
+      "name": "Tesla Model X",
+      "price": 181900000,
+      "category": "Премиум"
+    },
+    {
+      "id": 38,
+      "name": "Tesla Model Y",
+      "price": 201000000,
+      "category": "Премиум"
+    },
+    {
+      "id": 39,
+      "name": "Nissan GT-R",
+      "price": 222100000,
+      "category": "Премиум"
+    },
+    {
+      "id": 40,
+      "name": "Nissan 370Z",
+      "price": 245500000,
+      "category": "Премиум"
+    },
+    {
+      "id": 41,
+      "name": "Ford Mustang",
+      "price": 271300000,
+      "category": "Премиум"
+    },
+    {
+      "id": 42,
+      "name": "Ford Focus ST",
+      "price": 299700000,
+      "category": "Премиум"
+    },
+    {
+      "id": 43,
+      "name": "Chevrolet Camaro",
+      "price": 331200000,
+      "category": "Премиум"
+    },
+    {
+      "id": 44,
+      "name": "Chevrolet Corvette",
+      "price": 366000000,
+      "category": "Премиум"
+    },
+    {
+      "id": 45,
+      "name": "Dodge Challenger",
+      "price": 404400000,
+      "category": "Премиум"
+    },
+    {
+      "id": 46,
+      "name": "Dodge Charger",
+      "price": 446900000,
+      "category": "Премиум"
+    },
+    {
+      "id": 47,
+      "name": "Jeep Wrangler",
+      "price": 493800000,
+      "category": "Премиум"
+    },
+    {
+      "id": 48,
+      "name": "Jeep Grand Cherokee",
+      "price": 545700000,
+      "category": "Премиум"
+    },
+    {
+      "id": 49,
+      "name": "Cadillac Escalade",
+      "price": 603000000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 50,
+      "name": "Cadillac CT5-V",
+      "price": 666300000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 51,
+      "name": "Ferrari 488",
+      "price": 736300000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 52,
+      "name": "Ferrari F8 Tributo",
+      "price": 813600000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 53,
+      "name": "Ferrari SF90",
+      "price": 899100000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 54,
+      "name": "Ferrari Roma",
+      "price": 993500000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 55,
+      "name": "Lamborghini Huracan",
+      "price": 1097800000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 56,
+      "name": "Lamborghini Aventador",
+      "price": 1213000000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 57,
+      "name": "Lamborghini Urus",
+      "price": 1340400000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 58,
+      "name": "Lamborghini Revuelto",
+      "price": 1481200000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 59,
+      "name": "McLaren 720S",
+      "price": 1636700000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 60,
+      "name": "McLaren Artura",
+      "price": 1808600000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 61,
+      "name": "McLaren P1",
+      "price": 1998500000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 62,
+      "name": "Aston Martin Vantage",
+      "price": 2208300000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 63,
+      "name": "Aston Martin DB11",
+      "price": 2440200000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 64,
+      "name": "Aston Martin DBS",
+      "price": 2696400000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 65,
+      "name": "Bentley Continental GT",
+      "price": 2979500000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 66,
+      "name": "Bentley Bentayga",
+      "price": 3292400000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 67,
+      "name": "Rolls-Royce Ghost",
+      "price": 3638100000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 68,
+      "name": "Rolls-Royce Cullinan",
+      "price": 4020100000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 69,
+      "name": "Rolls-Royce Phantom",
+      "price": 4442200000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 70,
+      "name": "Maserati Ghibli",
+      "price": 4908700000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 71,
+      "name": "Maserati MC20",
+      "price": 5424100000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 72,
+      "name": "Alfa Romeo Giulia QV",
+      "price": 5993600000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 73,
+      "name": "Subaru WRX STI",
+      "price": 6622900000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 74,
+      "name": "Mitsubishi Lancer Evo",
+      "price": 7318400000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 75,
+      "name": "Honda Civic Type R",
+      "price": 8086800000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 76,
+      "name": "Honda Accord",
+      "price": 8935900000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 77,
+      "name": "Mazda MX-5",
+      "price": 9874200000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 78,
+      "name": "Mazda 6",
+      "price": 10911000000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 79,
+      "name": "Hyundai Sonata",
+      "price": 12056600000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 80,
+      "name": "Hyundai Tucson",
+      "price": 13322600000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 81,
+      "name": "Kia Stinger",
+      "price": 14721500000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 82,
+      "name": "Kia K5",
+      "price": 16267200000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 83,
+      "name": "Genesis G80",
+      "price": 17975300000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 84,
+      "name": "Genesis GV80",
+      "price": 19862700000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 85,
+      "name": "Volvo S60",
+      "price": 21948300000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 86,
+      "name": "Volvo XC90",
+      "price": 24252800000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 87,
+      "name": "Polestar 2",
+      "price": 26799400000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 88,
+      "name": "Mini Cooper S",
+      "price": 29613300000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 89,
+      "name": "Renault Megane RS",
+      "price": 32722800000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 90,
+      "name": "Peugeot 508",
+      "price": 36158600000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 91,
+      "name": "Citroen C5 X",
+      "price": 39955300000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 92,
+      "name": "Lada Vesta Sport",
+      "price": 44150600000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 93,
+      "name": "Lada Niva Travel",
+      "price": 48786400000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 94,
+      "name": "UAZ Patriot",
+      "price": 53909000000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 95,
+      "name": "Bugatti Chiron",
+      "price": 59569500000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 96,
+      "name": "Bugatti Tourbillon",
+      "price": 65824300000,
+      "category": "Суперкары"
+    },
+    {
+      "id": 97,
+      "name": "Koenigsegg Jesko",
+      "price": 72735800000,
+      "category": "Гиперкары"
+    },
+    {
+      "id": 98,
+      "name": "Pagani Huayra",
+      "price": 80373100000,
+      "category": "Гиперкары"
+    },
+    {
+      "id": 99,
+      "name": "Lotus Emira",
+      "price": 88812300000,
+      "category": "Гиперкары"
+    },
+    {
+      "id": 100,
+      "name": "Rimac Nevera",
+      "price": 850000000,
+      "category": "Гиперкары"
+    }
+  ],
+  "countries": [
+    {
+      "code": "UA",
+      "name": "Украина",
+      "flag": "🇺🇦",
+      "format": "AA 1234 BB"
+    },
+    {
+      "code": "RU",
+      "name": "Россия",
+      "flag": "🇷🇺",
+      "format": "А 123 АА 77"
+    },
+    {
+      "code": "SE",
+      "name": "Швеция",
+      "flag": "🇸🇪",
+      "format": "ABC 123"
+    },
+    {
+      "code": "GE",
+      "name": "Грузия",
+      "flag": "🇬🇪",
+      "format": "AB 123 CD"
+    },
+    {
+      "code": "KZ",
+      "name": "Казахстан",
+      "flag": "🇰🇿",
+      "format": "123 ABC 01"
+    },
+    {
+      "code": "AM",
+      "name": "Армения",
+      "flag": "🇦🇲",
+      "format": "AM 123 AB"
+    }
+  ]
+}
