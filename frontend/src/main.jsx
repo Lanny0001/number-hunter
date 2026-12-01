@@ -13,7 +13,11 @@ import {
   Shield,
   X,
   CheckCircle,
-  Info
+  Info,
+  Wrench,
+  Gauge,
+  Calendar,
+  ArrowLeft
 } from 'lucide-react';
 import './style.css';
 
@@ -26,16 +30,43 @@ const tabs = [
   ['business', 'Бизнес']
 ];
 
+const STARTER_CAR = {
+  id: 1,
+  brand: 'BMW',
+  model: 'M3 E46',
+  year: 2003,
+  color: 'Серебристый',
+  price: 0,
+  power: 343,
+  image: '🏎️'
+};
+
 function App() {
   const [tab, setTab] = useState('home');
   const [spins, setSpins] = useState(0);
   const [plate, setPlate] = useState(null);
   const [balance, setBalance] = useState(25000000);
+
+  const [cars, setCars] = useState([STARTER_CAR]);
+  const [selectedCarId, setSelectedCarId] = useState(null);
+
   const [selectedPlate, setSelectedPlate] = useState(false);
-  const [installed, setInstalled] = useState(false);
+  const [carModal, setCarModal] = useState(false);
+
+  const money = n =>
+    new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+
+  const selectedCar = cars.find(
+    car => car.id === selectedCarId
+  );
+
+  const installedCar = cars.find(
+    car => car.plateId && plate && car.plateId === plate.id
+  );
 
   const spin = () => {
     const countries = ['🇺🇦', '🇷🇺', '🇸🇪', '🇬🇪', '🇰🇿', '🇦🇲'];
+
     const rarity = [
       'Обычный',
       'Необычный',
@@ -47,7 +78,7 @@ function App() {
 
     const r = Math.random();
 
-    let tier =
+    const tier =
       r > 0.997 ? 5 :
       r > 0.97 ? 4 :
       r > 0.88 ? 3 :
@@ -55,6 +86,7 @@ function App() {
       r > 0.3 ? 1 : 0;
 
     setPlate({
+      id: Date.now(),
       country: countries[Math.floor(Math.random() * countries.length)],
       code: [
         'А 123 ВС 77',
@@ -68,15 +100,42 @@ function App() {
       price: 2500000
     });
 
-    setInstalled(false);
     setSpins(prev => prev + 1);
   };
 
-  const money = n =>
-    new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+  const installPlate = carId => {
+    if (!plate) return;
 
-  const installPlate = () => {
-    setInstalled(true);
+    setCars(prev =>
+      prev.map(car => ({
+        ...car,
+        plateId: car.id === carId ? plate.id : (
+          car.plateId === plate.id ? null : car.plateId
+        )
+      }))
+    );
+
+    setSelectedPlate(false);
+    setCarModal(false);
+  };
+
+  const removePlate = carId => {
+    setCars(prev =>
+      prev.map(car =>
+        car.id === carId
+          ? { ...car, plateId: null }
+          : car
+      )
+    );
+  };
+
+  const openCar = carId => {
+    setSelectedCarId(carId);
+    setCarModal(true);
+  };
+
+  const goToGarage = () => {
+    setTab('garage');
     setSelectedPlate(false);
   };
 
@@ -100,7 +159,9 @@ function App() {
       {tab === 'home' && (
         <>
           <section className="hero">
-            <div className="eyebrow">SEASON 01 · THE HUNT</div>
+            <div className="eyebrow">
+              SEASON 01 · THE HUNT
+            </div>
 
             <h1>
               ТВОЯ ОХОТА
@@ -131,8 +192,8 @@ function App() {
               </div>
 
               <div>
-                <small>КОЛЛЕКЦИЯ</small>
-                <b>{plate ? '1' : '0'}</b>
+                <small>АВТОМОБИЛИ</small>
+                <b>{cars.length}</b>
               </div>
             </div>
           </section>
@@ -140,7 +201,9 @@ function App() {
           <section className="spin-card">
             <div className="section-head">
               <div>
-                <small className="eyebrow">ГЛАВНАЯ МЕХАНИКА</small>
+                <small className="eyebrow">
+                  ГЛАВНАЯ МЕХАНИКА
+                </small>
                 <h2>Охота за номером</h2>
               </div>
 
@@ -176,19 +239,77 @@ function App() {
           <div className="eyebrow">MY COLLECTION</div>
           <h1>Мой гараж</h1>
 
-          <div className="empty">
-            <Car size={36} />
-            <b>Гараж пока пуст</b>
-            <p>
-              Посети автосалон, чтобы купить первый автомобиль.
-            </p>
+          <div className="garage-summary">
+            <div>
+              <small>АВТОМОБИЛЕЙ</small>
+              <b>{cars.length}</b>
+            </div>
 
-            {installed && plate && (
-              <div className="inventory">
-                <div className="license">{plate.code}</div>
-                <b>Номер установлен на автомобиль</b>
-              </div>
-            )}
+            <div>
+              <small>С НОМЕРАМИ</small>
+              <b>{cars.filter(car => car.plateId).length}</b>
+            </div>
+          </div>
+
+          {cars.length === 0 ? (
+            <div className="empty">
+              <Car size={36} />
+              <b>Гараж пока пуст</b>
+            </div>
+          ) : (
+            <div className="car-list">
+              {cars.map(car => {
+                const carPlate =
+                  plate && car.plateId === plate.id ? plate : null;
+
+                return (
+                  <div
+                    className="car-card"
+                    key={car.id}
+                    onClick={() => openCar(car.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') openCar(car.id);
+                    }}
+                  >
+                    <div className="car-card-image">
+                      <span>{car.image}</span>
+                    </div>
+
+                    <div className="car-card-info">
+                      <div className="eyebrow">
+                        {car.brand}
+                      </div>
+
+                      <h2>{car.model}</h2>
+
+                      <p>
+                        {car.year} · {car.color}
+                      </p>
+
+                      {carPlate ? (
+                        <div className="car-plate">
+                          <CheckCircle size={14} />
+                          {carPlate.code}
+                        </div>
+                      ) : (
+                        <div className="car-no-plate">
+                          Номер не установлен
+                        </div>
+                      )}
+                    </div>
+
+                    <ChevronRight size={20} />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="starter-note">
+            <CheckCircle size={17} />
+            BMW M3 E46 получен бесплатно
           </div>
         </section>
       )}
@@ -205,9 +326,7 @@ function App() {
               role="button"
               tabIndex={0}
               onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  setSelectedPlate(true);
-                }
+                if (e.key === 'Enter') setSelectedPlate(true);
               }}
               style={{ cursor: 'pointer' }}
             >
@@ -218,7 +337,9 @@ function App() {
               </b>
 
               <p>
-                {installed ? 'Установлен' : 'Нажми, чтобы посмотреть подробности'}
+                {installedCar
+                  ? `Установлен на ${installedCar.brand} ${installedCar.model}`
+                  : 'В инвентаре'}
               </p>
 
               <ChevronRight size={20} />
@@ -264,7 +385,9 @@ function App() {
               профиксы и еженедельные чемпионаты.
             </p>
 
-            <button className="secondary">СКОРО В ИГРЕ</button>
+            <button className="secondary">
+              СКОРО В ИГРЕ
+            </button>
           </div>
         </section>
       )}
@@ -281,7 +404,9 @@ function App() {
               Покупай бизнесы и получай пассивный доход каждый день.
             </p>
 
-            <button className="secondary">СКОРО В ИГРЕ</button>
+            <button className="secondary">
+              СКОРО В ИГРЕ
+            </button>
           </div>
         </section>
       )}
@@ -304,7 +429,6 @@ function App() {
               <button
                 className="modal-close"
                 onClick={() => setSelectedPlate(false)}
-                aria-label="Закрыть"
               >
                 <X size={20} />
               </button>
@@ -327,27 +451,31 @@ function App() {
 
               <div className="detail-row">
                 <span>Стоимость</span>
-                <b>{money(plate.price || 2500000)}</b>
+                <b>{money(plate.price)}</b>
               </div>
 
               <div className="detail-row">
                 <span>Статус</span>
-                <b>{installed ? 'Установлен' : 'В инвентаре'}</b>
+                <b>
+                  {installedCar
+                    ? `На ${installedCar.brand} ${installedCar.model}`
+                    : 'В инвентаре'}
+                </b>
               </div>
             </div>
 
-            {installed ? (
+            {installedCar ? (
               <div className="installed-message">
                 <CheckCircle size={20} />
-                Номер уже установлен на автомобиль
+                Номер установлен на {installedCar.brand} {installedCar.model}
               </div>
             ) : (
               <button
                 className="primary install-button"
-                onClick={installPlate}
+                onClick={goToGarage}
               >
                 <Car size={18} />
-                УСТАНОВИТЬ НА АВТОМОБИЛЬ
+                ВЫБРАТЬ АВТОМОБИЛЬ
               </button>
             )}
 
@@ -362,6 +490,103 @@ function App() {
               <Info size={14} />
               Стоимость указана в игровой валюте.
             </div>
+          </div>
+        </div>
+      )}
+
+      {carModal && selectedCar && (
+        <div
+          className="plate-modal-overlay"
+          onClick={() => setCarModal(false)}
+        >
+          <div
+            className="plate-modal car-modal"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="plate-modal-header">
+              <div>
+                <div className="eyebrow">VEHICLE DETAILS</div>
+                <h2>{selectedCar.brand} {selectedCar.model}</h2>
+              </div>
+
+              <button
+                className="modal-close"
+                onClick={() => setCarModal(false)}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="car-modal-image">
+              <span>{selectedCar.image}</span>
+            </div>
+
+            <div className="plate-details">
+              <div className="detail-row">
+                <span>Марка</span>
+                <b>{selectedCar.brand}</b>
+              </div>
+
+              <div className="detail-row">
+                <span>Модель</span>
+                <b>{selectedCar.model}</b>
+              </div>
+
+              <div className="detail-row">
+                <span>Год</span>
+                <b>{selectedCar.year}</b>
+              </div>
+
+              <div className="detail-row">
+                <span>Цвет</span>
+                <b>{selectedCar.color}</b>
+              </div>
+
+              <div className="detail-row">
+                <span>Мощность</span>
+                <b>{selectedCar.power} л.с.</b>
+              </div>
+
+              <div className="detail-row">
+                <span>Стоимость покупки</span>
+                <b>Бесплатно</b>
+              </div>
+
+              <div className="detail-row">
+                <span>Номер</span>
+                <b>
+                  {plate && selectedCar.plateId === plate.id
+                    ? plate.code
+                    : 'Не установлен'}
+                </b>
+              </div>
+            </div>
+
+            {plate && selectedCar.plateId !== plate.id && (
+              <button
+                className="primary install-button"
+                onClick={() => installPlate(selectedCar.id)}
+              >
+                <Ticket size={18} />
+                УСТАНОВИТЬ МОЙ НОМЕР
+              </button>
+            )}
+
+            {plate && selectedCar.plateId === plate.id && (
+              <button
+                className="secondary"
+                onClick={() => removePlate(selectedCar.id)}
+              >
+                СНЯТЬ НОМЕР
+              </button>
+            )}
+
+            <button
+              className="secondary modal-secondary"
+              onClick={() => setCarModal(false)}
+            >
+              ЗАКРЫТЬ
+            </button>
           </div>
         </div>
       )}
@@ -388,7 +613,7 @@ function App() {
       </nav>
 
       <footer>
-        NUMBER HUNTER <span>· DEMO BUILD 0.1</span>
+        NUMBER HUNTER <span>· DEMO BUILD 0.2</span>
       </footer>
     </div>
   );
