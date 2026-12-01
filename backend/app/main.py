@@ -2,7 +2,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from pathlib import Path
 import json
 import os
@@ -19,13 +18,14 @@ app.add_middleware(
 )
 
 BASE_DIR = Path(__file__).parent
+
 DATA = json.loads(
     (BASE_DIR / "game_data.json").read_text(encoding="utf-8")
 )
 
 FRONTEND_DIR = Path("/app/frontend/dist")
 
-# Создаём папки интерфейса, если их ещё нет
+# Создаём папку assets, если её ещё нет
 (FRONTEND_DIR / "assets").mkdir(parents=True, exist_ok=True)
 
 app.mount(
@@ -36,7 +36,10 @@ app.mount(
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "project": "NUMBER HUNTER"}
+    return {
+        "status": "ok",
+        "project": "NUMBER HUNTER"
+    }
 
 @app.get("/api/catalog/cars")
 def cars():
@@ -50,13 +53,28 @@ def businesses():
 def countries():
     return DATA["countries"]
 
+# Временная диагностика главной страницы
 @app.get("/")
 def frontend():
-    return FileResponse(FRONTEND_DIR / "index.html")
+    return {
+        "frontend_dir_exists": FRONTEND_DIR.exists(),
+        "index_exists": (FRONTEND_DIR / "index.html").exists(),
+        "assets_exists": (FRONTEND_DIR / "assets").exists(),
+        "files": [
+            p.name for p in FRONTEND_DIR.iterdir()
+        ] if FRONTEND_DIR.exists() else []
+    }
 
 @app.get("/{full_path:path}")
 def frontend_routes(full_path: str):
-    return FileResponse(FRONTEND_DIR / "index.html")
+    return {
+        "frontend_dir_exists": FRONTEND_DIR.exists(),
+        "index_exists": (FRONTEND_DIR / "index.html").exists(),
+        "assets_exists": (FRONTEND_DIR / "assets").exists(),
+        "files": [
+            p.name for p in FRONTEND_DIR.iterdir()
+        ] if FRONTEND_DIR.exists() else []
+    }
 
 if __name__ == "__main__":
     uvicorn.run(
