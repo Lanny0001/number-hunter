@@ -98,8 +98,15 @@ function loadGame() {
 }
 
 function LicensePlate({ code, countryCode, large = false }) {
+  const country =
+    COUNTRIES.find((item) => item.code === countryCode) || COUNTRIES[1];
+
   return (
     <div className={`physical-plate ${large ? "physical-plate-large" : ""}`}>
+      <div className="physical-plate-country">
+        <span>{country.flag}</span>
+        <small>{country.code}</small>
+      </div>
       <div className="physical-plate-code">{code}</div>
     </div>
   );
@@ -138,7 +145,9 @@ function App() {
         setCatalog(cars);
       } catch (error) {
         console.error(error);
-        setCatalogError("Не удалось загрузить автомобили. Попробуйте обновить страницу.");
+        setCatalogError(
+          "Не удалось загрузить автомобили. Попробуйте обновить страницу."
+        );
       } finally {
         setCatalogLoading(false);
       }
@@ -359,6 +368,10 @@ function App() {
               />
             ) : (
               <div className="physical-plate physical-plate-large">
+                <div className="physical-plate-country">
+                  <span>{selectedCountry.flag}</span>
+                  <small>{selectedCountry.code}</small>
+                </div>
                 <div className="physical-plate-code">??? ???</div>
               </div>
             )}
@@ -549,7 +562,9 @@ function App() {
                 {car.brand && <p>{car.brand}</p>}
 
                 <strong>
-                  {price > 0 ? `${price.toLocaleString("ru-RU")} $` : "Цена не указана"}
+                  {price > 0
+                    ? `${price.toLocaleString("ru-RU")} $`
+                    : "Цена не указана"}
                 </strong>
 
                 <button
