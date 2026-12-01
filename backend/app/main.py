@@ -6,19 +6,21 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from pathlib import Path
 from typing import Optional
+from contextlib import closing
 import hashlib
 import hmac
 import json
 import os
 import sqlite3
 import time
+import random
 import uvicorn
 from urllib.parse import parse_qsl
 
 
 app = FastAPI(
     title="NUMBER HUNTER API",
-    version="0.7.0"
+    version="0.8.0"
 )
 
 app.add_middleware(
@@ -31,7 +33,7 @@ app.add_middleware(
 
 
 # --------------------------------------------------
-# ПУТИ И НАСТРОЙКИ
+# НАСТРОЙКИ
 # --------------------------------------------------
 
 BASE_DIR = Path(__file__).parent
@@ -67,9 +69,30 @@ DB_PATH = DATA_DIR / "number_hunter.sqlite3"
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
 
+SPIN_COST = 50000
 LISTING_FEE_PER_HOUR = 20000
 MAX_LISTING_HOURS = 720
 TELEGRAM_AUTH_MAX_AGE = 86400
+
+PLATE_LETTERS = list("АВЕКМНОРСТУХ")
+
+REGIONS = [
+    "01", "02", "03", "04", "05", "06", "07",
+    "08", "09", "10", "11", "12", "13", "14",
+    "15", "16", "17", "18", "19", "21", "22",
+    "23", "24", "25", "26", "27", "28", "29",
+    "30", "31", "32", "33", "34", "35", "36",
+    "37", "38", "39", "40", "41", "42", "43",
+    "44", "45", "46", "47", "48", "49", "50",
+    "51", "52", "53", "54", "55", "56", "57",
+    "58", "59", "60", "61", "62", "63", "64",
+    "65", "66", "67", "68", "69", "70", "71",
+    "72", "73", "74", "75", "76", "77", "78",
+    "79", "86", "87", "89", "90", "91", "92",
+    "93", "94", "95", "97", "98", "99"
+]
+
+LATIN_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ"
 
 
 # --------------------------------------------------
@@ -80,11 +103,12 @@ def get_db():
     connection = sqlite3.connect(DB_PATH, timeout=30)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
+    connection.execute("PRAGMA busy_timeout = 30000")
     return connection
 
 
 def init_db():
-    with get_db() as db:
+    with closing(get_db()) as db:
         db.execute("""
             CREATE TABLE IF NOT EXISTS players (
                 telegram_id INTEGER PRIMARY KEY,
@@ -106,7 +130,8 @@ def init_db():
                 expires_at INTEGER NOT NULL,
                 created_at INTEGER NOT NULL,
                 active INTEGER NOT NULL DEFAULT 1,
-                FOREIGN KEY(seller_id) REFERENCES players(telegram_id)
+                FOREIGN KEY(seller_id)
+                    REFERENCES players(telegram_id)
             )
         """)
 
@@ -122,92 +147,119 @@ init_db()
 
 
 # --------------------------------------------------
-# TELEGRAM MINI APP AUTH
+# ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 # --------------------------------------------------
 
-def verify_telegram_init_data(init_data: str):
-    if not BOT_TOKEN:
-        raise HTTPException(
-            status_code=500,
-            detail="BOT_TOKEN is not configured"
-        )
-
-    if not init_data:
-        raise HTTPException(
-            status_code=401,
-            detail="Telegram authorization data is missing"
-        )
-
-    try:
-        pairs = dict(parse_qsl(init_data, keep_blank_values=True))
-        received_hash = pairs.pop("hash", None)
-
-        if not received_hash:
-            raise ValueError("Missing hash")
-
-        data_check_string = "\n".join(
-            f"{key}={value}"
-            for key, value in sorted(pairs.items())
-        )
-
-        secret_key = hmac.new(
-            b"WebAppData",
-            BOT_TOKEN.encode(),
-            hashlib.sha256
-        ).digest()
-
-        calculated_hash = hmac.new(
-            secret_key,
-            data_check_string.encode(),
-            hashlib.sha256
-        ).hexdigest()
-
-        if not hmac.compare_digest(calculated_hash, received_hash):
-            raise ValueError("Invalid Telegram signature")
-
-        auth_date = int(pairs.get("auth_date", "0"))
-        current_time = int(time.time())
-
-        if auth_date <= 0 or current_time - auth_date > TELEGRAM_AUTH_MAX_AGE:
-            raise ValueError("Telegram authorization has expired")
-
-        if auth_date > current_time + 60:
-            raise ValueError("Invalid authorization date")
-
-        user_data = json.loads(pairs.get("user", "{}"))
-        telegram_id = int(user_data["id"])
-
-        return telegram_id
-
-    except Exception:
-        raise HTTPException(
-            status_code=401,
-            detail="Telegram authorization failed"
-        )
+def make_id():
+    return int(time.time() * 1000) + random.randint(1, 999999)
 
 
-def get_current_player(
-    x_telegram_init_data: Optional[str] = Header(
-        default=None,
-        alias="X-Telegram-Init-Data"
+def random_letters(length, alphabet=LATIN_LETTERS):
+    return "".join(random.choice(alphabet) for _ in range(length))
+
+
+def generate_plate_code(country):
+    digits = lambda count: "".join(
+        str(random.randint(0, 9)) for _ in range(count)
     )
-):
-    return verify_telegram_init_data(x_telegram_init_data or "")
+
+    if country == "UA":
+        return f"{random_letters(2)} {digits(4)} {random_letters(2)}"
+
+    if country == "RU":
+        return (
+            f"{random.choice(PLATE_LETTERS)} {digits(3)} "
+            f"{random.choice(PLATE_LETTERS)}"
+            f"{random.choice(PLATE_LETTERS)} "
+            f"{random.choice(REGIONS)}"
+        )
+
+    if country == "SE":
+        return f"{random_letters(3)} {digits(3)}"
+
+    if country == "GE":
+        return f"{random_letters(2)} {digits(3)} {random_letters(2)}"
+
+    if country == "KZ":
+        region = str(random.randint(1, 20)).zfill(2)
+        return f"{digits(3)} {random_letters(3)} {region}"
+
+    if country == "AM":
+        return f"AM {digits(3)} {random_letters(2)}"
+
+    return generate_plate_code("RU")
 
 
-# --------------------------------------------------
-# ИГРОВЫЕ ПРОФИЛИ
-# --------------------------------------------------
+def generate_plate(country):
+    roll = random.random()
+
+    tier = (
+        5 if roll > 0.997 else
+        4 if roll > 0.97 else
+        3 if roll > 0.88 else
+        2 if roll > 0.65 else
+        1 if roll > 0.30 else
+        0
+    )
+
+    rarities = [
+        "Обычный",
+        "Необычный",
+        "Редкий",
+        "Эпический",
+        "Легендарный",
+        "Мифический"
+    ]
+
+    prices = [
+        100000,
+        500000,
+        1000000,
+        2500000,
+        5000000,
+        10000000
+    ]
+
+    return {
+        "id": make_id(),
+        "code": generate_plate_code(country),
+        "country": country,
+        "rarity": rarities[tier],
+        "price": prices[tier]
+    }
+
 
 def default_game_state():
     return {
         "balance": 1000000,
         "spins": 0,
-        "cars": [],
-        "plates": [],
+        "cars": [{
+            "id": 1,
+            "brand": "BMW",
+            "model": "M3 E46",
+            "name": "BMW M3 E46",
+            "year": 2003,
+            "color": "Серебристый",
+            "power": 343,
+            "image": "🏎️",
+            "plateId": 1,
+            "catalogId": None,
+            "price": 1000000
+        }],
+        "plates": [{
+            "id": 1,
+            "code": "А 777 АА 99",
+            "country": "RU",
+            "rarity": "Необычный",
+            "price": 2500000
+        }],
         "selectedCarId": None,
         "selectedPlateId": None
     }
+
+
+def read_state(player):
+    return json.loads(player["game_state"])
 
 
 def get_player_row(db, telegram_id):
@@ -235,14 +287,9 @@ def ensure_player(db, telegram_id):
             int(time.time())
         ))
 
-        db.commit()
         player = get_player_row(db, telegram_id)
 
     return player
-
-
-def read_state(player):
-    return json.loads(player["game_state"])
 
 
 def save_state(db, telegram_id, state):
@@ -257,6 +304,14 @@ def save_state(db, telegram_id, state):
         json.dumps(state, ensure_ascii=False),
         telegram_id
     ))
+
+
+def player_response(telegram_id, state, migration_done=False):
+    return {
+        "telegram_id": telegram_id,
+        "game_state": state,
+        "migration_done": bool(migration_done)
+    }
 
 
 def restore_expired_listings(db):
@@ -275,13 +330,13 @@ def restore_expired_listings(db):
             key = "cars" if listing["item_type"] == "car" else "plates"
             item = json.loads(listing["item_json"])
 
+            inventory = state.setdefault(key, [])
             existing_ids = {
-                str(existing.get("id"))
-                for existing in state.setdefault(key, [])
+                str(existing.get("id")) for existing in inventory
             }
 
             if str(item.get("id")) not in existing_ids:
-                state[key].append(item)
+                inventory.append(item)
 
             save_state(db, listing["seller_id"], state)
 
@@ -290,41 +345,140 @@ def restore_expired_listings(db):
             (listing["id"],)
         )
 
-    db.commit()
 
+def find_inventory_item(state, item_type, item_id):
+    key = "cars" if item_type == "car" else "plates"
+
+    for index, item in enumerate(state.get(key, [])):
+        if str(item.get("id")) == str(item_id):
+            return key, index, item
+
+    return key, None, None
+
+
+def get_catalog_car(catalog_id):
+    for car in DATA["cars"]:
+        if str(car.get("id")) == str(catalog_id):
+            return car
+
+    return None
+
+
+# --------------------------------------------------
+# TELEGRAM MINI APP AUTH
+# --------------------------------------------------
+
+def verify_telegram_init_data(init_data):
+    if not BOT_TOKEN:
+        raise HTTPException(
+            status_code=500,
+            detail="BOT_TOKEN is not configured"
+        )
+
+    if not init_data:
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram authorization data is missing"
+        )
+
+    try:
+        pairs = dict(parse_qsl(init_data, keep_blank_values=True))
+        received_hash = pairs.pop("hash", None)
+
+        if not received_hash:
+            raise ValueError()
+
+        data_check_string = "\n".join(
+            f"{key}={value}"
+            for key, value in sorted(pairs.items())
+        )
+
+        secret_key = hmac.new(
+            b"WebAppData",
+            BOT_TOKEN.encode(),
+            hashlib.sha256
+        ).digest()
+
+        calculated_hash = hmac.new(
+            secret_key,
+            data_check_string.encode(),
+            hashlib.sha256
+        ).hexdigest()
+
+        if not hmac.compare_digest(calculated_hash, received_hash):
+            raise ValueError()
+
+        auth_date = int(pairs.get("auth_date", "0"))
+        now = int(time.time())
+
+        if auth_date <= 0 or now - auth_date > TELEGRAM_AUTH_MAX_AGE:
+            raise ValueError()
+
+        if auth_date > now + 60:
+            raise ValueError()
+
+        user = json.loads(pairs.get("user", "{}"))
+        return int(user["id"])
+
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram authorization failed"
+        )
+
+
+def get_current_player(
+    x_telegram_init_data: Optional[str] = Header(
+        default=None,
+        alias="X-Telegram-Init-Data"
+    )
+):
+    return verify_telegram_init_data(x_telegram_init_data or "")
+
+
+# --------------------------------------------------
+# АВТОРИЗАЦИЯ И ПРОФИЛЬ
+# --------------------------------------------------
 
 @app.post("/api/auth/telegram")
 def telegram_login(telegram_id: int = Depends(get_current_player)):
-    with get_db() as db:
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
         player = ensure_player(db, telegram_id)
+        db.commit()
 
-        return {
-            "telegram_id": telegram_id,
-            "game_state": read_state(player),
-            "migration_done": bool(player["migration_done"])
-        }
+        return player_response(
+            telegram_id,
+            read_state(player),
+            player["migration_done"]
+        )
 
 
 @app.get("/api/player/me")
 def get_my_profile(telegram_id: int = Depends(get_current_player)):
-    with get_db() as db:
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
         player = ensure_player(db, telegram_id)
+        db.commit()
 
-        return {
-            "telegram_id": telegram_id,
-            "game_state": read_state(player),
-            "migration_done": bool(player["migration_done"])
-        }
+        player = get_player_row(db, telegram_id)
+
+        return player_response(
+            telegram_id,
+            read_state(player),
+            player["migration_done"]
+        )
 
 
 # --------------------------------------------------
-# СОХРАНЕНИЕ ИГРЫ
+# СОХРАНЕНИЕ НЕЭКОНОМИЧЕСКИХ НАСТРОЕК
 # --------------------------------------------------
 
 class SaveGameRequest(BaseModel):
-    game_state: dict
+    selectedCarId: Optional[int] = None
+    selectedPlateId: Optional[int] = None
 
 
 @app.post("/api/player/save")
@@ -332,81 +486,42 @@ def save_my_game(
     request: SaveGameRequest,
     telegram_id: int = Depends(get_current_player)
 ):
-    state = request.game_state
-
-    if not isinstance(state, dict):
-        raise HTTPException(status_code=400, detail="Invalid game save")
-
-    try:
-        balance = int(state.get("balance", 0))
-        spins = int(state.get("spins", 0))
-        cars = state.get("cars", [])
-        plates = state.get("plates", [])
-
-        if balance < 0 or balance > 10**12:
-            raise ValueError()
-
-        if spins < 0 or spins > 10**9:
-            raise ValueError()
-
-        if not isinstance(cars, list) or not isinstance(plates, list):
-            raise ValueError()
-
-        if len(cars) > 10000 or len(plates) > 10000:
-            raise ValueError()
-
-        if not all(isinstance(item, dict) for item in cars + plates):
-            raise ValueError()
-
-    except (ValueError, TypeError):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid game save data"
-        )
-
-    state["balance"] = balance
-    state["spins"] = spins
-
-    with get_db() as db:
+    with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
-
-        restore_expired_listings(db)
         player = ensure_player(db, telegram_id)
+        state = read_state(player)
 
-        active_rows = db.execute("""
-            SELECT item_type, item_json
-            FROM listings
-            WHERE seller_id = ? AND active = 1
-        """, (telegram_id,)).fetchall()
-
-        listed_ids = {
-            "car": set(),
-            "plate": set()
+        car_ids = {
+            int(item["id"]) for item in state.get("cars", [])
+            if item.get("id") is not None
         }
 
-        for row in active_rows:
-            listed_item = json.loads(row["item_json"])
-            listed_ids[row["item_type"]].add(
-                str(listed_item.get("id"))
-            )
+        plate_ids = {
+            int(item["id"]) for item in state.get("plates", [])
+            if item.get("id") is not None
+        }
 
-        state["cars"] = [
-            item for item in cars
-            if str(item.get("id")) not in listed_ids["car"]
-        ]
+        if request.selectedCarId is not None:
+            if request.selectedCarId not in car_ids:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Car is not owned by player"
+                )
 
-        state["plates"] = [
-            item for item in plates
-            if str(item.get("id")) not in listed_ids["plate"]
-        ]
+        if request.selectedPlateId is not None:
+            if request.selectedPlateId not in plate_ids:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Plate is not owned by player"
+                )
+
+        state["selectedCarId"] = request.selectedCarId
+        state["selectedPlateId"] = request.selectedPlateId
 
         save_state(db, telegram_id, state)
         db.commit()
 
-    return {
-        "ok": True,
-        "game_state": state
-    }
+        return {"ok": True, "game_state": state}
 
 
 # --------------------------------------------------
@@ -423,19 +538,23 @@ def migrate_old_save(
     telegram_id: int = Depends(get_current_player)
 ):
     if not ADMIN_TELEGRAM_ID or str(telegram_id) != ADMIN_TELEGRAM_ID:
-        raise HTTPException(status_code=403, detail="Migration is not allowed")
+        raise HTTPException(
+            status_code=403,
+            detail="Migration is not allowed"
+        )
 
     state = request.game_state
 
-    if not isinstance(state, dict):
-        raise HTTPException(status_code=400, detail="Invalid game save")
-
     try:
         balance = int(state.get("balance", 0))
+        spins = int(state.get("spins", 0))
         cars = state.get("cars", [])
         plates = state.get("plates", [])
 
-        if balance < 0 or balance > 10**12:
+        if not 0 <= balance <= 10**12:
+            raise ValueError()
+
+        if not 0 <= spins <= 10**9:
             raise ValueError()
 
         if not isinstance(cars, list) or not isinstance(plates, list):
@@ -447,10 +566,14 @@ def migrate_old_save(
         if not all(isinstance(item, dict) for item in cars + plates):
             raise ValueError()
 
-    except (ValueError, TypeError):
-        raise HTTPException(status_code=400, detail="Invalid game save data")
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid game save data"
+        )
 
-    with get_db() as db:
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
         player = ensure_player(db, telegram_id)
 
         if player["migration_done"]:
@@ -460,9 +583,9 @@ def migrate_old_save(
             )
 
         state["balance"] = balance
-        state.setdefault("spins", 0)
-        state.setdefault("cars", [])
-        state.setdefault("plates", [])
+        state["spins"] = spins
+        state.setdefault("selectedCarId", None)
+        state.setdefault("selectedPlateId", None)
 
         db.execute("""
             UPDATE players
@@ -480,13 +603,204 @@ def migrate_old_save(
 
 
 # --------------------------------------------------
+# ИГРОВЫЕ ОПЕРАЦИИ
+# --------------------------------------------------
+
+class SpinRequest(BaseModel):
+    country: str = "RU"
+
+
+@app.post("/api/game/spin")
+def spin_game(
+    request: SpinRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    allowed = {"UA", "RU", "SE", "GE", "KZ", "AM"}
+
+    if request.country not in allowed:
+        raise HTTPException(status_code=400, detail="Invalid country")
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+
+        if int(state["balance"]) < SPIN_COST:
+            raise HTTPException(
+                status_code=400,
+                detail="Not enough money"
+            )
+
+        plate = generate_plate(request.country)
+
+        state["balance"] -= SPIN_COST
+        state["spins"] = int(state.get("spins", 0)) + 1
+        state.setdefault("plates", []).append(plate)
+
+        save_state(db, telegram_id, state)
+        db.commit()
+
+        return {
+            "ok": True,
+            "plate": plate,
+            "game_state": state
+        }
+
+
+class BuyCarRequest(BaseModel):
+    catalog_id: str
+
+
+@app.post("/api/game/buy-car")
+def buy_game_car(
+    request: BuyCarRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    catalog_car = get_catalog_car(request.catalog_id)
+
+    if not catalog_car:
+        raise HTTPException(status_code=404, detail="Car not found")
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+
+        already_owned = any(
+            str(car.get("catalogId")) == str(catalog_car["id"])
+            for car in state.get("cars", [])
+        )
+
+        if already_owned:
+            raise HTTPException(
+                status_code=400,
+                detail="Car already owned"
+            )
+
+        price = int(catalog_car["price"])
+
+        if state["balance"] < price:
+            raise HTTPException(
+                status_code=400,
+                detail="Not enough money"
+            )
+
+        new_car = {
+            "id": make_id(),
+            "catalogId": catalog_car["id"],
+            "name": catalog_car["name"],
+            "brand": catalog_car["name"],
+            "model": "",
+            "category": catalog_car.get("category", ""),
+            "price": price,
+            "year": 2026,
+            "color": "Стандартный",
+            "power": 0,
+            "image": "🚘",
+            "plateId": None
+        }
+
+        state["balance"] -= price
+        state.setdefault("cars", []).append(new_car)
+
+        save_state(db, telegram_id, state)
+        db.commit()
+
+        return {
+            "ok": True,
+            "car": new_car,
+            "game_state": state
+        }
+
+
+class SellItemRequest(BaseModel):
+    item_type: str
+    item_id: str
+
+
+@app.post("/api/game/sell-item")
+def sell_game_item(
+    request: SellItemRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    if request.item_type not in ("car", "plate"):
+        raise HTTPException(status_code=400, detail="Invalid item type")
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+
+        key, index, item = find_inventory_item(
+            state,
+            request.item_type,
+            request.item_id
+        )
+
+        if index is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Item not found"
+            )
+
+        if request.item_type == "plate":
+            installed = any(
+                str(car.get("plateId")) == str(item["id"])
+                for car in state.get("cars", [])
+            )
+
+            if installed:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Remove plate from car first"
+                )
+
+        if request.item_type == "car":
+            attached_plate_id = item.get("plateId")
+
+            if attached_plate_id is not None:
+                item["plateId"] = None
+
+                for plate in state.get("plates", []):
+                    if str(plate.get("id")) == str(attached_plate_id):
+                        break
+
+        payout = int(item.get("price", 0)) // 2
+
+        if payout <= 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid item price"
+            )
+
+        state[key].pop(index)
+
+        if request.item_type == "car":
+            attached_plate_id = item.get("plateId")
+
+            if attached_plate_id is not None:
+                item["plateId"] = None
+
+        state["balance"] += payout
+
+        save_state(db, telegram_id, state)
+        db.commit()
+
+        return {
+            "ok": True,
+            "payout": payout,
+            "game_state": state
+        }
+
+
+# --------------------------------------------------
 # ТОРГОВАЯ ПЛОЩАДКА
 # --------------------------------------------------
 
 class CreateListingRequest(BaseModel):
     item_type: str
     item_id: str
-    price: int = Field(gt=0)
+    price: int = Field(gt=0, le=10**12)
     hours: int = Field(ge=1, le=MAX_LISTING_HOURS)
 
 
@@ -511,7 +825,8 @@ def get_market_listings(
     if item_type not in (None, "car", "plate"):
         raise HTTPException(status_code=400, detail="Invalid category")
 
-    with get_db() as db:
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
 
         if item_type:
@@ -527,6 +842,7 @@ def get_market_listings(
                 ORDER BY created_at DESC
             """, (int(time.time()),)).fetchall()
 
+        db.commit()
         return [listing_to_dict(row) for row in rows]
 
 
@@ -540,41 +856,50 @@ def create_market_listing(
 
     fee = request.hours * LISTING_FEE_PER_HOUR
     now = int(time.time())
-    expires_at = now + request.hours * 3600
 
-    with get_db() as db:
+    with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
 
         player = ensure_player(db, telegram_id)
         state = read_state(player)
 
-        if int(state.get("balance", 0)) < fee:
+        if state["balance"] < fee:
             raise HTTPException(
                 status_code=400,
-                detail="Not enough money to publish this listing"
+                detail="Not enough money for listing fee"
             )
 
-        key = "cars" if request.item_type == "car" else "plates"
-        inventory = state.setdefault(key, [])
-
-        item_index = next(
-            (
-                index for index, item in enumerate(inventory)
-                if str(item.get("id")) == str(request.item_id)
-            ),
-            None
+        key, index, item = find_inventory_item(
+            state,
+            request.item_type,
+            request.item_id
         )
 
-        if item_index is None:
+        if index is None:
             raise HTTPException(
                 status_code=404,
                 detail="Item not found in your inventory"
             )
 
-        item = inventory.pop(item_index)
-        state["balance"] = int(state.get("balance", 0)) - fee
+        if request.item_type == "plate":
+            installed = any(
+                str(car.get("plateId")) == str(item["id"])
+                for car in state.get("cars", [])
+            )
+
+            if installed:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Remove plate from car first"
+                )
+
+        state[key].pop(index)
+        state["balance"] -= fee
+
         save_state(db, telegram_id, state)
+
+        expires_at = now + request.hours * 3600
 
         cursor = db.execute("""
             INSERT INTO listings (
@@ -598,7 +923,8 @@ def create_market_listing(
             "ok": True,
             "listing_id": cursor.lastrowid,
             "fee_paid": fee,
-            "expires_at": expires_at
+            "expires_at": expires_at,
+            "game_state": state
         }
 
 
@@ -609,7 +935,7 @@ def cancel_market_listing(
 ):
     now = int(time.time())
 
-    with get_db() as db:
+    with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
 
@@ -640,22 +966,23 @@ def cancel_market_listing(
 
         remaining_seconds = max(0, listing["expires_at"] - now)
         refundable_hours = remaining_seconds // 3600
-        refund = int(refundable_hours) * LISTING_FEE_PER_HOUR
+        refund = refundable_hours * LISTING_FEE_PER_HOUR
 
-        state["balance"] = int(state.get("balance", 0)) + refund
+        state["balance"] += refund
         save_state(db, telegram_id, state)
 
-        db.execute(
-            "UPDATE listings SET active = 0 WHERE id = ?",
-            (listing_id,)
-        )
+        db.execute("""
+            UPDATE listings SET active = 0
+            WHERE id = ?
+        """, (listing_id,))
 
         db.commit()
 
         return {
             "ok": True,
             "returned_item": True,
-            "refund": refund
+            "refund": refund,
+            "game_state": state
         }
 
 
@@ -664,7 +991,7 @@ def buy_market_listing(
     listing_id: int,
     telegram_id: int = Depends(get_current_player)
 ):
-    with get_db() as db:
+    with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
 
@@ -679,7 +1006,7 @@ def buy_market_listing(
         if listing["seller_id"] == telegram_id:
             raise HTTPException(
                 status_code=400,
-                detail="You cannot buy your own listing"
+                detail="Cannot buy your own listing"
             )
 
         buyer = ensure_player(db, telegram_id)
@@ -693,7 +1020,7 @@ def buy_market_listing(
 
         price = int(listing["price"])
 
-        if int(buyer_state.get("balance", 0)) < price:
+        if buyer_state["balance"] < price:
             raise HTTPException(
                 status_code=400,
                 detail="Not enough money"
@@ -703,24 +1030,25 @@ def buy_market_listing(
         key = "cars" if listing["item_type"] == "car" else "plates"
 
         buyer_state.setdefault(key, []).append(item)
-        buyer_state["balance"] = int(buyer_state.get("balance", 0)) - price
+        buyer_state["balance"] -= price
 
-        seller_state["balance"] = int(seller_state.get("balance", 0)) + price
+        seller_state["balance"] += price
 
         save_state(db, telegram_id, buyer_state)
         save_state(db, listing["seller_id"], seller_state)
 
-        db.execute(
-            "UPDATE listings SET active = 0 WHERE id = ?",
-            (listing_id,)
-        )
+        db.execute("""
+            UPDATE listings SET active = 0
+            WHERE id = ?
+        """, (listing_id,))
 
         db.commit()
 
         return {
             "ok": True,
             "purchased_item": item,
-            "price": price
+            "price": price,
+            "game_state": buyer_state
         }
 
 
@@ -751,7 +1079,7 @@ def countries():
 
 
 # --------------------------------------------------
-# СЛУЖЕБНЫЕ МАРШРУТЫ И FRONTEND
+# FRONTEND И HEALTH
 # --------------------------------------------------
 
 @app.get("/health")
@@ -759,7 +1087,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.7.0",
+        "version": "0.8.0",
         "database": "sqlite"
     }
 
