@@ -18,10 +18,7 @@ import uvicorn
 from urllib.parse import parse_qsl
 
 
-app = FastAPI(
-    title="NUMBER HUNTER API",
-    version="0.8.0"
-)
+app = FastAPI(title="NUMBER HUNTER API", version="0.8.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -159,9 +156,8 @@ def random_letters(length, alphabet=LATIN_LETTERS):
 
 
 def generate_plate_code(country):
-    digits = lambda count: "".join(
-        str(random.randint(0, 9)) for _ in range(count)
-    )
+    def digits(count):
+        return "".join(str(random.randint(0, 9)) for _ in range(count))
 
     if country == "UA":
         return f"{random_letters(2)} {digits(4)} {random_letters(2)}"
@@ -460,7 +456,7 @@ def get_my_profile(telegram_id: int = Depends(get_current_player)):
     with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
-        player = ensure_player(db, telegram_id)
+        ensure_player(db, telegram_id)
         db.commit()
 
         player = get_player_row(db, telegram_id)
@@ -759,11 +755,11 @@ def sell_game_item(
             attached_plate_id = item.get("plateId")
 
             if attached_plate_id is not None:
-                item["plateId"] = None
-
                 for plate in state.get("plates", []):
                     if str(plate.get("id")) == str(attached_plate_id):
                         break
+
+                item["plateId"] = None
 
         payout = int(item.get("price", 0)) // 2
 
@@ -775,12 +771,6 @@ def sell_game_item(
 
         state[key].pop(index)
 
-        if request.item_type == "car":
-            attached_plate_id = item.get("plateId")
-
-            if attached_plate_id is not None:
-                item["plateId"] = None
-
         state["balance"] += payout
 
         save_state(db, telegram_id, state)
@@ -791,6 +781,98 @@ def sell_game_item(
             "payout": payout,
             "game_state": state
         }
+
+
+# --------------------------------------------------
+# УСТАНОВКА И СНЯТИЕ НОМЕРОВ
+# --------------------------------------------------
+
+class InstallPlateRequest(BaseModel):
+    car_id: str
+    plate_id: str
+
+
+@app.post("/api/game/install-plate")
+def install_game_plate(
+    request: InstallPlateRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+
+        car = next(
+            (
+                item for item in state.get("cars", [])
+                if str(item.get("id")) == str(request.car_id)
+            ),
+            None
+        )
+
+        plate = next(
+            (
+                item for item in state.get("plates", [])
+                if str(item.get("id")) == str(request.plate_id)
+            ),
+            None
+        )
+
+        if not car:
+            raise HTTPException(status_code=404, detail="Car not found")
+
+        if not plate:
+            raise HTTPException(status_code=404, detail="Plate not found")
+
+        for existing_car in state.get("cars", []):
+            if str(existing_car.get("plateId")) == str(plate["id"]):
+                existing_car["plateId"] = None
+
+        car["plateId"] = plate["id"]
+
+        save_state(db, telegram_id, state)
+        db.commit()
+
+        return {"ok": True, "game_state": state}
+
+
+class RemovePlateRequest(BaseModel):
+    car_id: str
+
+
+@app.post("/api/game/remove-plate")
+def remove_game_plate(
+    request: RemovePlateRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+
+        car = next(
+            (
+                item for item in state.get("cars", [])
+                if str(item.get("id")) == str(request.car_id)
+            ),
+            None
+        )
+
+        if not car:
+            raise HTTPException(status_code=404, detail="Car not found")
+
+        if car.get("plateId") is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Car has no installed plate"
+            )
+
+        car["plateId"] = None
+
+        save_state(db, telegram_id, state)
+        db.commit()
+
+        return {"ok": True, "game_state": state}
 
 
 # --------------------------------------------------
@@ -895,6 +977,11 @@ def create_market_listing(
                 )
 
         state[key].pop(index)
+
+        # У автомобиля номер остаётся у продавца
+        if request.item_type == "car":
+            item["plateId"] = None
+
         state["balance"] -= fee
 
         save_state(db, telegram_id, state)
