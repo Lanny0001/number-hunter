@@ -21,7 +21,7 @@ const tabs = [
 ];
 
 const INITIAL_GAME = {
-  balance: 25000000,
+  balance: 1000000,
   spins: 0,
   cars: [{
     id: 1,
@@ -33,7 +33,8 @@ const INITIAL_GAME = {
     power: 343,
     image: '🏎️',
     plateId: 1,
-    catalogId: null
+    catalogId: null,
+    price: 1000000
   }],
   plates: [{
     id: 1,
@@ -197,6 +198,7 @@ function App() {
 
   const [selectedPlateId, setSelectedPlateId] = useState(null);
   const [selectedCarId, setSelectedCarId] = useState(null);
+  const [selectedPlateIds, setSelectedPlateIds] = useState([]);
   const [pendingPlateId, setPendingPlateId] = useState(null);
 
   const [plateModal, setPlateModal] = useState(false);
@@ -337,7 +339,6 @@ function App() {
       return;
     }
 
-    // Списываем стоимость прокрутки сразу.
     setGame(prev => ({
       ...prev,
       balance: prev.balance - SPIN_COST
@@ -445,8 +446,105 @@ function App() {
       };
     });
 
+    setSelectedPlateIds(prev =>
+      prev.filter(id => id !== plate.id)
+    );
+
     setPlateModal(false);
     setSelectedPlateId(null);
+  };
+
+  const sellCar = car => {
+    const carName = getCarName(car);
+    const carPrice = car.price || 1000000;
+    const payout = Math.floor(carPrice * 0.5);
+
+    const accepted = window.confirm(
+      `Продать ${carName} государству?\n\n` +
+      `Вы получите: ${money(payout)}\n\n` +
+      `Установленный номер вернётся в инвентарь.`
+    );
+
+    if (!accepted) return;
+
+    setGame(prev => ({
+      ...prev,
+      balance: prev.balance + payout,
+      cars: prev.cars.filter(item => item.id !== car.id)
+    }));
+
+    setCarModal(false);
+    setSelectedCarId(null);
+
+    alert(`${carName} продан государству за ${money(payout)}!`);
+  };
+
+  const togglePlateSelection = plateId => {
+    const car = getCarForPlate(plateId);
+
+    if (car) {
+      alert('Сначала сними номер с автомобиля.');
+      return;
+    }
+
+    setSelectedPlateIds(prev =>
+      prev.includes(plateId)
+        ? prev.filter(id => id !== plateId)
+        : [...prev, plateId]
+    );
+  };
+
+  const sellMultiplePlates = (sellAll = false) => {
+    const sellable = plates.filter(
+      plate => !getCarForPlate(plate.id)
+    );
+
+    const idsToSell = sellAll
+      ? sellable.map(plate => plate.id)
+      : selectedPlateIds.filter(id =>
+          sellable.some(plate => plate.id === id)
+        );
+
+    const platesToSell = sellable.filter(
+      plate => idsToSell.includes(plate.id)
+    );
+
+    if (platesToSell.length === 0) {
+      alert('Нет номеров для продажи.');
+      return;
+    }
+
+    const payout = platesToSell.reduce(
+      (total, plate) =>
+        total + Math.floor(plate.price * 0.5),
+      0
+    );
+
+    const accepted = window.confirm(
+      `Продать ${platesToSell.length} номеров государству?\n\n` +
+      `Вы получите: ${money(payout)}`
+    );
+
+    if (!accepted) return;
+
+    const ids = new Set(idsToSell);
+
+    setGame(prev => ({
+      ...prev,
+      balance: prev.balance + payout,
+      plates: prev.plates.filter(
+        plate => !ids.has(plate.id)
+      )
+    }));
+
+    setSelectedPlateIds([]);
+    setPlateModal(false);
+    setSelectedPlateId(null);
+
+    alert(
+      `Продано номеров: ${platesToSell.length}\n` +
+      `Получено: ${money(payout)}`
+    );
   };
 
   const buyCar = catalogCar => {
@@ -688,7 +786,7 @@ function App() {
                 <button
                   className="primary"
                   onClick={spin}
-                  disabled={spinning}
+                  disabled={spinning || balance < SPIN_COST}
                 >
                   <Ticket size={18} />
                   {spinning
@@ -696,6 +794,12 @@ function App() {
                     : `ПРОКРУТИТЬ НОМЕР · ${money(SPIN_COST)}`}
                   <ChevronRight size={18} />
                 </button>
+
+                {balance < SPIN_COST && !spinning && (
+                  <small className="prize-choice-note">
+                    Недостаточно средств для прокрутки.
+                  </small>
+                )}
 
                 <small className="prize-choice-note">
                   Стоимость одной прокрутки: {money(SPIN_COST)}.
@@ -724,6 +828,14 @@ function App() {
             <div className="starter-note">
               <Ticket size={17} />
               Выбери автомобиль для установки номера
+            </div>
+          )}
+
+          {cars.length === 0 && (
+            <div className="empty">
+              <Car size={36} />
+              <b>Гараж пуст</b>
+              <p>Отправляйся в автосалон за автомобилем.</p>
             </div>
           )}
 
@@ -772,13 +884,36 @@ function App() {
           <h1>Инвентарь номеров</h1>
 
           <div className="garage-summary">
-            <div><small>ВСЕГО НОМЕРОВ</small><b>{plates.length}</b></div>
+            <div>
+              <small>ВСЕГО НОМЕРОВ</small>
+              <b>{plates.length}</b>
+            </div>
             <div>
               <small>УСТАНОВЛЕНО</small>
               <b>
                 {plates.filter(plate => getCarForPlate(plate.id)).length}
               </b>
             </div>
+          </div>
+
+          <div className="sell-all-panel">
+            <button
+              className="primary"
+              onClick={() => sellMultiplePlates(true)}
+              disabled={!plates.some(plate => !getCarForPlate(plate.id))}
+            >
+              <Coins size={17} />
+              ПРОДАТЬ ВСЕ НОМЕРА
+            </button>
+
+            <button
+              className="secondary"
+              onClick={() => sellMultiplePlates(false)}
+              disabled={selectedPlateIds.length === 0}
+            >
+              <CheckCircle size={17} />
+              ПРОДАТЬ ВЫБРАННЫЕ ({selectedPlateIds.length})
+            </button>
           </div>
 
           {plates.length === 0 ? (
@@ -795,6 +930,18 @@ function App() {
 
                 return (
                   <div className="inventory" key={plate.id}>
+                    {!car && (
+                      <label className="plate-select">
+                        <input
+                          type="checkbox"
+                          checked={selectedPlateIds.includes(plate.id)}
+                          onChange={() => togglePlateSelection(plate.id)}
+                          onClick={e => e.stopPropagation()}
+                        />
+                        <span>Выбрать для продажи</span>
+                      </label>
+                    )}
+
                     <div onClick={() => openPlate(plate.id)}>
                       <LicensePlate code={plate.code} />
                       <b>RUS · {plate.rarity}</b>
@@ -1011,7 +1158,11 @@ function App() {
               </div>
               <div className="detail-row">
                 <span>Статус</span>
-                <b>{getCarForPlate(selectedPlate.id) ? 'Установлен' : 'В инвентаре'}</b>
+                <b>
+                  {getCarForPlate(selectedPlate.id)
+                    ? 'Установлен'
+                    : 'В инвентаре'}
+                </b>
               </div>
             </div>
 
@@ -1063,7 +1214,8 @@ function App() {
                 <span>Автомобиль</span><b>{getCarName(selectedCar)}</b>
               </div>
               <div className="detail-row">
-                <span>Категория</span><b>{selectedCar.category || 'Стартовый'}</b>
+                <span>Категория</span>
+                <b>{selectedCar.category || 'Стартовый'}</b>
               </div>
               <div className="detail-row">
                 <span>Год</span><b>{selectedCar.year}</b>
@@ -1082,6 +1234,16 @@ function App() {
                     : 'Не установлен'}
                 </b>
               </div>
+              <div className="detail-row">
+                <span>Стоимость</span>
+                <b>{money(selectedCar.price || 1000000)}</b>
+              </div>
+              <div className="detail-row">
+                <span>Продажа государству</span>
+                <b>
+                  {money(Math.floor((selectedCar.price || 1000000) * 0.5))}
+                </b>
+              </div>
             </div>
 
             {getPlateForCar(selectedCar) && (
@@ -1092,6 +1254,16 @@ function App() {
                 СНЯТЬ НОМЕР
               </button>
             )}
+
+            <button
+              className="secondary modal-secondary"
+              onClick={() => sellCar(selectedCar)}
+            >
+              <Coins size={17} />
+              ПРОДАТЬ ГОСУДАРСТВУ · {
+                money(Math.floor((selectedCar.price || 1000000) * 0.5))
+              }
+            </button>
 
             <button className="secondary modal-secondary" onClick={closeModals}>
               ЗАКРЫТЬ
