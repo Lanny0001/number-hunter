@@ -41,7 +41,7 @@ COPY . .
 # Установка Python-зависимостей
 RUN python -m pip install --no-cache-dir fastapi "uvicorn[standard]" pydantic
 
-# Копирование интерфейса ВНЕ папки проекта
+# Копирование собранного интерфейса
 COPY --from=frontend-build /frontend/dist /opt/number-hunter/frontend
 
 # Проверка скопированного интерфейса
