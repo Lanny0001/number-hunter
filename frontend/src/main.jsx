@@ -10,6 +10,24 @@ import './style.css';
 
 const SPIN_COST = 50000;
 
+const COUNTRIES = [
+  { code: 'UA', name: 'Украина', flag: '🇺🇦', format: 'AA 1234 BB' },
+  { code: 'RU', name: 'Россия', flag: '🇷🇺', format: 'А 123 АА 77' },
+  { code: 'SE', name: 'Швеция', flag: '🇸🇪', format: 'ABC 123' },
+  { code: 'GE', name: 'Грузия', flag: '🇬🇪', format: 'AB 123 CD' },
+  { code: 'KZ', name: 'Казахстан', flag: '🇰🇿', format: '123 ABC 01' },
+  { code: 'AM', name: 'Армения', flag: '🇦🇲', format: 'AM 123 AB' }
+];
+
+const LATIN_LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+
+function randomLetters(length, alphabet = LATIN_LETTERS) {
+  return Array.from(
+    { length },
+    () => alphabet[Math.floor(Math.random() * alphabet.length)]
+  ).join('');
+}
+
 const tabs = [
   ['home', 'Главная'],
   ['garage', 'Гараж'],
@@ -94,38 +112,82 @@ function randomItem(items) {
   return items[Math.floor(Math.random() * items.length)];
 }
 
-function generatePlateCode() {
+function generatePlateCode(countryCode = 'RU') {
   const letter = () => randomItem(PLATE_LETTERS);
-  const digits = Math.floor(Math.random() * 900) + 100;
+  const digits = (length = 3) =>
+    Array.from(
+      { length },
+      () => Math.floor(Math.random() * 10)
+    ).join('');
 
-  return `${letter()} ${digits} ${letter()}${letter()} ${randomItem(REGIONS)}`;
+  switch (countryCode) {
+    case 'UA':
+      return `${randomLetters(2)} ${digits(4)} ${randomLetters(2)}`;
+
+    case 'RU':
+      return `${letter()} ${digits(3)} ${letter()}${letter()} ${randomItem(REGIONS)}`;
+
+    case 'SE':
+      return `${randomLetters(3)} ${digits(3)}`;
+
+    case 'GE':
+      return `${randomLetters(2)} ${digits(3)} ${randomLetters(2)}`;
+
+    case 'KZ':
+      return `${digits(3)} ${randomLetters(3)} ${String(
+        Math.floor(Math.random() * 20) + 1
+      ).padStart(2, '0')}`;
+
+    case 'AM':
+      return `AM ${digits(3)} ${randomLetters(2)}`;
+
+    default:
+      return `${letter()} ${digits(3)} ${letter()}${letter()} ${randomItem(REGIONS)}`;
+  }
 }
 
-function getPlateParts(code = '') {
-  const match = code.match(
-    /^([АВЕКМНОРСТУХ])\s*(\d{3})\s*([АВЕКМНОРСТУХ]{2})\s*(\d{2,3})$/
-  );
+function getPlateParts(code = '', country = 'RU') {
+  if (country === 'RU') {
+    const match = code.match(
+      /^([АВЕКМНОРСТУХ])\s*(\d{3})\s*([АВЕКМНОРСТУХ]{2})\s*(\d{2,3})$/
+    );
 
-  if (!match) {
-    return {
-      main: code,
-      region: ''
-    };
+    if (match) {
+      return {
+        main: `${match[1]} ${match[2]} ${match[3]}`,
+        region: match[4]
+      };
+    }
+  }
+
+  if (country === 'KZ') {
+    const match = code.match(/^(\d{3})\s+([A-Z]{3})\s+(\d{2})$/);
+
+    if (match) {
+      return {
+        main: `${match[1]} ${match[2]}`,
+        region: match[3]
+      };
+    }
   }
 
   return {
-    main: `${match[1]} ${match[2]} ${match[3]}`,
-    region: match[4]
+    main: code,
+    region: ''
   };
 }
 
-function LicensePlate({ code, large = false }) {
-  const parts = getPlateParts(code);
+function LicensePlate({ code, country = 'RU', large = false }) {
+  const parts = getPlateParts(code, country);
+  const countryInfo =
+    COUNTRIES.find(item => item.code === country) || COUNTRIES[1];
 
   return (
     <div className={`physical-plate ${large ? 'physical-plate-large' : ''}`}>
       <div className="physical-plate-flag">
-        <span className="rus-mark">RUS</span>
+        <span className="rus-mark">
+          {countryInfo.flag}
+        </span>
       </div>
 
       <div className="physical-plate-main">
@@ -135,8 +197,8 @@ function LicensePlate({ code, large = false }) {
       </div>
 
       <div className="physical-plate-region">
-        <b>{parts.region || '—'}</b>
-        <small>RUS</small>
+        <b>{parts.region || countryInfo.code}</b>
+        <small>{countryInfo.code}</small>
       </div>
     </div>
   );
@@ -168,7 +230,10 @@ function CarVisual({ car, plate, large = false }) {
 
         {plate && (
           <div className="car-visual-mounted-plate">
-            <LicensePlate code={plate.code} />
+            <LicensePlate
+              code={plate.code}
+              country={plate.country}
+            />
           </div>
         )}
       </div>
@@ -203,6 +268,8 @@ function App() {
 
   const [plateModal, setPlateModal] = useState(false);
   const [carModal, setCarModal] = useState(false);
+
+  const [selectedCountry, setSelectedCountry] = useState('RU');
 
   const [spinning, setSpinning] = useState(false);
   const [spinPreview, setSpinPreview] = useState('');
@@ -320,8 +387,8 @@ function App() {
 
     return {
       id: Date.now() + Math.floor(Math.random() * 100000),
-      code: generatePlateCode(),
-      country: 'RU',
+      code: generatePlateCode(selectedCountry),
+      country: selectedCountry,
       rarity: rarity[tier],
       price: prices[tier]
     };
@@ -360,7 +427,7 @@ function App() {
       const progress = Math.min(elapsed / duration, 1);
       const delay = 45 + Math.pow(progress, 3) * 230;
 
-      setSpinPreview(generatePlateCode());
+      setSpinPreview(generatePlateCode(selectedCountry));
 
       count++;
 
@@ -657,6 +724,9 @@ function App() {
     setCarModal(false);
   };
 
+  const getCountryName = countryCode =>
+    COUNTRIES.find(country => country.code === countryCode)?.name || 'Россия';
+
   return (
     <div className="app">
       <header>
@@ -707,6 +777,25 @@ function App() {
               который станет украшением твоего гаража.
             </p>
 
+            <div className="country-selector">
+              <label htmlFor="spin-country">
+                СТРАНА НОМЕРНОГО ЗНАКА
+              </label>
+
+              <select
+                id="spin-country"
+                value={selectedCountry}
+                onChange={e => setSelectedCountry(e.target.value)}
+                disabled={spinning || !!spinResult}
+              >
+                {COUNTRIES.map(country => (
+                  <option key={country.code} value={country.code}>
+                    {country.flag} {country.name} — {country.format}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className={`spin-machine ${spinning ? 'is-spinning' : ''}`}>
               <div className="spin-machine-label">
                 {spinning
@@ -718,7 +807,8 @@ function App() {
 
               <div className="spin-machine-window">
                 <LicensePlate
-                  code={spinPreview || 'А 000 АА 77'}
+                  code={spinPreview || generatePlateCode(selectedCountry)}
+                  country={selectedCountry}
                   large
                 />
               </div>
@@ -754,6 +844,9 @@ function App() {
                   <div className="prize-rarity">
                     {spinResult.rarity.toUpperCase()}
                   </div>
+                  <small>
+                    {getCountryName(spinResult.country)}
+                  </small>
                 </div>
 
                 <div className="prize-choice-value">
@@ -943,8 +1036,13 @@ function App() {
                     )}
 
                     <div onClick={() => openPlate(plate.id)}>
-                      <LicensePlate code={plate.code} />
-                      <b>RUS · {plate.rarity}</b>
+                      <LicensePlate
+                        code={plate.code}
+                        country={plate.country || 'RU'}
+                      />
+                      <b>
+                        {getCountryName(plate.country || 'RU')} · {plate.rarity}
+                      </b>
                       <p>
                         {car
                           ? `Установлен на ${getCarName(car)}`
@@ -1134,17 +1232,24 @@ function App() {
             <div className="modal-plate">
               <LicensePlate
                 code={selectedPlate.code}
+                country={selectedPlate.country || 'RU'}
                 large
               />
             </div>
 
             <div className="plate-details">
               <div className="detail-row">
-                <span>Страна</span><b>Россия</b>
+                <span>Страна</span>
+                <b>{getCountryName(selectedPlate.country || 'RU')}</b>
               </div>
               <div className="detail-row">
                 <span>Регион</span>
-                <b>{getPlateParts(selectedPlate.code).region || '—'}</b>
+                <b>
+                  {getPlateParts(
+                    selectedPlate.code,
+                    selectedPlate.country || 'RU'
+                  ).region || '—'}
+                </b>
               </div>
               <div className="detail-row">
                 <span>Редкость</span><b>{selectedPlate.rarity}</b>
