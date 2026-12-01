@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import './style.css';
 
+const SPIN_COST = 50000;
+
 const tabs = [
   ['home', 'Главная'],
   ['garage', 'Гараж'],
@@ -326,6 +328,21 @@ function App() {
   const spin = () => {
     if (spinning || spinResult) return;
 
+    if (balance < SPIN_COST) {
+      alert(
+        `Недостаточно денег для прокрутки!\n\n` +
+        `Стоимость: ${money(SPIN_COST)}\n` +
+        `Ваш баланс: ${money(balance)}`
+      );
+      return;
+    }
+
+    // Списываем стоимость прокрутки сразу.
+    setGame(prev => ({
+      ...prev,
+      balance: prev.balance - SPIN_COST
+    }));
+
     setSpinning(true);
     setShowWin(false);
     setSpinResult(null);
@@ -569,31 +586,6 @@ function App() {
               Строй автомобильную империю.
             </p>
 
-            <div className="hero-showcase">
-              <div className="hero-showcase-top">
-                <span>NUMBER HUNTER</span>
-                <span className="hero-live">
-                  <i />
-                  THE HUNT IS ON
-                </span>
-              </div>
-
-              <div className="hero-showcase-emblem">
-                <div className="hero-showcase-emblem-inner">
-                  NH
-                </div>
-              </div>
-
-              <div className="hero-showcase-title">
-                HUNT. COLLECT. DOMINATE.
-              </div>
-
-              <div className="hero-showcase-bottom">
-                <span>RARE LICENSE PLATES</span>
-                <span>EST. 2026</span>
-              </div>
-            </div>
-
             <div className="hero-stats">
               <div><small>УРОВЕНЬ</small><b>01</b></div>
               <div><small>ПРОКРУТКИ</small><b>{spins}</b></div>
@@ -607,7 +599,9 @@ function App() {
                 <small className="eyebrow">ГЛАВНАЯ МЕХАНИКА</small>
                 <h2>Охота за номером</h2>
               </div>
-              <span className="tag">FREE SPIN</span>
+              <span className="tag">
+                {money(SPIN_COST)} / ПРОКРУТКА
+              </span>
             </div>
 
             <p>
@@ -690,15 +684,24 @@ function App() {
                 </small>
               </div>
             ) : (
-              <button
-                className="primary"
-                onClick={spin}
-                disabled={spinning}
-              >
-                <Ticket size={18} />
-                {spinning ? 'ИДЁТ ПРОКРУТКА...' : 'ПРОКРУТИТЬ НОМЕР'}
-                <ChevronRight size={18} />
-              </button>
+              <>
+                <button
+                  className="primary"
+                  onClick={spin}
+                  disabled={spinning}
+                >
+                  <Ticket size={18} />
+                  {spinning
+                    ? 'ИДЁТ ПРОКРУТКА...'
+                    : `ПРОКРУТИТЬ НОМЕР · ${money(SPIN_COST)}`}
+                  <ChevronRight size={18} />
+                </button>
+
+                <small className="prize-choice-note">
+                  Стоимость одной прокрутки: {money(SPIN_COST)}.
+                  Деньги списываются с баланса при запуске.
+                </small>
+              </>
             )}
           </section>
         </>
