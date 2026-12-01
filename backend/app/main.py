@@ -1,12 +1,14 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pathlib import Path
 import json
 import os
 import uvicorn
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.1.0")
+app = FastAPI(title="NUMBER HUNTER API", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -16,8 +18,17 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+BASE_DIR = Path(__file__).parent
 DATA = json.loads(
-    (Path(__file__).parent / "game_data.json").read_text(encoding="utf-8")
+    (BASE_DIR / "game_data.json").read_text(encoding="utf-8")
+)
+
+FRONTEND_DIR = Path("/app/frontend/dist")
+
+app.mount(
+    "/assets",
+    StaticFiles(directory=FRONTEND_DIR / "assets"),
+    name="assets"
 )
 
 @app.get("/health")
@@ -35,6 +46,14 @@ def businesses():
 @app.get("/api/catalog/countries")
 def countries():
     return DATA["countries"]
+
+@app.get("/")
+def frontend():
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+@app.get("/{full_path:path}")
+def frontend_routes(full_path: str):
+    return FileResponse(FRONTEND_DIR / "index.html")
 
 if __name__ == "__main__":
     uvicorn.run(
