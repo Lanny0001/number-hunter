@@ -5,7 +5,6 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from pathlib import Path
-from datetime import datetime, timezone
 from typing import Optional
 import hashlib
 import hmac
@@ -19,7 +18,7 @@ from urllib.parse import parse_qsl
 
 app = FastAPI(
     title="NUMBER HUNTER API",
-    version="0.6.0"
+    version="0.7.0"
 )
 
 app.add_middleware(
@@ -36,7 +35,6 @@ app.add_middleware(
 # --------------------------------------------------
 
 BASE_DIR = Path(__file__).parent
-
 DATA_FILE = BASE_DIR / "game_data.json"
 
 if not DATA_FILE.is_file():
@@ -275,9 +273,16 @@ def restore_expired_listings(db):
         if seller:
             state = read_state(seller)
             key = "cars" if listing["item_type"] == "car" else "plates"
-            state.setdefault(key, []).append(
-                json.loads(listing["item_json"])
-            )
+            item = json.loads(listing["item_json"])
+
+            existing_ids = {
+                str(existing.get("id"))
+                for existing in state.setdefault(key, [])
+            }
+
+            if str(item.get("id")) not in existing_ids:
+                state[key].append(item)
+
             save_state(db, listing["seller_id"], state)
 
         db.execute(
@@ -314,6 +319,100 @@ def get_my_profile(telegram_id: int = Depends(get_current_player)):
         }
 
 
+# --------------------------------------------------
+# СОХРАНЕНИЕ ИГРЫ
+# --------------------------------------------------
+
+class SaveGameRequest(BaseModel):
+    game_state: dict
+
+
+@app.post("/api/player/save")
+def save_my_game(
+    request: SaveGameRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    state = request.game_state
+
+    if not isinstance(state, dict):
+        raise HTTPException(status_code=400, detail="Invalid game save")
+
+    try:
+        balance = int(state.get("balance", 0))
+        spins = int(state.get("spins", 0))
+        cars = state.get("cars", [])
+        plates = state.get("plates", [])
+
+        if balance < 0 or balance > 10**12:
+            raise ValueError()
+
+        if spins < 0 or spins > 10**9:
+            raise ValueError()
+
+        if not isinstance(cars, list) or not isinstance(plates, list):
+            raise ValueError()
+
+        if len(cars) > 10000 or len(plates) > 10000:
+            raise ValueError()
+
+        if not all(isinstance(item, dict) for item in cars + plates):
+            raise ValueError()
+
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid game save data"
+        )
+
+    state["balance"] = balance
+    state["spins"] = spins
+
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+
+        restore_expired_listings(db)
+        player = ensure_player(db, telegram_id)
+
+        active_rows = db.execute("""
+            SELECT item_type, item_json
+            FROM listings
+            WHERE seller_id = ? AND active = 1
+        """, (telegram_id,)).fetchall()
+
+        listed_ids = {
+            "car": set(),
+            "plate": set()
+        }
+
+        for row in active_rows:
+            listed_item = json.loads(row["item_json"])
+            listed_ids[row["item_type"]].add(
+                str(listed_item.get("id"))
+            )
+
+        state["cars"] = [
+            item for item in cars
+            if str(item.get("id")) not in listed_ids["car"]
+        ]
+
+        state["plates"] = [
+            item for item in plates
+            if str(item.get("id")) not in listed_ids["plate"]
+        ]
+
+        save_state(db, telegram_id, state)
+        db.commit()
+
+    return {
+        "ok": True,
+        "game_state": state
+    }
+
+
+# --------------------------------------------------
+# МИГРАЦИЯ СТАРОГО СОХРАНЕНИЯ
+# --------------------------------------------------
+
 class MigrationRequest(BaseModel):
     game_state: dict
 
@@ -343,6 +442,9 @@ def migrate_old_save(
             raise ValueError()
 
         if len(cars) > 10000 or len(plates) > 10000:
+            raise ValueError()
+
+        if not all(isinstance(item, dict) for item in cars + plates):
             raise ValueError()
 
     except (ValueError, TypeError):
@@ -441,7 +543,9 @@ def create_market_listing(
     expires_at = now + request.hours * 3600
 
     with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
+
         player = ensure_player(db, telegram_id)
         state = read_state(player)
 
@@ -506,6 +610,7 @@ def cancel_market_listing(
     now = int(time.time())
 
     with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
 
         listing = db.execute("""
@@ -523,9 +628,15 @@ def cancel_market_listing(
         state = read_state(player)
 
         key = "cars" if listing["item_type"] == "car" else "plates"
-        state.setdefault(key, []).append(
-            json.loads(listing["item_json"])
-        )
+        item = json.loads(listing["item_json"])
+
+        existing_ids = {
+            str(existing.get("id"))
+            for existing in state.setdefault(key, [])
+        }
+
+        if str(item.get("id")) not in existing_ids:
+            state[key].append(item)
 
         remaining_seconds = max(0, listing["expires_at"] - now)
         refundable_hours = remaining_seconds // 3600
@@ -554,6 +665,7 @@ def buy_market_listing(
     telegram_id: int = Depends(get_current_player)
 ):
     with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
 
         listing = db.execute("""
@@ -647,7 +759,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "database": "sqlite"
     }
 
