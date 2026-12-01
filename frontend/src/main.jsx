@@ -1,1300 +1,1428 @@
 
-import React, { useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import {
-  Car, Ticket, Store, Users, Briefcase, Wallet,
-  ChevronRight, Menu, Shield, X, CheckCircle,
-  Search, Coins, Sparkles, Globe
-} from 'lucide-react';
-import './style.css';
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800&display=swap');
 
-const tabs = [
-  ['home', 'Главная'],
-  ['garage', 'Гараж'],
-  ['numbers', 'Номера'],
-  ['showroom', 'Автосалон'],
-  ['market', 'Рынок'],
-  ['family', 'Семьи'],
-  ['business', 'Бизнес']
-];
+:root {
+  font-family: 'Manrope', sans-serif;
+  color: #f3f5f8;
+  background: #090c11;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --bg: #090c11;
+  --panel: #121821;
+  --panel-light: #192330;
+  --border: #293443;
+  --muted: #8995a5;
+  --gold: #d7b36a;
+  --gold-light: #f2d394;
+  --green: #83d6a5;
+  --red: #e37c7c;
+}
 
-const INITIAL_GAME = {
-  balance: 25000000,
-  spins: 0,
-  selectedCountry: 'RU',
-  cars: [{
-    id: 1,
-    brand: 'BMW',
-    model: 'M3 E46',
-    name: 'BMW M3 E46',
-    year: 2003,
-    color: 'Серебристый',
-    power: 343,
-    image: '🏎️',
-    plateId: 1,
-    catalogId: null
-  }],
-  plates: [{
-    id: 1,
-    code: 'А 777 АА 99',
-    country: 'RU',
-    countryName: 'Россия',
-    flag: '🇷🇺',
-    rarity: 'Необычный',
-    price: 2500000
-  }]
-};
+* {
+  box-sizing: border-box;
+}
 
-const RU_LETTERS = [
-  'А', 'В', 'Е', 'К', 'М', 'Н',
-  'О', 'Р', 'С', 'Т', 'У', 'Х'
-];
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--bg);
+}
 
-const LATIN_LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 0%, #172331 0%, transparent 42%),
+    var(--bg);
+}
 
-const REGIONS = [
-  '01', '02', '03', '04', '05', '06', '07',
-  '08', '09', '10', '11', '12', '13', '14',
-  '15', '16', '17', '18', '19', '21', '22',
-  '23', '24', '25', '26', '27', '28', '29',
-  '30', '31', '32', '33', '34', '35', '36',
-  '37', '38', '39', '40', '41', '42', '43',
-  '44', '45', '46', '47', '48', '49', '50',
-  '51', '52', '53', '54', '55', '56', '57',
-  '58', '59', '60', '61', '62', '63', '64',
-  '65', '66', '67', '68', '69', '70', '71',
-  '72', '73', '74', '75', '76', '77', '78',
-  '79', '86', '87', '89', '90', '91', '92',
-  '93', '94', '95', '97', '98', '99',
-  '102', '116', '123', '124', '125', '134',
-  '142', '150', '152', '154', '159', '161',
-  '163', '164', '173', '174', '177', '178',
-  '186', '190', '196', '197', '199', '702',
-  '716', '750', '761', '763', '774', '777',
-  '790', '797', '799'
-];
+button,
+input {
+  font: inherit;
+}
 
-function loadGame() {
-  try {
-    const saved = localStorage.getItem('number_hunter_save_v3');
+button {
+  cursor: pointer;
+}
 
-    if (saved) {
-      const data = JSON.parse(saved);
+button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
 
-      if (Array.isArray(data.cars) && Array.isArray(data.plates)) {
-        return {
-          ...INITIAL_GAME,
-          ...data,
-          selectedCountry: data.selectedCountry || 'RU',
-          plates: data.plates.map(plate => ({
-            ...plate,
-            country: plate.country || 'RU',
-            countryName: plate.countryName || 'Россия',
-            flag: plate.flag || '🇷🇺'
-          }))
-        };
-      }
-    }
-  } catch (e) {
-    console.error('Ошибка загрузки сохранения:', e);
+.app {
+  width: 100%;
+  max-width: 760px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding-bottom: 105px;
+}
+
+/* HEADER */
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: rgba(9, 12, 17, .92);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  backdrop-filter: blur(18px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brandmark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #f1d08d, #9d7136);
+  color: #17120a;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 15px;
+  box-shadow: 0 4px 20px #d7b36a30;
+}
+
+.brand b {
+  display: block;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.brand small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 1.5px;
+}
+
+.wallet {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px solid #55472e;
+  border-radius: 10px;
+  background: #211d16;
+  color: var(--gold-light);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* GENERAL */
+
+.page {
+  padding: 25px 18px;
+}
+
+.page h1,
+.hero h1 {
+  margin: 7px 0 20px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(25px, 7vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+
+.eyebrow {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.page p {
+  color: var(--muted);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.section-head h2 {
+  margin: 6px 0;
+  font-size: 22px;
+}
+
+.tag {
+  padding: 7px 10px;
+  border: 1px solid #66522f;
+  border-radius: 8px;
+  color: var(--gold-light);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* BUTTONS */
+
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 15px;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .8px;
+  transition: .2s ease;
+}
+
+.primary {
+  border: 1px solid #f0d08d;
+  background: linear-gradient(135deg, #f0d18e, #b88a49);
+  color: #1b160d;
+  box-shadow: 0 5px 20px #d7b36a22;
+}
+
+.primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.primary:active:not(:disabled) {
+  transform: scale(.98);
+}
+
+.secondary {
+  border: 1px solid var(--border);
+  background: #1a2430;
+  color: #e6ebf0;
+}
+
+.secondary:hover:not(:disabled) {
+  background: #263545;
+}
+
+.secondary:disabled {
+  color: #7e8997;
+}
+
+/* HERO */
+
+.hero {
+  position: relative;
+  margin: 17px 15px;
+  padding: 27px 20px 20px;
+  overflow: hidden;
+  border: 1px solid #354354;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 70% 55%, #3b4658 0%, transparent 50%),
+    linear-gradient(145deg, #1d2b3a, #10151d 70%);
+  box-shadow: 0 12px 40px #0005;
+}
+
+.hero h1 {
+  position: relative;
+  z-index: 2;
+  margin-top: 13px;
+  font-size: clamp(27px, 7vw, 39px);
+}
+
+.hero h1 em {
+  color: var(--gold-light);
+  font-style: normal;
+}
+
+.hero > p {
+  position: relative;
+  z-index: 2;
+  max-width: 340px;
+  color: #bdc7d3;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.hero-stats {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.hero-stats div,
+.garage-summary div {
+  padding: 12px;
+  border: 1px solid #ffffff14;
+  border-radius: 10px;
+  background: #ffffff08;
+}
+
+.hero-stats small,
+.garage-summary small {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.hero-stats b,
+.garage-summary b {
+  display: block;
+  margin-top: 6px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 20px;
+}
+
+/* COUNTRY SELECTOR */
+
+.country-panel {
+  margin: 18px 15px;
+  padding: 20px;
+  border: 1px solid #354354;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 100% 0%, #29384955, transparent 55%),
+    linear-gradient(145deg, #18222e, #111720);
+  box-shadow: 0 10px 30px #0003;
+}
+
+.country-panel > p {
+  margin: 10px 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.country-panel .section-head > svg {
+  color: var(--gold);
+}
+
+.country-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.country-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 112px;
+  padding: 13px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #1b2633, #121922);
+  color: #f3f5f8;
+  text-align: left;
+  transition: .2s ease;
+}
+
+.country-option:hover:not(:disabled) {
+  border-color: #9c7d4d;
+  background: #202c39;
+  transform: translateY(-2px);
+}
+
+.country-option-active {
+  border-color: var(--gold) !important;
+  background:
+    radial-gradient(ellipse at 100% 0%, #d7b36a22, transparent 65%),
+    linear-gradient(145deg, #30291e, #171b20);
+  box-shadow: inset 0 0 0 1px #d7b36a35, 0 5px 18px #d7b36a12;
+}
+
+.country-flag {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.country-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.country-format {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  letter-spacing: .3px;
+}
+
+.country-selected {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 9px;
+  color: var(--gold-light);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.selected-country-info {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 15px;
+  padding: 13px;
+  border: 1px solid #66522f;
+  border-radius: 12px;
+  background: #2a241b;
+}
+
+.selected-country-info > span {
+  font-size: 30px;
+}
+
+.selected-country-info > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.selected-country-info small {
+  color: var(--gold);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.selected-country-info b {
+  color: var(--gold-light);
+  font-size: 13px;
+}
+
+.selected-country-info div > span {
+  color: #b6a98f;
+  font-size: 10px;
+}
+
+/* SPIN CARD */
+
+.spin-card {
+  margin: 18px 15px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #18212c, #111720);
+}
+
+.spin-card > p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* GARAGE SUMMARY */
+
+.garage-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.garage-summary div {
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+/* STARTER NOTE */
+
+.starter-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+  padding: 13px;
+  border: 1px solid #816637;
+  border-radius: 11px;
+  background: #352a19;
+  color: var(--gold-light);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* CAR CARD */
+
+.car-card {
+  display: grid;
+  grid-template-columns: minmax(125px, 42%) 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 13px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #18222d, #10161e);
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.car-card:hover {
+  border-color: #9c7d4d;
+  transform: translateY(-2px);
+}
+
+.car-card-info {
+  min-width: 0;
+}
+
+.car-card-info h2 {
+  margin: 6px 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.car-card-info p {
+  margin: 5px 0 10px;
+  font-size: 11px;
+}
+
+.car-plate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.car-no-plate {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* PHYSICAL LICENSE PLATE */
+
+.physical-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  min-width: 150px;
+  padding: 6px 9px;
+  border: 2px solid #252b33;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #fff 0%, #e8edf1 100%);
+  color: #101820;
+  box-shadow: 0 3px 8px #0008, inset 0 1px 2px #fff;
+  font-family: Arial, sans-serif;
+  font-weight: 900;
+}
+
+.physical-plate-large {
+  min-width: 220px;
+  padding: 10px 13px;
+  border-width: 3px;
+  border-radius: 7px;
+}
+
+.physical-plate-flag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 23px;
+  align-self: stretch;
+  border-right: 1px solid #c1cbd4;
+  padding-right: 6px;
+}
+
+.physical-plate-flag span {
+  font-size: 17px;
+}
+
+.physical-plate-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.physical-plate-code {
+  text-align: center;
+  font-size: 17px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.physical-plate-large .physical-plate-code {
+  font-size: 23px;
+}
+
+.physical-plate-region {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid #aeb7c0;
+  padding-left: 7px;
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+.physical-plate-region b {
+  font-size: 11px;
+}
+
+.physical-plate-region small {
+  margin-top: 2px;
+  font-size: 8px;
+}
+
+/* CSS CAR MODEL */
+
+.car-visual {
+  position: relative;
+  min-height: 145px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 70%, #38414c 0%, #161b23 48%, #0c1016 100%);
+}
+
+.car-visual-large {
+  min-height: 220px;
+  margin: 15px 0;
+}
+
+.car-visual-glow {
+  position: absolute;
+  width: 75%;
+  height: 45px;
+  bottom: 30px;
+  border-radius: 50%;
+  background: #9db8d8;
+  filter: blur(35px);
+  opacity: .25;
+}
+
+.car-visual-top {
+  position: relative;
+  width: 43%;
+  height: 48px;
+  z-index: 1;
+}
+
+.car-visual-roof {
+  position: absolute;
+  width: 75%;
+  height: 43px;
+  left: 12%;
+  top: 5px;
+  border-radius: 55% 55% 8% 8%;
+  background: linear-gradient(140deg, #bfc9d3, #596574 55%, #d7dce1);
+  border: 1px solid #d4dbe3;
+}
+
+.car-visual-window {
+  position: absolute;
+  width: 58%;
+  height: 27px;
+  left: 21%;
+  top: 12px;
+  border-radius: 45% 45% 5% 5%;
+  background: linear-gradient(130deg, #1d3448, #7890a3 50%, #182a3b);
+}
+
+.car-visual-body {
+  position: relative;
+  width: 78%;
+  height: 62px;
+  z-index: 2;
+  border-radius: 42% 42% 18% 18%;
+  background: linear-gradient(180deg, #dce2e8 0%, #8793a0 30%, #424d59 75%, #aeb8c2 100%);
+  border: 1px solid #d6dce2;
+  box-shadow: inset 0 8px 10px #fff5, 0 12px 15px #0008;
+}
+
+.car-visual-hood {
+  position: absolute;
+  top: 3px;
+  left: 15%;
+  width: 70%;
+  height: 26px;
+  border-radius: 50% 50% 15% 15%;
+  border-top: 2px solid #fff8;
+}
+
+.car-visual-grille {
+  position: absolute;
+  bottom: 8px;
+  left: 40%;
+  width: 20%;
+  height: 20px;
+  display: flex;
+  justify-content: space-evenly;
+  padding: 3px;
+  border: 1px solid #202831;
+  background: #10151b;
+}
+
+.car-visual-grille span {
+  height: 100%;
+  width: 2px;
+  background: #77828d;
+}
+
+.car-visual-lights {
+  position: absolute;
+  bottom: 19px;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8%;
+}
+
+.car-visual-lights i {
+  width: 22%;
+  height: 8px;
+  border-radius: 50%;
+  background: #e8f4ff;
+  box-shadow: 0 0 12px #c5e5ff;
+}
+
+.car-visual-mounted-plate {
+  position: absolute;
+  z-index: 5;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.car-visual-mounted-plate .physical-plate {
+  min-width: 86px;
+  padding: 2px 4px;
+  gap: 3px;
+  border-width: 1px;
+  border-radius: 2px;
+}
+
+.car-visual-mounted-plate .physical-plate-code {
+  font-size: 9px;
+  letter-spacing: 0;
+}
+
+.car-visual-mounted-plate .physical-plate-flag {
+  min-width: 13px;
+  padding-right: 2px;
+}
+
+.car-visual-mounted-plate .physical-plate-flag span {
+  font-size: 8px;
+}
+
+.car-visual-mounted-plate .physical-plate-region {
+  font-size: 6px;
+  padding-left: 3px;
+}
+
+.car-visual-mounted-plate .physical-plate-region b {
+  font-size: 6px;
+}
+
+.car-visual-mounted-plate .physical-plate-region small {
+  font-size: 5px;
+}
+
+.car-visual-wheels {
+  position: absolute;
+  z-index: 1;
+  bottom: 34px;
+  width: 72%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.car-visual-wheels i {
+  width: 23px;
+  height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #090b0e, #444b52, #090b0e);
+  border: 2px solid #111;
+}
+
+.car-visual-caption {
+  position: absolute;
+  bottom: 7px;
+  font-size: 10px;
+  color: #c4ced9;
+  opacity: .75;
+  letter-spacing: 1px;
+}
+
+.car-card .car-visual {
+  min-height: 125px;
+}
+
+.car-card .car-visual-top {
+  height: 37px;
+}
+
+.car-card .car-visual-body {
+  height: 49px;
+}
+
+.car-card .car-visual-mounted-plate {
+  bottom: 5px;
+}
+
+.car-card .car-visual-wheels {
+  bottom: 28px;
+}
+
+/* NUMBER INVENTORY */
+
+.plate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.inventory {
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #19232f, #111720);
+}
+
+.inventory > div:first-child {
+  cursor: pointer;
+}
+
+.inventory > div:first-child > b {
+  display: block;
+  margin-top: 9px;
+  font-size: 13px;
+}
+
+.inventory p {
+  margin: 7px 0;
+  font-size: 12px;
+}
+
+.inventory .secondary {
+  margin-top: 12px;
+}
+
+.inventory .physical-plate {
+  margin-bottom: 12px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #ffffff10;
+  font-size: 12px;
+}
+
+.detail-row:last-child {
+  border-bottom: 0;
+}
+
+.detail-row span {
+  color: var(--muted);
+}
+
+.detail-row b {
+  text-align: right;
+}
+
+/* SHOWROOM */
+
+.showroom-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 17px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.showroom-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: white;
+  font-size: 13px;
+}
+
+.showroom-search input::placeholder {
+  color: #718093;
+}
+
+.category-list {
+  display: flex;
+  gap: 8px;
+  padding: 2px 0 13px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.category-list::-webkit-scrollbar {
+  display: none;
+}
+
+.category-list button {
+  flex: 0 0 auto;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #151d27;
+  color: #aeb9c7;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.category-list button.category-active {
+  border-color: var(--gold);
+  background: #392f20;
+  color: var(--gold-light);
+}
+
+.showroom-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.showroom-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #1a2531, #111720);
+}
+
+.showroom-car-image {
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.showroom-car-image .car-visual {
+  min-height: 160px;
+  border-radius: 0;
+}
+
+.showroom-car-image .car-visual-caption {
+  display: none;
+}
+
+.showroom-car-info {
+  padding: 12px;
+}
+
+.showroom-car-info small {
+  color: var(--gold);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.showroom-car-info h3 {
+  min-height: 38px;
+  margin: 7px 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.showroom-car-info > b {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--gold-light);
+  font-size: 13px;
+}
+
+.showroom-car-info .primary,
+.showroom-car-info .secondary {
+  min-height: 39px;
+  padding: 9px;
+  font-size: 10px;
+}
+
+/* SPIN MACHINE */
+
+.spin-machine {
+  margin: 20px 0;
+  padding: 18px 12px;
+  border-radius: 18px;
+  text-align: center;
+  background: linear-gradient(145deg, #242c38, #111720);
+  border: 1px solid #46515e;
+  box-shadow: inset 0 0 25px #0007, 0 10px 25px #0004;
+}
+
+.spin-machine-label {
+  margin-bottom: 15px;
+  color: #b7c5d5;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.spin-machine-window {
+  display: flex;
+  justify-content: center;
+  min-height: 55px;
+}
+
+.spin-machine-window .physical-plate {
+  animation: plateReveal .45s ease both;
+}
+
+.is-spinning .spin-machine-window .physical-plate {
+  animation: plateRoll .18s linear infinite;
+}
+
+.spin-machine-light,
+.spin-win {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #e7c77d;
+}
+
+.spin-win {
+  color: #8fe4ae;
+  animation: winGlow .8s ease-in-out infinite alternate;
+}
+
+.spin-machine.is-spinning {
+  animation: machineShake .35s ease-in-out infinite;
+}
+
+@keyframes plateRoll {
+  0% {
+    transform: translateY(-12px) rotateX(40deg);
+    opacity: .45;
+  }
+  100% {
+    transform: translateY(12px) rotateX(-40deg);
+    opacity: 1;
+  }
+}
+
+@keyframes plateReveal {
+  0% {
+    transform: scale(.65) rotateX(70deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes machineShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes winGlow {
+  from {
+    opacity: .7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+/* PRIZE CHOICE */
+
+.prize-choice {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #4b745b;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #1c3028, #14221e);
+}
+
+.prize-choice-title {
+  color: #9ce8b6;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.prize-choice > p {
+  margin: 10px 0;
+  color: #e8f3ec;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.prize-choice-value {
+  margin-bottom: 14px;
+  color: #b8cdbf;
+  font-size: 11px;
+  text-align: center;
+}
+
+.prize-choice .secondary {
+  margin-top: 9px;
+}
+
+.prize-choice-note {
+  display: block;
+  margin-top: 12px;
+  color: #9baea2;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* MODALS */
+
+.plate-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  background: rgba(0, 0, 0, .78);
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+
+.plate-modal {
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid #465363;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #1b2734, #10161f);
+  box-shadow: 0 20px 70px #000a;
+  animation: modalAppear .25s ease both;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.plate-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.plate-modal-header h2 {
+  margin: 7px 0 0;
+  font-size: 20px;
+}
+
+.modal-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #25303d;
+  color: white;
+}
+
+.modal-plate {
+  display: flex;
+  justify-content: center;
+  padding: 15px 0;
+}
+
+.plate-details {
+  margin: 15px 0;
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #101720;
+}
+
+.install-button {
+  margin-top: 14px;
+}
+
+.modal-secondary {
+  margin-top: 10px;
+}
+
+.car-modal .car-visual {
+  min-height: 205px;
+}
+
+/* EMPTY AND FEATURE */
+
+.empty,
+.feature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 25px 0;
+  padding: 35px 20px;
+  border: 1px dashed #465363;
+  border-radius: 16px;
+  background: #121a24;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty b,
+.feature b {
+  color: #f1f4f8;
+  font-size: 15px;
+}
+
+.empty p,
+.feature p {
+  max-width: 300px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.feature > svg,
+.empty > svg {
+  color: var(--gold);
+}
+
+.feature .secondary,
+.empty .secondary {
+  max-width: 220px;
+}
+
+/* NAVIGATION */
+
+nav {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  width: 100%;
+  max-width: 760px;
+  padding: 9px 5px calc(9px + env(safe-area-inset-bottom));
+  border-top: 1px solid #ffffff12;
+  background: rgba(10, 14, 20, .96);
+  backdrop-filter: blur(18px);
+}
+
+nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 5px 3px;
+  border: 0;
+  background: transparent;
+  color: #768292;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+nav button svg {
+  width: 19px;
+  height: 19px;
+}
+
+nav button.active {
+  color: var(--gold-light);
+}
+
+nav button.active svg {
+  filter: drop-shadow(0 0 6px #d7b36a77);
+}
+
+/* FOOTER */
+
+footer {
+  padding: 20px 12px 10px;
+  text-align: center;
+  color: #657181;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+footer span {
+  color: #9a8159;
+}
+
+/* MOBILE */
+
+@media (max-width: 420px) {
+  header {
+    padding: 12px;
   }
 
-  return INITIAL_GAME;
-}
+  .brand b {
+    font-size: 10px;
+  }
 
-function randomItem(items) {
-  return items[Math.floor(Math.random() * items.length)];
-}
+  .brand small {
+    font-size: 7px;
+  }
 
-function randomDigits(length) {
-  return Array.from(
-    { length },
-    () => Math.floor(Math.random() * 10)
-  ).join('');
-}
+  .wallet {
+    padding: 8px;
+    font-size: 10px;
+  }
 
-function randomLatin(length) {
-  return Array.from(
-    { length },
-    () => LATIN_LETTERS[
-      Math.floor(Math.random() * LATIN_LETTERS.length)
-    ]
-  ).join('');
-}
+  .page {
+    padding: 22px 13px;
+  }
 
-function generatePlateCode(country) {
-  if (!country) return 'А 000 АА 77';
+  .hero {
+    margin: 12px;
+    padding: 22px 15px;
+  }
 
-  switch (country.code) {
-    case 'RU': {
-      const letter = () => randomItem(RU_LETTERS);
-      const number = Math.floor(Math.random() * 900) + 100;
-      return `${letter()} ${number} ${letter()}${letter()} ${randomItem(REGIONS)}`;
-    }
+  .country-panel,
+  .spin-card {
+    margin: 12px;
+    padding: 16px;
+  }
 
-    case 'UA':
-      return `${randomLatin(2)} ${randomDigits(4)} ${randomLatin(2)}`;
+  .country-grid {
+    gap: 8px;
+  }
 
-    case 'SE':
-      return `${randomLatin(3)} ${randomDigits(3)}`;
+  .country-option {
+    min-height: 105px;
+    padding: 11px;
+  }
 
-    case 'GE':
-      return `${randomLatin(2)} ${randomDigits(3)} ${randomLatin(2)}`;
+  .country-name {
+    font-size: 12px;
+  }
 
-    case 'KZ': {
-      const region = String(Math.floor(Math.random() * 20) + 1).padStart(2, '0');
-      return `${randomDigits(3)} ${randomLatin(3)} ${region}`;
-    }
+  .country-format {
+    font-size: 8px;
+  }
 
-    case 'AM':
-      return `AM ${randomDigits(3)} ${randomLatin(2)}`;
+  .car-card {
+    grid-template-columns: minmax(110px, 40%) 1fr auto;
+    gap: 8px;
+    padding: 8px;
+  }
 
-    default:
-      return country.format || 'ABC 123';
+  .car-card-info h2 {
+    font-size: 14px;
+  }
+
+  .showroom-list {
+    gap: 9px;
+  }
+
+  .showroom-car-info {
+    padding: 9px;
+  }
+
+  .showroom-car-info h3 {
+    font-size: 12px;
+  }
+
+  nav button {
+    font-size: 8px;
+  }
+
+  nav button svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .physical-plate-large {
+    min-width: 200px;
+  }
+
+  .physical-plate-large .physical-plate-code {
+    font-size: 19px;
   }
 }
 
-function getPlateParts(code = '', countryCode = 'RU') {
-  if (countryCode === 'RU') {
-    const match = code.match(
-      /^([АВЕКМНОРСТУХ])\s*(\d{3})\s*([АВЕКМНОРСТУХ]{2})\s*(\d{2,3})$/
-    );
-
-    if (match) {
-      return {
-        main: `${match[1]} ${match[2]} ${match[3]}`,
-        region: match[4]
-      };
-    }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
   }
-
-  if (countryCode === 'KZ') {
-    const match = code.match(/^(\d{3})\s*([A-Z]{3})\s*(\d{2})$/);
-
-    if (match) {
-      return {
-        main: `${match[1]} ${match[2]}`,
-        region: match[3]
-      };
-    }
-  }
-
-  return {
-    main: code,
-    region: ''
-  };
 }
-
-function LicensePlate({ code, plate, country, large = false }) {
-  const plateData = plate || {};
-  const currentCode = code || plateData.code || '';
-  const countryData = country || {
-    code: plateData.country || 'RU',
-    name: plateData.countryName || 'Россия',
-    flag: plateData.flag || '🇷🇺'
-  };
-
-  const parts = getPlateParts(currentCode, countryData.code);
-
-  return (
-    <div className={`physical-plate ${large ? 'physical-plate-large' : ''}`}>
-      <div className="physical-plate-flag">
-        <span>{countryData.flag || '🌍'}</span>
-      </div>
-
-      <div className="physical-plate-main">
-        <div className="physical-plate-code">
-          {parts.main}
-        </div>
-      </div>
-
-      <div className="physical-plate-region">
-        <b>{parts.region || countryData.code || '—'}</b>
-        <small>{countryData.code || 'NH'}</small>
-      </div>
-    </div>
-  );
-}
-
-function CarVisual({ car, plate, large = false }) {
-  return (
-    <div className={`car-visual ${large ? 'car-visual-large' : ''}`}>
-      <div className="car-visual-glow" />
-
-      <div className="car-visual-top">
-        <div className="car-visual-roof" />
-        <div className="car-visual-window" />
-      </div>
-
-      <div className="car-visual-body">
-        <div className="car-visual-hood" />
-
-        <div className="car-visual-grille">
-          <span />
-          <span />
-          <span />
-        </div>
-
-        <div className="car-visual-lights">
-          <i />
-          <i />
-        </div>
-
-        {plate && (
-          <div className="car-visual-mounted-plate">
-            <LicensePlate plate={plate} />
-          </div>
-        )}
-      </div>
-
-      <div className="car-visual-wheels">
-        <i />
-        <i />
-      </div>
-
-      <div className="car-visual-caption">
-        {car.name || `${car.brand || ''} ${car.model || ''}`}
-      </div>
-    </div>
-  );
-}
-
-function App() {
-  const [game, setGame] = useState(loadGame);
-  const [tab, setTab] = useState('home');
-
-  const [catalog, setCatalog] = useState([]);
-  const [countries, setCountries] = useState([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [catalogError, setCatalogError] = useState('');
-  const [countriesError, setCountriesError] = useState('');
-
-  const [category, setCategory] = useState('Все');
-  const [search, setSearch] = useState('');
-
-  const [selectedPlateId, setSelectedPlateId] = useState(null);
-  const [selectedCarId, setSelectedCarId] = useState(null);
-  const [pendingPlateId, setPendingPlateId] = useState(null);
-
-  const [plateModal, setPlateModal] = useState(false);
-  const [carModal, setCarModal] = useState(false);
-
-  const [spinning, setSpinning] = useState(false);
-  const [spinPreview, setSpinPreview] = useState('');
-  const [spinResult, setSpinResult] = useState(null);
-  const [showWin, setShowWin] = useState(false);
-
-  const { balance, spins, cars, plates } = game;
-
-  const money = n =>
-    new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
-
-  const getCarName = car =>
-    car.name || `${car.brand || ''} ${car.model || ''}`.trim();
-
-  const getCarForPlate = plateId =>
-    cars.find(car => car.plateId === plateId);
-
-  const getPlateForCar = car =>
-    plates.find(plate => plate.id === car.plateId);
-
-  const selectedPlate = plates.find(
-    plate => plate.id === selectedPlateId
-  );
-
-  const selectedCar = cars.find(
-    car => car.id === selectedCarId
-  );
-
-  const selectedCountry =
-    countries.find(country => country.code === game.selectedCountry) ||
-    countries[0] ||
-    null;
-
-  useEffect(() => {
-    let active = true;
-
-    Promise.all([
-      fetch('/api/catalog/cars').then(response => {
-        if (!response.ok) throw new Error('Не удалось загрузить каталог автомобилей');
-        return response.json();
-      }),
-      fetch('/api/catalog/countries').then(response => {
-        if (!response.ok) throw new Error('Не удалось загрузить страны');
-        return response.json();
-      })
-    ])
-      .then(([carsData, countriesData]) => {
-        if (!active) return;
-
-        if (!Array.isArray(carsData)) {
-          throw new Error('Неверный формат каталога автомобилей');
-        }
-
-        if (!Array.isArray(countriesData) || countriesData.length === 0) {
-          throw new Error('Каталог стран пуст или имеет неверный формат');
-        }
-
-        setCatalog(carsData);
-        setCountries(countriesData);
-        setCatalogError('');
-        setCountriesError('');
-
-        setGame(prev => {
-          const countryExists = countriesData.some(
-            country => country.code === prev.selectedCountry
-          );
-
-          return {
-            ...prev,
-            selectedCountry: countryExists
-              ? prev.selectedCountry
-              : countriesData[0].code
-          };
-        });
-      })
-      .catch(error => {
-        if (active) {
-          setCatalogError(error.message);
-          setCountriesError(error.message);
-        }
-      })
-      .finally(() => {
-        if (active) setCatalogLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        'number_hunter_save_v3',
-        JSON.stringify(game)
-      );
-    } catch (e) {
-      console.error('Ошибка сохранения:', e);
-    }
-  }, [game]);
-
-  const categories = [
-    'Все',
-    ...new Set(catalog.map(car => car.category).filter(Boolean))
-  ];
-
-  const filteredCatalog = catalog.filter(car => {
-    const matchesCategory =
-      category === 'Все' || car.category === category;
-
-    const matchesSearch = car.name
-      .toLowerCase()
-      .includes(search.toLowerCase());
-
-    return matchesCategory && matchesSearch;
-  });
-
-  const generatePlate = (country = selectedCountry) => {
-    if (!country) return null;
-
-    const rarity = [
-      'Обычный',
-      'Необычный',
-      'Редкий',
-      'Эпический',
-      'Легендарный',
-      'Мифический'
-    ];
-
-    const prices = [
-      100000,
-      500000,
-      1000000,
-      2500000,
-      5000000,
-      10000000
-    ];
-
-    const r = Math.random();
-
-    const tier =
-      r > 0.997 ? 5 :
-      r > 0.97 ? 4 :
-      r > 0.88 ? 3 :
-      r > 0.65 ? 2 :
-      r > 0.3 ? 1 : 0;
-
-    return {
-      id: Date.now() + Math.floor(Math.random() * 100000),
-      code: generatePlateCode(country),
-      country: country.code,
-      countryName: country.name,
-      flag: country.flag,
-      format: country.format,
-      rarity: rarity[tier],
-      price: prices[tier]
-    };
-  };
-
-  const spin = () => {
-    if (spinning || spinResult || !selectedCountry) return;
-
-    setSpinning(true);
-    setShowWin(false);
-    setSpinResult(null);
-
-    const countryForSpin = selectedCountry;
-    const result = generatePlate(countryForSpin);
-
-    if (!result) {
-      setSpinning(false);
-      return;
-    }
-
-    let count = 0;
-    const total = 24;
-    const duration = 3000;
-    const start = Date.now();
-
-    const animate = () => {
-      const elapsed = Date.now() - start;
-      const progress = Math.min(elapsed / duration, 1);
-      const delay = 45 + Math.pow(progress, 3) * 230;
-
-      setSpinPreview(generatePlateCode(countryForSpin));
-
-      count++;
-
-      if (progress < 1 && count < total) {
-        setTimeout(animate, delay);
-      } else {
-        setSpinPreview(result.code);
-        setSpinResult(result);
-        setSpinning(false);
-        setShowWin(true);
-      }
-    };
-
-    animate();
-  };
-
-  const keepWonPlate = () => {
-    if (!spinResult || spinning) return;
-
-    const prize = spinResult;
-
-    setGame(prev => ({
-      ...prev,
-      spins: prev.spins + 1,
-      plates: [...prev.plates, prize]
-    }));
-
-    setSpinResult(null);
-    setShowWin(false);
-    setSpinPreview('');
-  };
-
-  const sellWonPlate = () => {
-    if (!spinResult || spinning) return;
-
-    const prize = spinResult;
-    const payout = Math.floor(prize.price * 0.5);
-
-    setGame(prev => ({
-      ...prev,
-      balance: prev.balance + payout,
-      spins: prev.spins + 1
-    }));
-
-    setSpinResult(null);
-    setShowWin(false);
-    setSpinPreview('');
-  };
-
-  const sellPlate = plate => {
-    const installedCar = getCarForPlate(plate.id);
-
-    if (installedCar) {
-      alert(
-        'Сначала сними этот номер с автомобиля ' +
-        getCarName(installedCar) + '.'
-      );
-      return;
-    }
-
-    const payout = Math.floor(plate.price * 0.5);
-
-    const accepted = window.confirm(
-      `Продать номер ${plate.code} государству?\n\n` +
-      `Вы получите: ${money(payout)}`
-    );
-
-    if (!accepted) return;
-
-    setGame(prev => {
-      const stillExists = prev.plates.some(
-        item => item.id === plate.id
-      );
-
-      if (!stillExists) return prev;
-
-      return {
-        ...prev,
-        balance: prev.balance + payout,
-        plates: prev.plates.filter(
-          item => item.id !== plate.id
-        )
-      };
-    });
-
-    setPlateModal(false);
-    setSelectedPlateId(null);
-  };
-
-  const buyCar = catalogCar => {
-    const alreadyOwned = cars.some(
-      car => car.catalogId === catalogCar.id
-    );
-
-    if (alreadyOwned) {
-      alert('Этот автомобиль уже есть в твоём гараже.');
-      return;
-    }
-
-    if (balance < catalogCar.price) {
-      alert(
-        `Недостаточно денег!\n\n` +
-        `Цена: ${money(catalogCar.price)}\n` +
-        `Баланс: ${money(balance)}`
-      );
-      return;
-    }
-
-    const accepted = window.confirm(
-      `Купить ${catalogCar.name}?\n\n` +
-      `Цена: ${money(catalogCar.price)}`
-    );
-
-    if (!accepted) return;
-
-    const newCar = {
-      id: Date.now() + Math.floor(Math.random() * 1000),
-      catalogId: catalogCar.id,
-      name: catalogCar.name,
-      brand: catalogCar.name,
-      model: '',
-      category: catalogCar.category,
-      price: catalogCar.price,
-      year: new Date().getFullYear(),
-      color: 'Стандартный',
-      power: 0,
-      image: '🚘',
-      plateId: null
-    };
-
-    setGame(prev => ({
-      ...prev,
-      balance: prev.balance - catalogCar.price,
-      cars: [...prev.cars, newCar]
-    }));
-
-    alert(`${catalogCar.name} куплен и добавлен в гараж!`);
-  };
-
-  const selectCountry = countryCode => {
-    if (spinning || spinResult) return;
-
-    setGame(prev => ({
-      ...prev,
-      selectedCountry: countryCode
-    }));
-
-    setSpinPreview('');
-  };
-
-  const openPlate = plateId => {
-    setSelectedPlateId(plateId);
-    setPlateModal(true);
-  };
-
-  const openCar = carId => {
-    if (pendingPlateId !== null) {
-      installPlate(carId);
-      return;
-    }
-
-    setSelectedCarId(carId);
-    setCarModal(true);
-  };
-
-  const chooseCar = () => {
-    setPendingPlateId(selectedPlateId);
-    setPlateModal(false);
-    setTab('garage');
-  };
-
-  const installPlate = carId => {
-    if (pendingPlateId === null) return;
-
-    setGame(prev => ({
-      ...prev,
-      cars: prev.cars.map(car => ({
-        ...car,
-        plateId:
-          car.id === carId
-            ? pendingPlateId
-            : car.plateId === pendingPlateId
-              ? null
-              : car.plateId
-      }))
-    }));
-
-    setPendingPlateId(null);
-    setCarModal(false);
-    setPlateModal(false);
-  };
-
-  const removePlate = carId => {
-    setGame(prev => ({
-      ...prev,
-      cars: prev.cars.map(car =>
-        car.id === carId
-          ? { ...car, plateId: null }
-          : car
-      )
-    }));
-
-    setCarModal(false);
-  };
-
-  const closeModals = () => {
-    setPlateModal(false);
-    setCarModal(false);
-  };
-
-  return (
-    <div className="app">
-      <header>
-        <div className="brand">
-          <div className="brandmark">NH</div>
-          <div>
-            <b>NUMBER HUNTER</b>
-            <small>ПРЕМИАЛЬНАЯ АВТОИГРА</small>
-          </div>
-        </div>
-
-        <div className="wallet">
-          <Wallet size={16} />
-          {money(balance)}
-        </div>
-      </header>
-
-      {tab === 'home' && (
-        <>
-          <section className="hero">
-            <div className="eyebrow">SEASON 01 · THE HUNT</div>
-            <h1>ТВОЯ ОХОТА<br />НАЧИНАЕТСЯ <em>ЗДЕСЬ</em></h1>
-            <p>
-              Собирай редкие номера. Создавай коллекцию.
-              Строй автомобильную империю.
-            </p>
-
-            <CarVisual
-              car={cars[0] || { name: 'NUMBER HUNTER' }}
-              plate={cars[0] ? getPlateForCar(cars[0]) : null}
-              large
-            />
-
-            <div className="hero-stats">
-              <div><small>УРОВЕНЬ</small><b>01</b></div>
-              <div><small>ПРОКРУТКИ</small><b>{spins}</b></div>
-              <div><small>КОЛЛЕКЦИЯ</small><b>{plates.length}</b></div>
-            </div>
-          </section>
-
-          <section className="country-panel">
-            <div className="section-head">
-              <div>
-                <small className="eyebrow">CHOOSE YOUR COUNTRY</small>
-                <h2>Страна охоты</h2>
-              </div>
-              <Globe size={22} />
-            </div>
-
-            <p>Выбери страну, номера которой хочешь искать.</p>
-
-            {countriesError && (
-              <div className="empty">
-                Не удалось загрузить страны: {countriesError}
-              </div>
-            )}
-
-            {!countriesError && countries.length === 0 && (
-              <div className="empty">Загружаем страны...</div>
-            )}
-
-            <div className="country-grid">
-              {countries.map(country => (
-                <button
-                  key={country.code}
-                  className={`country-option ${
-                    game.selectedCountry === country.code
-                      ? 'country-option-active'
-                      : ''
-                  }`}
-                  onClick={() => selectCountry(country.code)}
-                  disabled={spinning || !!spinResult}
-                >
-                  <span className="country-flag">{country.flag}</span>
-                  <span className="country-name">{country.name}</span>
-                  <span className="country-format">{country.format}</span>
-                  {game.selectedCountry === country.code && (
-                    <span className="country-selected">
-                      <CheckCircle size={14} /> ВЫБРАНА
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-
-            {selectedCountry && (
-              <div className="selected-country-info">
-                <span>{selectedCountry.flag}</span>
-                <div>
-                  <small>ТЕКУЩАЯ СТРАНА</small>
-                  <b>{selectedCountry.name}</b>
-                  <span>Формат номера: {selectedCountry.format}</span>
-                </div>
-              </div>
-            )}
-          </section>
-
-          <section className="spin-card">
-            <div className="section-head">
-              <div>
-                <small className="eyebrow">ГЛАВНАЯ МЕХАНИКА</small>
-                <h2>Охота за номером</h2>
-              </div>
-              <span className="tag">FREE SPIN</span>
-            </div>
-
-            <p>
-              Испытай удачу — найди номер,
-              который станет украшением твоего гаража.
-            </p>
-
-            <div className={`spin-machine ${spinning ? 'is-spinning' : ''}`}>
-              <div className="spin-machine-label">
-                {spinning
-                  ? 'ПОИСК НОМЕРА...'
-                  : spinResult
-                    ? 'ВЫБЕРИ СУДЬБУ НОМЕРА'
-                    : 'ГОТОВ К ОХОТЕ'}
-              </div>
-
-              <div className="spin-machine-window">
-                <LicensePlate
-                  code={spinPreview || (selectedCountry?.format || 'А 000 АА 77')}
-                  country={selectedCountry}
-                  plate={spinResult || undefined}
-                  large
-                />
-              </div>
-
-              {spinning && (
-                <div className="spin-machine-light">
-                  <Sparkles size={18} />
-                  УДАЧА УЖЕ БЛИЗКО
-                </div>
-              )}
-
-              {showWin && spinResult && (
-                <div className="spin-win">
-                  <Sparkles size={18} />
-                  {spinResult.rarity} · {money(spinResult.price)}
-                </div>
-              )}
-            </div>
-
-            {spinResult && !spinning ? (
-              <div className="prize-choice">
-                <div className="prize-choice-title">
-                  НОМЕР ВЫПАЛ!
-                </div>
-
-                <p>
-                  {spinResult.flag} {spinResult.code} · {spinResult.rarity}
-                </p>
-
-                <div className="prize-choice-value">
-                  Полная стоимость: {money(spinResult.price)}
-                </div>
-
-                <button
-                  className="primary"
-                  onClick={keepWonPlate}
-                >
-                  <Ticket size={18} />
-                  ОСТАВИТЬ В ИНВЕНТАРЕ
-                </button>
-
-                <button
-                  className="secondary"
-                  onClick={sellWonPlate}
-                >
-                  <Coins size={18} />
-                  ПРОДАТЬ ГОСУДАРСТВУ · {money(Math.floor(spinResult.price * 0.5))}
-                </button>
-
-                <small className="prize-choice-note">
-                  При продаже начисляется 50% стоимости номера.
-                </small>
-              </div>
-            ) : (
-              <button
-                className="primary"
-                onClick={spin}
-                disabled={spinning || !selectedCountry || !!countriesError}
-              >
-                <Ticket size={18} />
-                {spinning ? 'ИДЁТ ПРОКРУТКА...' : 'ПРОКРУТИТЬ НОМЕР'}
-                <ChevronRight size={18} />
-              </button>
-            )}
-          </section>
-        </>
-      )}
-
-      {tab === 'garage' && (
-        <section className="page">
-          <div className="eyebrow">MY COLLECTION</div>
-          <h1>Мой гараж</h1>
-
-          <div className="garage-summary">
-            <div><small>АВТОМОБИЛЕЙ</small><b>{cars.length}</b></div>
-            <div>
-              <small>С НОМЕРАМИ</small>
-              <b>{cars.filter(car => car.plateId).length}</b>
-            </div>
-          </div>
-
-          {pendingPlateId !== null && (
-            <div className="starter-note">
-              <Ticket size={17} />
-              Выбери автомобиль для установки номера
-            </div>
-          )}
-
-          {cars.map(car => {
-            const carPlate = getPlateForCar(car);
-
-            return (
-              <div
-                className="car-card"
-                key={car.id}
-                onClick={() => openCar(car.id)}
-                role="button"
-                tabIndex={0}
-              >
-                <CarVisual car={car} plate={carPlate} />
-
-                <div className="car-card-info">
-                  <div className="eyebrow">
-                    {car.category || car.brand}
-                  </div>
-                  <h2>{getCarName(car)}</h2>
-                  <p>{car.year} · {car.color}</p>
-
-                  {carPlate ? (
-                    <div className="car-plate">
-                      <CheckCircle size={14} />
-                      {carPlate.flag} {carPlate.code}
-                    </div>
-                  ) : (
-                    <div className="car-no-plate">
-                      Номер не установлен
-                    </div>
-                  )}
-                </div>
-
-                <ChevronRight size={20} />
-              </div>
-            );
-          })}
-        </section>
-      )}
-
-      {tab === 'numbers' && (
-        <section className="page">
-          <div className="eyebrow">PLATE COLLECTION</div>
-          <h1>Инвентарь номеров</h1>
-
-          <div className="garage-summary">
-            <div><small>ВСЕГО НОМЕРОВ</small><b>{plates.length}</b></div>
-            <div>
-              <small>УСТАНОВЛЕНО</small>
-              <b>
-                {plates.filter(plate => getCarForPlate(plate.id)).length}
-              </b>
-            </div>
-          </div>
-
-          {plates.length === 0 ? (
-            <div className="empty">
-              <Ticket size={36} />
-              <b>Номеров пока нет</b>
-              <p>Отправляйся на охоту за первым номером.</p>
-            </div>
-          ) : (
-            <div className="plate-list">
-              {[...plates].reverse().map(plate => {
-                const car = getCarForPlate(plate.id);
-                const payout = Math.floor(plate.price * 0.5);
-
-                return (
-                  <div className="inventory" key={plate.id}>
-                    <div onClick={() => openPlate(plate.id)}>
-                      <LicensePlate plate={plate} />
-                      <b>{plate.flag || '🇷🇺'} {plate.countryName || 'Россия'} · {plate.rarity}</b>
-                      <p>
-                        {car
-                          ? `Установлен на ${getCarName(car)}`
-                          : 'В инвентаре'}
-                      </p>
-                      <div className="detail-row">
-                        <span>Стоимость</span>
-                        <b>{money(plate.price)}</b>
-                      </div>
-                    </div>
-
-                    <button
-                      className="secondary"
-                      disabled={!!car}
-                      onClick={() => sellPlate(plate)}
-                    >
-                      <Coins size={16} />
-                      {car
-                        ? 'СНАЧАЛА СНЯТЬ'
-                        : `ПРОДАТЬ ЗА ${money(payout)}`}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
-
-      {tab === 'showroom' && (
-        <section className="page">
-          <div className="eyebrow">OFFICIAL CAR DEALERSHIP</div>
-          <h1>Автосалон</h1>
-
-          <div className="garage-summary">
-            <div>
-              <small>АВТОМОБИЛЕЙ В КАТАЛОГЕ</small>
-              <b>{catalog.length || 100}</b>
-            </div>
-            <div>
-              <small>ТВОЙ ГАРАЖ</small>
-              <b>{cars.length}</b>
-            </div>
-          </div>
-
-          <div className="showroom-search">
-            <Search size={18} />
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Поиск автомобиля..."
-            />
-          </div>
-
-          <div className="category-list">
-            {categories.map(item => (
-              <button
-                key={item}
-                className={category === item ? 'category-active' : ''}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          {catalogLoading && (
-            <div className="empty">Загружаем автомобили...</div>
-          )}
-
-          {!catalogLoading && catalogError && (
-            <div className="empty">
-              <b>Не удалось загрузить автосалон</b>
-              <p>{catalogError}</p>
-              <button
-                className="secondary"
-                onClick={() => window.location.reload()}
-              >
-                ПОВТОРИТЬ
-              </button>
-            </div>
-          )}
-
-          {!catalogLoading && !catalogError && (
-            <div className="showroom-list">
-              {filteredCatalog.map(car => {
-                const owned = cars.some(
-                  item => item.catalogId === car.id
-                );
-
-                return (
-                  <div className="showroom-card" key={car.id}>
-                    <div className="showroom-car-image">
-                      <CarVisual car={car} />
-                    </div>
-
-                    <div className="showroom-car-info">
-                      <small>{car.category}</small>
-                      <h3>{car.name}</h3>
-                      <b>{money(car.price)}</b>
-
-                      {owned ? (
-                        <button className="secondary" disabled>
-                          <CheckCircle size={15} />
-                          УЖЕ КУПЛЕН
-                        </button>
-                      ) : (
-                        <button
-                          className="primary"
-                          onClick={() => buyCar(car)}
-                        >
-                          КУПИТЬ
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {filteredCatalog.length === 0 && (
-                <div className="empty">Автомобили не найдены.</div>
-              )}
-            </div>
-          )}
-        </section>
-      )}
-
-      {tab === 'market' && (
-        <section className="page">
-          <div className="eyebrow">PLAYER EXCHANGE</div>
-          <h1>Общий рынок</h1>
-          <div className="empty">
-            <Store size={36} />
-            <b>Торговая площадка</b>
-            <p>
-              Здесь игроки смогут покупать и продавать
-              автомобили с номерами.
-            </p>
-          </div>
-        </section>
-      )}
-
-      {tab === 'family' && (
-        <section className="page">
-          <div className="eyebrow">CREW & CHAMPIONSHIP</div>
-          <h1>Семьи</h1>
-          <div className="feature">
-            <Shield />
-            <b>Создай свою команду</b>
-            <p>
-              Семейные ранги, казна, улучшения
-              и еженедельные чемпионаты.
-            </p>
-            <button className="secondary">СКОРО В ИГРЕ</button>
-          </div>
-        </section>
-      )}
-
-      {tab === 'business' && (
-        <section className="page">
-          <div className="eyebrow">BUSINESS EMPIRE</div>
-          <h1>Бизнесы</h1>
-          <div className="feature">
-            <Briefcase />
-            <b>25 предприятий</b>
-            <p>
-              Покупай бизнесы и получай пассивный доход.
-            </p>
-            <button className="secondary">СКОРО В ИГРЕ</button>
-          </div>
-        </section>
-      )}
-
-      {plateModal && selectedPlate && (
-        <div className="plate-modal-overlay" onClick={closeModals}>
-          <div className="plate-modal" onClick={e => e.stopPropagation()}>
-            <div className="plate-modal-header">
-              <div>
-                <div className="eyebrow">PLATE DETAILS</div>
-                <h2>Подробности номера</h2>
-              </div>
-              <button className="modal-close" onClick={closeModals}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="modal-plate">
-              <LicensePlate plate={selectedPlate} large />
-            </div>
-
-            <div className="plate-details">
-              <div className="detail-row">
-                <span>Страна</span>
-                <b>{selectedPlate.flag} {selectedPlate.countryName}</b>
-              </div>
-              <div className="detail-row">
-                <span>Регион / код</span>
-                <b>
-                  {getPlateParts(
-                    selectedPlate.code,
-                    selectedPlate.country
-                  ).region || selectedPlate.country}
-                </b>
-              </div>
-              <div className="detail-row">
-                <span>Формат</span>
-                <b>{selectedPlate.format || '—'}</b>
-              </div>
-              <div className="detail-row">
-                <span>Редкость</span><b>{selectedPlate.rarity}</b>
-              </div>
-              <div className="detail-row">
-                <span>Стоимость</span><b>{money(selectedPlate.price)}</b>
-              </div>
-              <div className="detail-row">
-                <span>Продажа государству</span>
-                <b>{money(Math.floor(selectedPlate.price * 0.5))}</b>
-              </div>
-              <div className="detail-row">
-                <span>Статус</span>
-                <b>{getCarForPlate(selectedPlate.id) ? 'Установлен' : 'В инвентаре'}</b>
-              </div>
-            </div>
-
-            {!getCarForPlate(selectedPlate.id) && (
-              <button className="primary install-button" onClick={chooseCar}>
-                <Car size={18} />
-                ВЫБРАТЬ АВТОМОБИЛЬ
-              </button>
-            )}
-
-            {!getCarForPlate(selectedPlate.id) && (
-              <button
-                className="secondary modal-secondary"
-                onClick={() => sellPlate(selectedPlate)}
-              >
-                <Coins size={16} />
-                ПРОДАТЬ ГОСУДАРСТВУ
-              </button>
-            )}
-
-            <button className="secondary modal-secondary" onClick={closeModals}>
-              ЗАКРЫТЬ
-            </button>
-          </div>
-        </div>
-      )}
-
-      {carModal && selectedCar && (
-        <div className="plate-modal-overlay" onClick={closeModals}>
-          <div className="plate-modal car-modal" onClick={e => e.stopPropagation()}>
-            <div className="plate-modal-header">
-              <div>
-                <div className="eyebrow">VEHICLE DETAILS</div>
-                <h2>{getCarName(selectedCar)}</h2>
-              </div>
-              <button className="modal-close" onClick={closeModals}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <CarVisual
-              car={selectedCar}
-              plate={getPlateForCar(selectedCar)}
-              large
-            />
-
-            <div className="plate-details">
-              <div className="detail-row">
-                <span>Автомобиль</span><b>{getCarName(selectedCar)}</b>
-              </div>
-              <div className="detail-row">
-                <span>Категория</span><b>{selectedCar.category || 'Стартовый'}</b>
-              </div>
-              <div className="detail-row">
-                <span>Год</span><b>{selectedCar.year}</b>
-              </div>
-              <div className="detail-row">
-                <span>Цвет</span><b>{selectedCar.color}</b>
-              </div>
-              <div className="detail-row">
-                <span>Мощность</span><b>{selectedCar.power || '—'} л.с.</b>
-              </div>
-              <div className="detail-row">
-                <span>Номер</span>
-                <b>
-                  {getPlateForCar(selectedCar)
-                    ? `${getPlateForCar(selectedCar).flag || ''} ${getPlateForCar(selectedCar).code}`
-                    : 'Не установлен'}
-                </b>
-              </div>
-            </div>
-
-            {getPlateForCar(selectedCar) && (
-              <button
-                className="secondary"
-                onClick={() => removePlate(selectedCar.id)}
-              >
-                СНЯТЬ НОМЕР
-              </button>
-            )}
-
-            <button className="secondary modal-secondary" onClick={closeModals}>
-              ЗАКРЫТЬ
-            </button>
-          </div>
-        </div>
-      )}
-
-      <nav>
-        {tabs.map(([id, label]) => (
-          <button
-            className={tab === id ? 'active' : ''}
-            onClick={() => {
-              setTab(id);
-              setPendingPlateId(null);
-            }}
-            key={id}
-          >
-            {({
-              home: <Menu />,
-              garage: <Car />,
-              numbers: <Ticket />,
-              showroom: <Store />,
-              market: <Store />,
-              family: <Users />,
-              business: <Briefcase />
-            })[id]}
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
-
-      <footer>
-        NUMBER HUNTER <span>· DEMO BUILD 0.7</span>
-      </footer>
-    </div>
-  );
-}
-
-createRoot(document.getElementById('root')).render(<App />);
