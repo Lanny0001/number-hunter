@@ -42,13 +42,11 @@ const INITIAL_GAME = {
   }]
 };
 
-// Буквы, разрешённые в российских регистрационных номерах
 const PLATE_LETTERS = [
   'А', 'В', 'Е', 'К', 'М', 'Н',
   'О', 'Р', 'С', 'Т', 'У', 'Х'
 ];
 
-// Реальные коды регионов РФ
 const REGIONS = [
   '01', '02', '03', '04', '05', '06', '07',
   '08', '09', '10', '11', '12', '13', '14',
@@ -281,14 +279,13 @@ function App() {
     const matchesCategory =
       category === 'Все' || car.category === category;
 
-    const matchesSearch = car.name
+    const matchesSearch = (car.name || '')
       .toLowerCase()
       .includes(search.toLowerCase());
 
     return matchesCategory && matchesSearch;
   });
 
-  // Генерация российского номера и награды
   const generatePlate = () => {
     const rarity = [
       'Обычный',
@@ -326,8 +323,6 @@ function App() {
     };
   };
 
-  // Анимация прокрутки.
-  // Выигрыш пока не попадает в инвентарь — сначала нужен выбор игрока.
   const spin = () => {
     if (spinning || spinResult) return;
 
@@ -364,7 +359,6 @@ function App() {
     animate();
   };
 
-  // Оставить выигранный номер
   const keepWonPlate = () => {
     if (!spinResult || spinning) return;
 
@@ -381,7 +375,6 @@ function App() {
     setSpinPreview('');
   };
 
-  // Продать выигранный номер государству
   const sellWonPlate = () => {
     if (!spinResult || spinning) return;
 
@@ -399,7 +392,6 @@ function App() {
     setSpinPreview('');
   };
 
-  // Продажа номера из инвентаря
   const sellPlate = plate => {
     const installedCar = getCarForPlate(plate.id);
 
@@ -577,11 +569,30 @@ function App() {
               Строй автомобильную империю.
             </p>
 
-            <CarVisual
-              car={cars[0] || { name: 'NUMBER HUNTER' }}
-              plate={cars[0] ? getPlateForCar(cars[0]) : null}
-              large
-            />
+            <div className="hero-showcase">
+              <div className="hero-showcase-top">
+                <span>NUMBER HUNTER</span>
+                <span className="hero-live">
+                  <i />
+                  THE HUNT IS ON
+                </span>
+              </div>
+
+              <div className="hero-showcase-emblem">
+                <div className="hero-showcase-emblem-inner">
+                  NH
+                </div>
+              </div>
+
+              <div className="hero-showcase-title">
+                HUNT. COLLECT. DOMINATE.
+              </div>
+
+              <div className="hero-showcase-bottom">
+                <span>RARE LICENSE PLATES</span>
+                <span>EST. 2026</span>
+              </div>
+            </div>
 
             <div className="hero-stats">
               <div><small>УРОВЕНЬ</small><b>01</b></div>
