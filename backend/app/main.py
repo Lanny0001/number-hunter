@@ -8,13 +8,11 @@ import json
 import os
 import uvicorn
 
-# Создание приложения
 app = FastAPI(
     title="NUMBER HUNTER API",
-    version="0.4.0"
+    version="0.5.0"
 )
 
-# Настройка CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -23,75 +21,69 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-# Путь к backend
 BASE_DIR = Path(__file__).parent
 
-# Загрузка игровых данных
 DATA_FILE = BASE_DIR / "game_data.json"
+DATA = json.loads(DATA_FILE.read_text(encoding="utf-8"))
 
-DATA = json.loads(
-    DATA_FILE.read_text(encoding="utf-8")
-)
+# Папка с фотографиями автомобилей
+CAR_IMAGES_DIR = BASE_DIR / "car_images"
+CAR_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
-# Путь к собранному React-интерфейсу
+# Собранный React-интерфейс
 FRONTEND_DIR = Path("/opt/number-hunter/frontend")
 INDEX_FILE = FRONTEND_DIR / "index.html"
 ASSETS_DIR = FRONTEND_DIR / "assets"
 
-# Проверка файлов интерфейса
 if not INDEX_FILE.is_file():
-    raise RuntimeError(
-        f"Frontend index.html not found: {INDEX_FILE}"
-    )
+    raise RuntimeError(f"Frontend index.html not found: {INDEX_FILE}")
 
 if not ASSETS_DIR.is_dir():
-    raise RuntimeError(
-        f"Frontend assets directory not found: {ASSETS_DIR}"
-    )
+    raise RuntimeError(f"Frontend assets directory not found: {ASSETS_DIR}")
 
-# Подключение статических файлов
 app.mount(
     "/assets",
     StaticFiles(directory=ASSETS_DIR),
     name="assets"
 )
 
+app.mount(
+    "/car-images",
+    StaticFiles(directory=CAR_IMAGES_DIR),
+    name="car-images"
+)
 
-# Проверка API
 @app.get("/health")
 def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.4.0"
+        "version": "0.5.0"
     }
 
-
-# Каталог автомобилей
 @app.get("/api/catalog/cars")
 def cars():
-    return DATA["cars"]
+    result = []
 
+    for car in DATA["cars"]:
+        item = car.copy()
+        item["image"] = f"/car-images/{car['id']}.webp"
+        result.append(item)
 
-# Каталог бизнесов
+    return result
+
 @app.get("/api/catalog/businesses")
 def businesses():
     return DATA["businesses"]
 
-
-# Каталог стран
 @app.get("/api/catalog/countries")
 def countries():
     return DATA["countries"]
 
-
-# Главная страница
 @app.get("/")
 def frontend():
     return FileResponse(INDEX_FILE)
 
-
-# Маршруты React
 @app.get("/{full_path:path}")
 def frontend_routes(full_path: str):
     requested_file = FRONTEND_DIR / full_path
@@ -101,8 +93,6 @@ def frontend_routes(full_path: str):
 
     return FileResponse(INDEX_FILE)
 
-
-# Запуск сервера
 if __name__ == "__main__":
     uvicorn.run(
         app,
