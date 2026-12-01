@@ -25,6 +25,9 @@ DATA = json.loads(
 
 FRONTEND_DIR = Path("/app/frontend/dist")
 
+# Создаём папки интерфейса, если их ещё нет
+(FRONTEND_DIR / "assets").mkdir(parents=True, exist_ok=True)
+
 app.mount(
     "/assets",
     StaticFiles(directory=FRONTEND_DIR / "assets"),
