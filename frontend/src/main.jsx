@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import {
   Car, Ticket, Store, Users, Briefcase, Wallet,
   ChevronRight, Menu, Shield, X, CheckCircle,
-  Search, Coins, Sparkles
+  Search, Coins, Sparkles, Globe
 } from 'lucide-react';
 import './style.css';
 
@@ -21,6 +21,7 @@ const tabs = [
 const INITIAL_GAME = {
   balance: 25000000,
   spins: 0,
+  selectedCountry: 'RU',
   cars: [{
     id: 1,
     brand: 'BMW',
@@ -37,18 +38,20 @@ const INITIAL_GAME = {
     id: 1,
     code: 'А 777 АА 99',
     country: 'RU',
+    countryName: 'Россия',
+    flag: '🇷🇺',
     rarity: 'Необычный',
     price: 2500000
   }]
 };
 
-// Буквы, разрешённые в российских регистрационных номерах
-const PLATE_LETTERS = [
+const RU_LETTERS = [
   'А', 'В', 'Е', 'К', 'М', 'Н',
   'О', 'Р', 'С', 'Т', 'У', 'Х'
 ];
 
-// Реальные коды регионов РФ
+const LATIN_LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+
 const REGIONS = [
   '01', '02', '03', '04', '05', '06', '07',
   '08', '09', '10', '11', '12', '13', '14',
@@ -79,7 +82,17 @@ function loadGame() {
       const data = JSON.parse(saved);
 
       if (Array.isArray(data.cars) && Array.isArray(data.plates)) {
-        return { ...INITIAL_GAME, ...data };
+        return {
+          ...INITIAL_GAME,
+          ...data,
+          selectedCountry: data.selectedCountry || 'RU',
+          plates: data.plates.map(plate => ({
+            ...plate,
+            country: plate.country || 'RU',
+            countryName: plate.countryName || 'Россия',
+            flag: plate.flag || '🇷🇺'
+          }))
+        };
       }
     }
   } catch (e) {
@@ -93,38 +106,100 @@ function randomItem(items) {
   return items[Math.floor(Math.random() * items.length)];
 }
 
-function generatePlateCode() {
-  const letter = () => randomItem(PLATE_LETTERS);
-  const digits = Math.floor(Math.random() * 900) + 100;
-
-  return `${letter()} ${digits} ${letter()}${letter()} ${randomItem(REGIONS)}`;
+function randomDigits(length) {
+  return Array.from(
+    { length },
+    () => Math.floor(Math.random() * 10)
+  ).join('');
 }
 
-function getPlateParts(code = '') {
-  const match = code.match(
-    /^([АВЕКМНОРСТУХ])\s*(\d{3})\s*([АВЕКМНОРСТУХ]{2})\s*(\d{2,3})$/
-  );
+function randomLatin(length) {
+  return Array.from(
+    { length },
+    () => LATIN_LETTERS[
+      Math.floor(Math.random() * LATIN_LETTERS.length)
+    ]
+  ).join('');
+}
 
-  if (!match) {
-    return {
-      main: code,
-      region: ''
-    };
+function generatePlateCode(country) {
+  if (!country) return 'А 000 АА 77';
+
+  switch (country.code) {
+    case 'RU': {
+      const letter = () => randomItem(RU_LETTERS);
+      const number = Math.floor(Math.random() * 900) + 100;
+      return `${letter()} ${number} ${letter()}${letter()} ${randomItem(REGIONS)}`;
+    }
+
+    case 'UA':
+      return `${randomLatin(2)} ${randomDigits(4)} ${randomLatin(2)}`;
+
+    case 'SE':
+      return `${randomLatin(3)} ${randomDigits(3)}`;
+
+    case 'GE':
+      return `${randomLatin(2)} ${randomDigits(3)} ${randomLatin(2)}`;
+
+    case 'KZ': {
+      const region = String(Math.floor(Math.random() * 20) + 1).padStart(2, '0');
+      return `${randomDigits(3)} ${randomLatin(3)} ${region}`;
+    }
+
+    case 'AM':
+      return `AM ${randomDigits(3)} ${randomLatin(2)}`;
+
+    default:
+      return country.format || 'ABC 123';
+  }
+}
+
+function getPlateParts(code = '', countryCode = 'RU') {
+  if (countryCode === 'RU') {
+    const match = code.match(
+      /^([АВЕКМНОРСТУХ])\s*(\d{3})\s*([АВЕКМНОРСТУХ]{2})\s*(\d{2,3})$/
+    );
+
+    if (match) {
+      return {
+        main: `${match[1]} ${match[2]} ${match[3]}`,
+        region: match[4]
+      };
+    }
+  }
+
+  if (countryCode === 'KZ') {
+    const match = code.match(/^(\d{3})\s*([A-Z]{3})\s*(\d{2})$/);
+
+    if (match) {
+      return {
+        main: `${match[1]} ${match[2]}`,
+        region: match[3]
+      };
+    }
   }
 
   return {
-    main: `${match[1]} ${match[2]} ${match[3]}`,
-    region: match[4]
+    main: code,
+    region: ''
   };
 }
 
-function LicensePlate({ code, large = false }) {
-  const parts = getPlateParts(code);
+function LicensePlate({ code, plate, country, large = false }) {
+  const plateData = plate || {};
+  const currentCode = code || plateData.code || '';
+  const countryData = country || {
+    code: plateData.country || 'RU',
+    name: plateData.countryName || 'Россия',
+    flag: plateData.flag || '🇷🇺'
+  };
+
+  const parts = getPlateParts(currentCode, countryData.code);
 
   return (
     <div className={`physical-plate ${large ? 'physical-plate-large' : ''}`}>
       <div className="physical-plate-flag">
-        <span className="rus-mark">RUS</span>
+        <span>{countryData.flag || '🌍'}</span>
       </div>
 
       <div className="physical-plate-main">
@@ -134,8 +209,8 @@ function LicensePlate({ code, large = false }) {
       </div>
 
       <div className="physical-plate-region">
-        <b>{parts.region || '—'}</b>
-        <small>RUS</small>
+        <b>{parts.region || countryData.code || '—'}</b>
+        <small>{countryData.code || 'NH'}</small>
       </div>
     </div>
   );
@@ -167,7 +242,7 @@ function CarVisual({ car, plate, large = false }) {
 
         {plate && (
           <div className="car-visual-mounted-plate">
-            <LicensePlate code={plate.code} />
+            <LicensePlate plate={plate} />
           </div>
         )}
       </div>
@@ -189,8 +264,10 @@ function App() {
   const [tab, setTab] = useState('home');
 
   const [catalog, setCatalog] = useState([]);
+  const [countries, setCountries] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
+  const [countriesError, setCountriesError] = useState('');
 
   const [category, setCategory] = useState('Все');
   const [search, setSearch] = useState('');
@@ -229,28 +306,58 @@ function App() {
     car => car.id === selectedCarId
   );
 
+  const selectedCountry =
+    countries.find(country => country.code === game.selectedCountry) ||
+    countries[0] ||
+    null;
+
   useEffect(() => {
     let active = true;
 
-    fetch('/api/catalog/cars')
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Не удалось загрузить каталог');
-        }
+    Promise.all([
+      fetch('/api/catalog/cars').then(response => {
+        if (!response.ok) throw new Error('Не удалось загрузить каталог автомобилей');
+        return response.json();
+      }),
+      fetch('/api/catalog/countries').then(response => {
+        if (!response.ok) throw new Error('Не удалось загрузить страны');
         return response.json();
       })
-      .then(data => {
+    ])
+      .then(([carsData, countriesData]) => {
         if (!active) return;
 
-        if (!Array.isArray(data)) {
-          throw new Error('Неверный формат каталога');
+        if (!Array.isArray(carsData)) {
+          throw new Error('Неверный формат каталога автомобилей');
         }
 
-        setCatalog(data);
+        if (!Array.isArray(countriesData) || countriesData.length === 0) {
+          throw new Error('Каталог стран пуст или имеет неверный формат');
+        }
+
+        setCatalog(carsData);
+        setCountries(countriesData);
         setCatalogError('');
+        setCountriesError('');
+
+        setGame(prev => {
+          const countryExists = countriesData.some(
+            country => country.code === prev.selectedCountry
+          );
+
+          return {
+            ...prev,
+            selectedCountry: countryExists
+              ? prev.selectedCountry
+              : countriesData[0].code
+          };
+        });
       })
       .catch(error => {
-        if (active) setCatalogError(error.message);
+        if (active) {
+          setCatalogError(error.message);
+          setCountriesError(error.message);
+        }
       })
       .finally(() => {
         if (active) setCatalogLoading(false);
@@ -288,8 +395,9 @@ function App() {
     return matchesCategory && matchesSearch;
   });
 
-  // Генерация российского номера и награды
-  const generatePlate = () => {
+  const generatePlate = (country = selectedCountry) => {
+    if (!country) return null;
+
     const rarity = [
       'Обычный',
       'Необычный',
@@ -319,23 +427,30 @@ function App() {
 
     return {
       id: Date.now() + Math.floor(Math.random() * 100000),
-      code: generatePlateCode(),
-      country: 'RU',
+      code: generatePlateCode(country),
+      country: country.code,
+      countryName: country.name,
+      flag: country.flag,
+      format: country.format,
       rarity: rarity[tier],
       price: prices[tier]
     };
   };
 
-  // Анимация прокрутки.
-  // Выигрыш пока не попадает в инвентарь — сначала нужен выбор игрока.
   const spin = () => {
-    if (spinning || spinResult) return;
+    if (spinning || spinResult || !selectedCountry) return;
 
     setSpinning(true);
     setShowWin(false);
     setSpinResult(null);
 
-    const result = generatePlate();
+    const countryForSpin = selectedCountry;
+    const result = generatePlate(countryForSpin);
+
+    if (!result) {
+      setSpinning(false);
+      return;
+    }
 
     let count = 0;
     const total = 24;
@@ -347,7 +462,7 @@ function App() {
       const progress = Math.min(elapsed / duration, 1);
       const delay = 45 + Math.pow(progress, 3) * 230;
 
-      setSpinPreview(generatePlateCode());
+      setSpinPreview(generatePlateCode(countryForSpin));
 
       count++;
 
@@ -364,7 +479,6 @@ function App() {
     animate();
   };
 
-  // Оставить выигранный номер
   const keepWonPlate = () => {
     if (!spinResult || spinning) return;
 
@@ -381,7 +495,6 @@ function App() {
     setSpinPreview('');
   };
 
-  // Продать выигранный номер государству
   const sellWonPlate = () => {
     if (!spinResult || spinning) return;
 
@@ -399,7 +512,6 @@ function App() {
     setSpinPreview('');
   };
 
-  // Продажа номера из инвентаря
   const sellPlate = plate => {
     const installedCar = getCarForPlate(plate.id);
 
@@ -488,6 +600,17 @@ function App() {
     }));
 
     alert(`${catalogCar.name} куплен и добавлен в гараж!`);
+  };
+
+  const selectCountry = countryCode => {
+    if (spinning || spinResult) return;
+
+    setGame(prev => ({
+      ...prev,
+      selectedCountry: countryCode
+    }));
+
+    setSpinPreview('');
   };
 
   const openPlate = plateId => {
@@ -590,6 +713,63 @@ function App() {
             </div>
           </section>
 
+          <section className="country-panel">
+            <div className="section-head">
+              <div>
+                <small className="eyebrow">CHOOSE YOUR COUNTRY</small>
+                <h2>Страна охоты</h2>
+              </div>
+              <Globe size={22} />
+            </div>
+
+            <p>Выбери страну, номера которой хочешь искать.</p>
+
+            {countriesError && (
+              <div className="empty">
+                Не удалось загрузить страны: {countriesError}
+              </div>
+            )}
+
+            {!countriesError && countries.length === 0 && (
+              <div className="empty">Загружаем страны...</div>
+            )}
+
+            <div className="country-grid">
+              {countries.map(country => (
+                <button
+                  key={country.code}
+                  className={`country-option ${
+                    game.selectedCountry === country.code
+                      ? 'country-option-active'
+                      : ''
+                  }`}
+                  onClick={() => selectCountry(country.code)}
+                  disabled={spinning || !!spinResult}
+                >
+                  <span className="country-flag">{country.flag}</span>
+                  <span className="country-name">{country.name}</span>
+                  <span className="country-format">{country.format}</span>
+                  {game.selectedCountry === country.code && (
+                    <span className="country-selected">
+                      <CheckCircle size={14} /> ВЫБРАНА
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {selectedCountry && (
+              <div className="selected-country-info">
+                <span>{selectedCountry.flag}</span>
+                <div>
+                  <small>ТЕКУЩАЯ СТРАНА</small>
+                  <b>{selectedCountry.name}</b>
+                  <span>Формат номера: {selectedCountry.format}</span>
+                </div>
+              </div>
+            )}
+          </section>
+
           <section className="spin-card">
             <div className="section-head">
               <div>
@@ -615,7 +795,9 @@ function App() {
 
               <div className="spin-machine-window">
                 <LicensePlate
-                  code={spinPreview || 'А 000 АА 77'}
+                  code={spinPreview || (selectedCountry?.format || 'А 000 АА 77')}
+                  country={selectedCountry}
+                  plate={spinResult || undefined}
                   large
                 />
               </div>
@@ -642,7 +824,7 @@ function App() {
                 </div>
 
                 <p>
-                  {spinResult.code} · {spinResult.rarity}
+                  {spinResult.flag} {spinResult.code} · {spinResult.rarity}
                 </p>
 
                 <div className="prize-choice-value">
@@ -673,7 +855,7 @@ function App() {
               <button
                 className="primary"
                 onClick={spin}
-                disabled={spinning}
+                disabled={spinning || !selectedCountry || !!countriesError}
               >
                 <Ticket size={18} />
                 {spinning ? 'ИДЁТ ПРОКРУТКА...' : 'ПРОКРУТИТЬ НОМЕР'}
@@ -727,7 +909,7 @@ function App() {
                   {carPlate ? (
                     <div className="car-plate">
                       <CheckCircle size={14} />
-                      {carPlate.code}
+                      {carPlate.flag} {carPlate.code}
                     </div>
                   ) : (
                     <div className="car-no-plate">
@@ -773,8 +955,8 @@ function App() {
                 return (
                   <div className="inventory" key={plate.id}>
                     <div onClick={() => openPlate(plate.id)}>
-                      <LicensePlate code={plate.code} />
-                      <b>RUS · {plate.rarity}</b>
+                      <LicensePlate plate={plate} />
+                      <b>{plate.flag || '🇷🇺'} {plate.countryName || 'Россия'} · {plate.rarity}</b>
                       <p>
                         {car
                           ? `Установлен на ${getCarName(car)}`
@@ -962,19 +1144,26 @@ function App() {
             </div>
 
             <div className="modal-plate">
-              <LicensePlate
-                code={selectedPlate.code}
-                large
-              />
+              <LicensePlate plate={selectedPlate} large />
             </div>
 
             <div className="plate-details">
               <div className="detail-row">
-                <span>Страна</span><b>Россия</b>
+                <span>Страна</span>
+                <b>{selectedPlate.flag} {selectedPlate.countryName}</b>
               </div>
               <div className="detail-row">
-                <span>Регион</span>
-                <b>{getPlateParts(selectedPlate.code).region || '—'}</b>
+                <span>Регион / код</span>
+                <b>
+                  {getPlateParts(
+                    selectedPlate.code,
+                    selectedPlate.country
+                  ).region || selectedPlate.country}
+                </b>
+              </div>
+              <div className="detail-row">
+                <span>Формат</span>
+                <b>{selectedPlate.format || '—'}</b>
               </div>
               <div className="detail-row">
                 <span>Редкость</span><b>{selectedPlate.rarity}</b>
@@ -1055,7 +1244,7 @@ function App() {
                 <span>Номер</span>
                 <b>
                   {getPlateForCar(selectedCar)
-                    ? getPlateForCar(selectedCar).code
+                    ? `${getPlateForCar(selectedCar).flag || ''} ${getPlateForCar(selectedCar).code}`
                     : 'Не установлен'}
                 </b>
               </div>
@@ -1102,7 +1291,7 @@ function App() {
       </nav>
 
       <footer>
-        NUMBER HUNTER <span>· DEMO BUILD 0.6</span>
+        NUMBER HUNTER <span>· DEMO BUILD 0.7</span>
       </footer>
     </div>
   );
