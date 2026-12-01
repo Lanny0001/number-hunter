@@ -8,7 +8,7 @@ import json
 import os
 import uvicorn
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.3.0")
+app = FastAPI(title="NUMBER HUNTER API", version="0.3.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -28,6 +28,10 @@ FRONTEND_DIR = Path("/app/frontend/dist")
 INDEX_FILE = FRONTEND_DIR / "index.html"
 ASSETS_DIR = FRONTEND_DIR / "assets"
 
+# Создаём папки, если их ещё нет
+ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+
+# Подключаем статические файлы интерфейса
 app.mount(
     "/assets",
     StaticFiles(directory=ASSETS_DIR),
@@ -58,11 +62,22 @@ def countries():
     return DATA["countries"]
 
 
+# Главная страница
 @app.get("/")
 def frontend():
+    if not INDEX_FILE.is_file():
+        return {
+            "error": "Frontend index.html not found",
+            "frontend_dir_exists": FRONTEND_DIR.exists(),
+            "files": [
+                p.name for p in FRONTEND_DIR.iterdir()
+            ] if FRONTEND_DIR.exists() else []
+        }
+
     return FileResponse(INDEX_FILE)
 
 
+# Обработка маршрутов React
 @app.get("/{full_path:path}")
 def frontend_routes(full_path: str):
     requested_file = FRONTEND_DIR / full_path
@@ -70,7 +85,17 @@ def frontend_routes(full_path: str):
     if requested_file.is_file():
         return FileResponse(requested_file)
 
-    return FileResponse(INDEX_FILE)
+    if INDEX_FILE.is_file():
+        return FileResponse(INDEX_FILE)
+
+    return {
+        "error": "Frontend index.html not found",
+        "requested_path": full_path,
+        "frontend_dir_exists": FRONTEND_DIR.exists(),
+        "files": [
+            p.name for p in FRONTEND_DIR.iterdir()
+        ] if FRONTEND_DIR.exists() else []
+    }
 
 
 if __name__ == "__main__":
