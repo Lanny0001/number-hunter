@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import {
   Car, Ticket, Store, Users, Briefcase, Wallet,
   ChevronRight, Menu, Shield, X, CheckCircle,
-  Search, Coins
+  Search, Coins, Sparkles
 } from 'lucide-react';
 import './style.css';
 
@@ -42,6 +42,15 @@ const INITIAL_GAME = {
   }]
 };
 
+const DEMO_CODES = [
+  'А 123 ВС 77',
+  'А 777 АА 99',
+  '777 ABC 01',
+  'ABC 777',
+  'А 001 АА',
+  'А 000 АА'
+];
+
 function loadGame() {
   try {
     const saved = localStorage.getItem('number_hunter_save_v3');
@@ -58,6 +67,55 @@ function loadGame() {
   }
 
   return INITIAL_GAME;
+}
+
+function LicensePlate({ code, country = '🇷🇺', large = false }) {
+  return (
+    <div className={`physical-plate ${large ? 'physical-plate-large' : ''}`}>
+      <div className="physical-plate-country">
+        <span>{country}</span>
+        <small>RUS</small>
+      </div>
+      <div className="physical-plate-code">{code}</div>
+      <div className="physical-plate-region">RUS</div>
+    </div>
+  );
+}
+
+function CarVisual({ car, plate, large = false }) {
+  return (
+    <div className={`car-visual ${large ? 'car-visual-large' : ''}`}>
+      <div className="car-visual-glow" />
+      <div className="car-visual-top">
+        <div className="car-visual-roof" />
+        <div className="car-visual-window" />
+      </div>
+      <div className="car-visual-body">
+        <div className="car-visual-hood" />
+        <div className="car-visual-grille">
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="car-visual-lights">
+          <i />
+          <i />
+        </div>
+        {plate && (
+          <div className="car-visual-mounted-plate">
+            <LicensePlate code={plate.code} country={plate.country} />
+          </div>
+        )}
+      </div>
+      <div className="car-visual-wheels">
+        <i />
+        <i />
+      </div>
+      <div className="car-visual-caption">
+        {car.name || `${car.brand || ''} ${car.model || ''}`}
+      </div>
+    </div>
+  );
 }
 
 function App() {
@@ -77,6 +135,11 @@ function App() {
 
   const [plateModal, setPlateModal] = useState(false);
   const [carModal, setCarModal] = useState(false);
+
+  const [spinning, setSpinning] = useState(false);
+  const [spinPreview, setSpinPreview] = useState('');
+  const [spinResult, setSpinResult] = useState(null);
+  const [showWin, setShowWin] = useState(false);
 
   const { balance, spins, cars, plates } = game;
 
@@ -100,7 +163,6 @@ function App() {
     car => car.id === selectedCarId
   );
 
-  // Загрузка всех 100 автомобилей с сервера
   useEffect(() => {
     let active = true;
 
@@ -122,9 +184,7 @@ function App() {
         setCatalogError('');
       })
       .catch(error => {
-        if (active) {
-          setCatalogError(error.message);
-        }
+        if (active) setCatalogError(error.message);
       })
       .finally(() => {
         if (active) setCatalogLoading(false);
@@ -135,7 +195,6 @@ function App() {
     };
   }, []);
 
-  // Автоматическое сохранение баланса, машин и номеров
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -163,8 +222,8 @@ function App() {
     return matchesCategory && matchesSearch;
   });
 
-  // Генерация номера
-  const spin = () => {
+  // Генерация награды
+  const generatePlate = () => {
     const countries = ['🇺🇦', '🇷🇺', '🇸🇪', '🇬🇪', '🇰🇿', '🇦🇲'];
 
     const rarity = [
@@ -185,15 +244,6 @@ function App() {
       10000000
     ];
 
-    const codes = [
-      'А 123 ВС 77',
-      'А 777 АА 99',
-      '777 ABC 01',
-      'ABC 777',
-      'А 001 АА',
-      'А 000 АА'
-    ];
-
     const r = Math.random();
 
     const tier =
@@ -203,22 +253,62 @@ function App() {
       r > 0.65 ? 2 :
       r > 0.3 ? 1 : 0;
 
-    const newPlate = {
+    return {
       id: Date.now() + Math.floor(Math.random() * 1000),
-      code: codes[tier],
+      code: DEMO_CODES[tier],
       country: countries[Math.floor(Math.random() * countries.length)],
       rarity: rarity[tier],
       price: prices[tier]
     };
-
-    setGame(prev => ({
-      ...prev,
-      spins: prev.spins + 1,
-      plates: [...prev.plates, newPlate]
-    }));
   };
 
-  // Продажа номера государству за 50% его стоимости
+  // Анимация прокрутки
+  const spin = () => {
+    if (spinning) return;
+
+    setSpinning(true);
+    setShowWin(false);
+    setSpinResult(null);
+
+    const result = generatePlate();
+
+    let count = 0;
+    const total = 24;
+    const duration = 3000;
+    const start = Date.now();
+
+    const animate = () => {
+      const elapsed = Date.now() - start;
+      const progress = Math.min(elapsed / duration, 1);
+
+      const delay = 45 + Math.pow(progress, 3) * 230;
+
+      setSpinPreview(
+        DEMO_CODES[Math.floor(Math.random() * DEMO_CODES.length)]
+      );
+
+      count++;
+
+      if (progress < 1 && count < total) {
+        setTimeout(animate, delay);
+      } else {
+        setSpinPreview(result.code);
+        setSpinResult(result);
+
+        setGame(prev => ({
+          ...prev,
+          spins: prev.spins + 1,
+          plates: [...prev.plates, result]
+        }));
+
+        setSpinning(false);
+        setShowWin(true);
+      }
+    };
+
+    animate();
+  };
+
   const sellPlate = plate => {
     const installedCar = getCarForPlate(plate.id);
 
@@ -259,7 +349,6 @@ function App() {
     setSelectedPlateId(null);
   };
 
-  // Покупка автомобиля из каталога
   const buyCar = catalogCar => {
     const alreadyOwned = cars.some(
       car => car.catalogId === catalogCar.id
@@ -387,7 +476,6 @@ function App() {
         </div>
       </header>
 
-      {/* ГЛАВНАЯ */}
       {tab === 'home' && (
         <>
           <section className="hero">
@@ -398,11 +486,11 @@ function App() {
               Строй автомобильную империю.
             </p>
 
-            <div className="hero-car">
-              <div className="car-glow"></div>
-              <div className="car-emoji">🏎️</div>
-              <div className="plate-mini">NUMBER HUNTER</div>
-            </div>
+            <CarVisual
+              car={cars[0] || { name: 'NUMBER HUNTER' }}
+              plate={cars[0] ? getPlateForCar(cars[0]) : null}
+              large
+            />
 
             <div className="hero-stats">
               <div><small>УРОВЕНЬ</small><b>01</b></div>
@@ -425,24 +513,55 @@ function App() {
               который станет украшением твоего гаража.
             </p>
 
-            <button className="primary" onClick={spin}>
+            <div className={`spin-machine ${spinning ? 'is-spinning' : ''}`}>
+              <div className="spin-machine-label">
+                {spinning ? 'ПОИСК НОМЕРА...' : showWin ? 'НОВЫЙ НОМЕР!' : 'ГОТОВ К ОХОТЕ'}
+              </div>
+              <div className="spin-machine-window">
+                <LicensePlate
+                  code={spinPreview || 'Н Н Н Н Н Н'}
+                  country="🇷🇺"
+                  large
+                />
+              </div>
+              {spinning && (
+                <div className="spin-machine-light">
+                  <Sparkles size={18} />
+                  УДАЧА УЖЕ БЛИЗКО
+                </div>
+              )}
+              {showWin && spinResult && (
+                <div className="spin-win">
+                  <Sparkles size={18} />
+                  {spinResult.rarity} · {money(spinResult.price)}
+                </div>
+              )}
+            </div>
+
+            <button
+              className="primary"
+              onClick={spin}
+              disabled={spinning}
+            >
               <Ticket size={18} />
-              ПРОКРУТИТЬ НОМЕР
+              {spinning ? 'ИДЁТ ПРОКРУТКА...' : 'ПРОКРУТИТЬ НОМЕР'}
               <ChevronRight size={18} />
             </button>
 
-            {plates.length > 0 && (
+            {spinResult && !spinning && (
               <div className="reveal">
                 <div className="reveal-label">
                   ПОСЛЕДНИЙ ВЫИГРАННЫЙ НОМЕР
                 </div>
-                <div className="license">
-                  {plates[plates.length - 1].code}
-                </div>
+                <LicensePlate
+                  code={spinResult.code}
+                  country={spinResult.country}
+                  large
+                />
                 <p>
-                  {plates[plates.length - 1].country}
+                  {spinResult.country}
                   {' · '}
-                  {plates[plates.length - 1].rarity}
+                  {spinResult.rarity}
                 </p>
               </div>
             )}
@@ -450,7 +569,6 @@ function App() {
         </>
       )}
 
-      {/* ГАРАЖ */}
       {tab === 'garage' && (
         <section className="page">
           <div className="eyebrow">MY COLLECTION</div>
@@ -482,9 +600,7 @@ function App() {
                 role="button"
                 tabIndex={0}
               >
-                <div className="car-card-image">
-                  <span>{car.image || '🚘'}</span>
-                </div>
+                <CarVisual car={car} plate={carPlate} />
 
                 <div className="car-card-info">
                   <div className="eyebrow">
@@ -511,7 +627,6 @@ function App() {
         </section>
       )}
 
-      {/* НОМЕРА */}
       {tab === 'numbers' && (
         <section className="page">
           <div className="eyebrow">PLATE COLLECTION</div>
@@ -541,11 +656,8 @@ function App() {
 
                 return (
                   <div className="inventory" key={plate.id}>
-                    <div
-                      onClick={() => openPlate(plate.id)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <div className="license">{plate.code}</div>
+                    <div onClick={() => openPlate(plate.id)}>
+                      <LicensePlate code={plate.code} country={plate.country} />
                       <b>{plate.country} · {plate.rarity}</b>
                       <p>
                         {car
@@ -576,7 +688,6 @@ function App() {
         </section>
       )}
 
-      {/* АВТОСАЛОН */}
       {tab === 'showroom' && (
         <section className="page">
           <div className="eyebrow">OFFICIAL CAR DEALERSHIP</div>
@@ -640,7 +751,9 @@ function App() {
 
                 return (
                   <div className="showroom-card" key={car.id}>
-                    <div className="showroom-car-image">🚘</div>
+                    <div className="showroom-car-image">
+                      <CarVisual car={car} />
+                    </div>
 
                     <div className="showroom-car-info">
                       <small>{car.category}</small>
@@ -666,16 +779,13 @@ function App() {
               })}
 
               {filteredCatalog.length === 0 && (
-                <div className="empty">
-                  Автомобили не найдены.
-                </div>
+                <div className="empty">Автомобили не найдены.</div>
               )}
             </div>
           )}
         </section>
       )}
 
-      {/* РЫНОК */}
       {tab === 'market' && (
         <section className="page">
           <div className="eyebrow">PLAYER EXCHANGE</div>
@@ -691,7 +801,6 @@ function App() {
         </section>
       )}
 
-      {/* СЕМЬИ */}
       {tab === 'family' && (
         <section className="page">
           <div className="eyebrow">CREW & CHAMPIONSHIP</div>
@@ -708,7 +817,6 @@ function App() {
         </section>
       )}
 
-      {/* БИЗНЕС */}
       {tab === 'business' && (
         <section className="page">
           <div className="eyebrow">BUSINESS EMPIRE</div>
@@ -724,7 +832,6 @@ function App() {
         </section>
       )}
 
-      {/* ПОДРОБНОСТИ НОМЕРА */}
       {plateModal && selectedPlate && (
         <div className="plate-modal-overlay" onClick={closeModals}>
           <div className="plate-modal" onClick={e => e.stopPropagation()}>
@@ -739,7 +846,11 @@ function App() {
             </div>
 
             <div className="modal-plate">
-              <div className="license">{selectedPlate.code}</div>
+              <LicensePlate
+                code={selectedPlate.code}
+                country={selectedPlate.country}
+                large
+              />
             </div>
 
             <div className="plate-details">
@@ -762,10 +873,12 @@ function App() {
               </div>
             </div>
 
-            <button className="primary install-button" onClick={chooseCar}>
-              <Car size={18} />
-              ВЫБРАТЬ АВТОМОБИЛЬ
-            </button>
+            {!getCarForPlate(selectedPlate.id) && (
+              <button className="primary install-button" onClick={chooseCar}>
+                <Car size={18} />
+                ВЫБРАТЬ АВТОМОБИЛЬ
+              </button>
+            )}
 
             {!getCarForPlate(selectedPlate.id) && (
               <button
@@ -784,7 +897,6 @@ function App() {
         </div>
       )}
 
-      {/* ПОДРОБНОСТИ АВТОМОБИЛЯ */}
       {carModal && selectedCar && (
         <div className="plate-modal-overlay" onClick={closeModals}>
           <div className="plate-modal car-modal" onClick={e => e.stopPropagation()}>
@@ -798,9 +910,11 @@ function App() {
               </button>
             </div>
 
-            <div className="car-modal-image">
-              <span>{selectedCar.image || '🚘'}</span>
-            </div>
+            <CarVisual
+              car={selectedCar}
+              plate={getPlateForCar(selectedCar)}
+              large
+            />
 
             <div className="plate-details">
               <div className="detail-row">
@@ -844,7 +958,6 @@ function App() {
         </div>
       )}
 
-      {/* НИЖНЕЕ МЕНЮ */}
       <nav>
         {tabs.map(([id, label]) => (
           <button
@@ -870,7 +983,7 @@ function App() {
       </nav>
 
       <footer>
-        NUMBER HUNTER <span>· DEMO BUILD 0.4</span>
+        NUMBER HUNTER <span>· DEMO BUILD 0.5</span>
       </footer>
     </div>
   );
