@@ -51,26 +51,16 @@ function generatePlateCode(countryCode) {
   switch (countryCode) {
     case "UA":
       return `${randomLetters(2)} ${randomNumber(4)} ${randomLetters(2)}`;
-
     case "RU":
-      return `${randomLetters(1, CYRILLIC)} ${randomNumber(3)} ${randomLetters(2, CYRILLIC)} ${Math.floor(
-        1 + Math.random() * 99
-      )}`;
-
+      return `${randomLetters(1, CYRILLIC)} ${randomNumber(3)} ${randomLetters(2, CYRILLIC)} ${Math.floor(1 + Math.random() * 99)}`;
     case "SE":
       return `${randomLetters(3)} ${randomNumber(3)}`;
-
     case "GE":
       return `${randomLetters(2)} ${randomNumber(3)} ${randomLetters(2)}`;
-
     case "KZ":
-      return `${randomNumber(3)} ${randomLetters(3)} ${String(
-        Math.floor(1 + Math.random() * 20)
-      ).padStart(2, "0")}`;
-
+      return `${randomNumber(3)} ${randomLetters(3)} ${String(Math.floor(1 + Math.random() * 20)).padStart(2, "0")}`;
     case "AM":
       return `AM ${randomNumber(3)} ${randomLetters(2)}`;
-
     default:
       return `${randomLetters(3)} ${randomNumber(3)}`;
   }
@@ -141,7 +131,6 @@ function App() {
 
         const data = await response.json();
         const cars = Array.isArray(data) ? data : data.cars || [];
-
         setCatalog(cars);
       } catch (error) {
         console.error(error);
@@ -161,10 +150,7 @@ function App() {
     COUNTRIES[1];
 
   function updateGame(updates) {
-    setGame((previous) => ({
-      ...previous,
-      ...updates,
-    }));
+    setGame((previous) => ({ ...previous, ...updates }));
   }
 
   function selectCountry(code) {
@@ -183,10 +169,8 @@ function App() {
     let counter = 0;
 
     const animation = setInterval(() => {
-      const preview = generatePlateCode(game.selectedCountry);
-
       setGeneratedPlate({
-        code: preview,
+        code: generatePlateCode(game.selectedCountry),
         countryCode: game.selectedCountry,
       });
 
@@ -195,10 +179,9 @@ function App() {
       if (counter >= 12) {
         clearInterval(animation);
 
-        const finalCode = generatePlateCode(game.selectedCountry);
         const plate = {
           id: Date.now(),
-          code: finalCode,
+          code: generatePlateCode(game.selectedCountry),
           countryCode: game.selectedCountry,
           countryName: selectedCountry.name,
           countryFlag: selectedCountry.flag,
@@ -213,14 +196,13 @@ function App() {
         }));
 
         setSpinning(false);
-        setMessage("Новый номер добавлен в гараж!");
+        setMessage("Новый номер добавлен в коллекцию!");
       }
     }, 120);
   }
 
   function sellPlate(plateId) {
     const plate = game.plates.find((item) => item.id === plateId);
-
     if (!plate) return;
 
     setGame((previous) => ({
@@ -266,7 +248,6 @@ function App() {
 
   function installPlate(carId, plateId) {
     const plate = game.plates.find((item) => item.id === plateId);
-
     if (!plate) return;
 
     setGame((previous) => ({
@@ -282,7 +263,6 @@ function App() {
 
   function removePlate(carId) {
     const car = game.cars.find((item) => item.id === carId);
-
     if (!car || !car.plate) return;
 
     setGame((previous) => ({
@@ -342,10 +322,7 @@ function App() {
                 <span className="country-flag">{country.flag}</span>
                 <span className="country-name">{country.name}</span>
                 <span className="country-format">{country.format}</span>
-
-                {game.selectedCountry === country.code && (
-                  <Check size={18} />
-                )}
+                {game.selectedCountry === country.code && <Check size={18} />}
               </button>
             ))}
           </div>
@@ -558,7 +535,6 @@ function App() {
                 )}
 
                 <h3>{car.name || car.title || "Автомобиль"}</h3>
-
                 {car.brand && <p>{car.brand}</p>}
 
                 <strong>
