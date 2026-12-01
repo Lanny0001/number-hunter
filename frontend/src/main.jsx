@@ -637,16 +637,25 @@ function App() {
 
             {spinResult && !spinning ? (
               <div className="prize-choice">
-                <div className="prize-choice-title">
-                  НОМЕР ВЫПАЛ!
+                <div className="prize-heading">
+                  <Sparkles size={22} />
+                  <div>
+                    <div className="prize-overline">ТВОЯ НАГРАДА</div>
+                    <div className="prize-choice-title">НОМЕР ВЫПАЛ!</div>
+                  </div>
+                  <Sparkles size={22} />
                 </div>
 
-                <p>
-                  {spinResult.code} · {spinResult.rarity}
-                </p>
+                <div className="prize-number-info">
+                  <div className="prize-code">{spinResult.code}</div>
+                  <div className="prize-rarity">
+                    {spinResult.rarity.toUpperCase()}
+                  </div>
+                </div>
 
                 <div className="prize-choice-value">
-                  Полная стоимость: {money(spinResult.price)}
+                  <span>ПОЛНАЯ СТОИМОСТЬ</span>
+                  <b>{money(spinResult.price)}</b>
                 </div>
 
                 <button
