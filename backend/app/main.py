@@ -2,12 +2,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pathlib import Path
 import json
 import os
 import uvicorn
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.2.0")
+app = FastAPI(title="NUMBER HUNTER API", version="0.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,15 +25,15 @@ DATA = json.loads(
 )
 
 FRONTEND_DIR = Path("/app/frontend/dist")
-
-# Создаём папку assets, если её ещё нет
-(FRONTEND_DIR / "assets").mkdir(parents=True, exist_ok=True)
+INDEX_FILE = FRONTEND_DIR / "index.html"
+ASSETS_DIR = FRONTEND_DIR / "assets"
 
 app.mount(
     "/assets",
-    StaticFiles(directory=FRONTEND_DIR / "assets"),
+    StaticFiles(directory=ASSETS_DIR),
     name="assets"
 )
+
 
 @app.get("/health")
 def health():
@@ -41,40 +42,36 @@ def health():
         "project": "NUMBER HUNTER"
     }
 
+
 @app.get("/api/catalog/cars")
 def cars():
     return DATA["cars"]
+
 
 @app.get("/api/catalog/businesses")
 def businesses():
     return DATA["businesses"]
 
+
 @app.get("/api/catalog/countries")
 def countries():
     return DATA["countries"]
 
-# Временная диагностика главной страницы
+
 @app.get("/")
 def frontend():
-    return {
-        "frontend_dir_exists": FRONTEND_DIR.exists(),
-        "index_exists": (FRONTEND_DIR / "index.html").exists(),
-        "assets_exists": (FRONTEND_DIR / "assets").exists(),
-        "files": [
-            p.name for p in FRONTEND_DIR.iterdir()
-        ] if FRONTEND_DIR.exists() else []
-    }
+    return FileResponse(INDEX_FILE)
+
 
 @app.get("/{full_path:path}")
 def frontend_routes(full_path: str):
-    return {
-        "frontend_dir_exists": FRONTEND_DIR.exists(),
-        "index_exists": (FRONTEND_DIR / "index.html").exists(),
-        "assets_exists": (FRONTEND_DIR / "assets").exists(),
-        "files": [
-            p.name for p in FRONTEND_DIR.iterdir()
-        ] if FRONTEND_DIR.exists() else []
-    }
+    requested_file = FRONTEND_DIR / full_path
+
+    if requested_file.is_file():
+        return FileResponse(requested_file)
+
+    return FileResponse(INDEX_FILE)
+
 
 if __name__ == "__main__":
     uvicorn.run(
