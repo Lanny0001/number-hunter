@@ -11,7 +11,7 @@ import {
   Trophy,
   RefreshCw,
   Check,
-  Search
+  Search,
 } from "lucide-react";
 import "./style.css";
 
@@ -21,244 +21,303 @@ const COUNTRIES = [
   { code: "SE", name: "Швеция", flag: "🇸🇪", format: "ABC 123" },
   { code: "GE", name: "Грузия", flag: "🇬🇪", format: "AB 123 CD" },
   { code: "KZ", name: "Казахстан", flag: "🇰🇿", format: "123 ABC 01" },
-  { code: "AM", name: "Армения", flag: "🇦🇲", format: "AM 123 AB" }
+  { code: "AM", name: "Армения", flag: "🇦🇲", format: "AM 123 AB" },
 ];
 
-const SAVE_KEY = "number_hunter_save_v3";
+const STORAGE_KEY = "number_hunter_save_v3";
 
-const random = (max) => Math.floor(Math.random() * max);
-const latin = "ABCDEFGHJKLMNPRSTUVWXYZ";
-const russian = "АВЕКМНОРСТУХ";
+const INITIAL_GAME = {
+  balance: 25000000,
+  selectedCountry: "RU",
+  plates: [],
+  cars: [],
+};
 
-function letters(chars, count) {
+const LATIN = "ABCDEFGHJKLMNPRSTUVWXYZ";
+const CYRILLIC = "АВЕКМНОРСТУХ";
+
+function randomNumber(length) {
+  return Array.from({ length }, () => Math.floor(Math.random() * 10)).join("");
+}
+
+function randomLetters(length, alphabet = LATIN) {
   return Array.from(
-    { length: count },
-    () => chars[random(chars.length)]
+    { length },
+    () => alphabet[Math.floor(Math.random() * alphabet.length)]
   ).join("");
 }
 
-function generatePlate(countryCode) {
+function generatePlateCode(countryCode) {
   switch (countryCode) {
     case "UA":
-      return `${letters(latin, 2)} ${random(10)}${random(10)}${random(10)}${random(10)} ${letters(latin, 2)}`;
+      return `${randomLetters(2)} ${randomNumber(4)} ${randomLetters(2)}`;
 
     case "RU":
-      return `${letters(russian, 1)} ${random(10)}${random(10)}${random(10)} ${letters(russian, 2)} ${10 + random(90)}`;
+      return `${randomLetters(1, CYRILLIC)} ${randomNumber(3)} ${randomLetters(2, CYRILLIC)} ${Math.floor(
+        1 + Math.random() * 99
+      )}`;
 
     case "SE":
-      return `${letters(latin, 3)} ${random(10)}${random(10)}${random(10)}`;
+      return `${randomLetters(3)} ${randomNumber(3)}`;
 
     case "GE":
-      return `${letters(latin, 2)} ${random(10)}${random(10)}${random(10)} ${letters(latin, 2)}`;
+      return `${randomLetters(2)} ${randomNumber(3)} ${randomLetters(2)}`;
 
     case "KZ":
-      return `${random(10)}${random(10)}${random(10)} ${letters(latin, 3)} ${1 + random(20)}`;
+      return `${randomNumber(3)} ${randomLetters(3)} ${String(
+        Math.floor(1 + Math.random() * 20)
+      ).padStart(2, "0")}`;
 
     case "AM":
-      return `AM ${random(10)}${random(10)}${random(10)} ${letters(latin, 2)}`;
+      return `AM ${randomNumber(3)} ${randomLetters(2)}`;
 
     default:
-      return generatePlate("RU");
+      return `${randomLetters(3)} ${randomNumber(3)}`;
   }
 }
 
-function loadSave() {
+function loadGame() {
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const saved = localStorage.getItem(STORAGE_KEY);
 
     if (saved) {
+      const parsed = JSON.parse(saved);
+
       return {
-        balance: Number(saved.balance) || 25000000,
-        selectedCountry: saved.selectedCountry || "RU",
-        plates: Array.isArray(saved.plates) ? saved.plates : [],
-        cars: Array.isArray(saved.cars) ? saved.cars : []
+        ...INITIAL_GAME,
+        ...parsed,
+        plates: Array.isArray(parsed.plates) ? parsed.plates : [],
+        cars: Array.isArray(parsed.cars) ? parsed.cars : [],
       };
     }
   } catch (error) {
-    console.error("Save load error:", error);
+    console.error("Ошибка загрузки сохранения:", error);
   }
 
-  return {
-    balance: 25000000,
-    selectedCountry: "RU",
-    plates: [],
-    cars: []
-  };
+  return { ...INITIAL_GAME };
 }
 
 function LicensePlate({ code, countryCode, large = false }) {
-  const country =
-    COUNTRIES.find((item) => item.code === countryCode) || COUNTRIES[1];
-
   return (
     <div className={`physical-plate ${large ? "physical-plate-large" : ""}`}>
-      <div className="physical-plate-country">
-        <span>{country.flag}</span>
-        <small>{country.code}</small>
-      </div>
-
       <div className="physical-plate-code">{code}</div>
     </div>
   );
 }
 
 function App() {
-  const [game, setGame] = useState(loadSave);
-  const [tab, setTab] = useState("home");
+  const [game, setGame] = useState(loadGame);
+  const [activeTab, setActiveTab] = useState("home");
   const [catalog, setCatalog] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
-  const [spinning, setSpinning] = useState(false);
-  const [preview, setPreview] = useState("");
-  const [lastWon, setLastWon] = useState(null);
   const [search, setSearch] = useState("");
+  const [generatedPlate, setGeneratedPlate] = useState(null);
+  const [spinning, setSpinning] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+  }, [game]);
+
+  useEffect(() => {
+    async function loadCars() {
+      setCatalogLoading(true);
+      setCatalogError("");
+
+      try {
+        const response = await fetch("/api/catalog/cars");
+
+        if (!response.ok) {
+          throw new Error("Не удалось загрузить каталог автомобилей");
+        }
+
+        const data = await response.json();
+        const cars = Array.isArray(data) ? data : data.cars || [];
+
+        setCatalog(cars);
+      } catch (error) {
+        console.error(error);
+        setCatalogError("Не удалось загрузить автомобили. Попробуйте обновить страницу.");
+      } finally {
+        setCatalogLoading(false);
+      }
+    }
+
+    loadCars();
+  }, []);
 
   const selectedCountry =
     COUNTRIES.find((country) => country.code === game.selectedCountry) ||
     COUNTRIES[1];
 
-  useEffect(() => {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(game));
-  }, [game]);
-
-  useEffect(() => {
-    fetch("/api/catalog/cars")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Не удалось загрузить каталог");
-        }
-        return response.json();
-      })
-      .then((data) => {
-        const cars = Array.isArray(data) ? data : data.cars || [];
-        setCatalog(cars);
-      })
-      .catch((error) => {
-        console.error(error);
-        setCatalogError("Каталог автомобилей временно недоступен");
-      });
-  }, []);
-
-  function chooseCountry(code) {
-    if (spinning) return;
-
+  function updateGame(updates) {
     setGame((previous) => ({
       ...previous,
-      selectedCountry: code
+      ...updates,
     }));
-
-    setPreview("");
-    setLastWon(null);
   }
 
-  function spin() {
+  function selectCountry(code) {
+    updateGame({ selectedCountry: code });
+    setGeneratedPlate(null);
+    setMessage("");
+  }
+
+  function spinPlate() {
     if (spinning) return;
 
     setSpinning(true);
-    setLastWon(null);
+    setGeneratedPlate(null);
+    setMessage("");
 
-    let ticks = 0;
+    let counter = 0;
 
-    const interval = setInterval(() => {
-      setPreview(generatePlate(game.selectedCountry));
-      ticks += 1;
+    const animation = setInterval(() => {
+      const preview = generatePlateCode(game.selectedCountry);
 
-      if (ticks >= 18) {
-        clearInterval(interval);
+      setGeneratedPlate({
+        code: preview,
+        countryCode: game.selectedCountry,
+      });
 
-        const result = {
-          id: `${Date.now()}-${Math.random()}`,
-          code: generatePlate(game.selectedCountry),
+      counter += 1;
+
+      if (counter >= 12) {
+        clearInterval(animation);
+
+        const finalCode = generatePlateCode(game.selectedCountry);
+        const plate = {
+          id: Date.now(),
+          code: finalCode,
           countryCode: game.selectedCountry,
-          createdAt: new Date().toISOString()
+          countryName: selectedCountry.name,
+          countryFlag: selectedCountry.flag,
+          createdAt: new Date().toISOString(),
         };
 
-        setPreview(result.code);
-        setLastWon(result);
+        setGeneratedPlate(plate);
 
         setGame((previous) => ({
           ...previous,
-          plates: [result, ...previous.plates]
+          plates: [...previous.plates, plate],
         }));
 
         setSpinning(false);
+        setMessage("Новый номер добавлен в гараж!");
       }
-    }, 110);
+    }, 120);
   }
 
-  function sellPlate(plate) {
+  function sellPlate(plateId) {
+    const plate = game.plates.find((item) => item.id === plateId);
+
+    if (!plate) return;
+
     setGame((previous) => ({
       ...previous,
       balance: previous.balance + 50000,
-      plates: previous.plates.filter((item) => item.id !== plate.id)
+      plates: previous.plates.filter((item) => item.id !== plateId),
     }));
 
-    if (lastWon?.id === plate.id) {
-      setLastWon(null);
-    }
+    setMessage("Номер продан за 50 000 $");
   }
 
   function buyCar(car) {
-    const price = Number(car.price || car.cost || 0);
+    const price = Number(car.price || 0);
 
-    if (!price || game.balance < price) return;
+    if (!price || price <= 0) {
+      setMessage("У этого автомобиля пока нет цены.");
+      return;
+    }
+
+    if (game.balance < price) {
+      setMessage("Недостаточно средств!");
+      return;
+    }
+
+    const newCar = {
+      id: Date.now(),
+      name: car.name || car.title || "Автомобиль",
+      brand: car.brand || "",
+      price,
+      image: car.image || car.image_url || "",
+      plate: null,
+    };
 
     setGame((previous) => ({
       ...previous,
       balance: previous.balance - price,
-      cars: [
-        ...previous.cars,
-        {
-          ...car,
-          id: `${Date.now()}-${Math.random()}`
-        }
-      ]
+      cars: [...previous.cars, newCar],
     }));
+
+    setMessage("Автомобиль куплен и добавлен в гараж!");
+    setActiveTab("garage");
   }
 
-  const money = (value) =>
-    `${Number(value || 0).toLocaleString("ru-RU")} $`;
+  function installPlate(carId, plateId) {
+    const plate = game.plates.find((item) => item.id === plateId);
 
-  function HomePage() {
+    if (!plate) return;
+
+    setGame((previous) => ({
+      ...previous,
+      cars: previous.cars.map((car) =>
+        car.id === carId ? { ...car, plate } : car
+      ),
+      plates: previous.plates.filter((item) => item.id !== plateId),
+    }));
+
+    setMessage("Номер установлен на автомобиль!");
+  }
+
+  function removePlate(carId) {
+    const car = game.cars.find((item) => item.id === carId);
+
+    if (!car || !car.plate) return;
+
+    setGame((previous) => ({
+      ...previous,
+      cars: previous.cars.map((item) =>
+        item.id === carId ? { ...item, plate: null } : item
+      ),
+      plates: [...previous.plates, car.plate],
+    }));
+
+    setMessage("Номер возвращён в коллекцию.");
+  }
+
+  const filteredCars = catalog.filter((car) => {
+    const title = `${car.name || car.title || ""} ${car.brand || ""}`.toLowerCase();
+    return title.includes(search.toLowerCase());
+  });
+
+  function renderHome() {
     return (
       <>
         <section className="hero">
-          <div className="eyebrow">NUMBER HUNTER</div>
-
-          <h1>
-            ОХОТА ЗА <em>НОМЕРАМИ</em>
-          </h1>
-
-          <p>
-            Выбирай страну, крути номера, собирай редкие комбинации
-            и пополняй свою коллекцию.
-          </p>
-
-          <div className="hero-stats">
-            <div>
-              <small>БАЛАНС</small>
-              <b>{money(game.balance)}</b>
-            </div>
-
-            <div>
-              <small>НОМЕРА</small>
-              <b>{game.plates.length}</b>
-            </div>
-
-            <div>
-              <small>АВТО</small>
-              <b>{game.cars.length}</b>
-            </div>
+          <div className="hero-content">
+            <div className="hero-label">NUMBER HUNTER</div>
+            <h1>Охота за идеальными номерами</h1>
+            <p>
+              Генерируй автомобильные номера, собирай редкие комбинации и
+              создавай собственную коллекцию.
+            </p>
           </div>
         </section>
 
+        <section className="balance-card">
+          <div>
+            <span>ТВОЙ БАЛАНС</span>
+            <h2>{game.balance.toLocaleString("ru-RU")} $</h2>
+          </div>
+          <Wallet size={32} />
+        </section>
+
         <section className="country-panel">
-          <div className="eyebrow">ВЫБЕРИ СТРАНУ</div>
-
-          <h2>Где будем искать номер?</h2>
-
-          <p className="country-description">
-            Выбранная страна определяет формат номеров в генераторе.
-          </p>
+          <h2>
+            <Globe size={21} /> Выбери страну
+          </h2>
 
           <div className="country-grid">
             {COUNTRIES.map((country) => (
@@ -269,372 +328,334 @@ function App() {
                     ? "country-option-active"
                     : ""
                 }`}
-                onClick={() => chooseCountry(country.code)}
-                disabled={spinning}
+                onClick={() => selectCountry(country.code)}
               >
                 <span className="country-flag">{country.flag}</span>
-
-                <span className="country-info">
-                  <b>{country.name}</b>
-                  <small>{country.format}</small>
-                </span>
+                <span className="country-name">{country.name}</span>
+                <span className="country-format">{country.format}</span>
 
                 {game.selectedCountry === country.code && (
-                  <Check size={17} />
+                  <Check size={18} />
                 )}
               </button>
             ))}
           </div>
 
           <div className="selected-country-info">
-            <Globe size={20} />
-            <span>
-              Выбрана страна:{" "}
-              <b>
-                {selectedCountry.flag} {selectedCountry.name}
-              </b>
-            </span>
+            Выбрана страна: {selectedCountry.flag} {selectedCountry.name}
           </div>
         </section>
 
         <section className="spin-card">
-          <div className="eyebrow">ГЕНЕРАТОР НОМЕРОВ</div>
+          <h2>Генератор номеров</h2>
+          <p>Попробуй получить редкую комбинацию!</p>
 
-          <h2>Испытай удачу</h2>
-
-          <p>
-            Крути генератор и получи случайный автомобильный номер
-            выбранной страны.
-          </p>
-
-          <div className={`spin-machine ${spinning ? "is-spinning" : ""}`}>
-            <div className="spin-machine-label">
-              {spinning ? "ПОИСК НОМЕРА..." : "ТВОЙ НОМЕР"}
-            </div>
-
-            <div className="spin-machine-window">
+          <div className="spin-machine">
+            {generatedPlate ? (
               <LicensePlate
-                code={preview || "••• •••"}
-                countryCode={game.selectedCountry}
+                code={generatedPlate.code}
+                countryCode={generatedPlate.countryCode}
                 large
               />
-            </div>
-
-            <div className={lastWon ? "spin-win" : "spin-machine-light"}>
-              {lastWon
-                ? "✦ НОМЕР ПОЛУЧЕН ✦"
-                : `${selectedCountry.flag} ${selectedCountry.name}`}
-            </div>
+            ) : (
+              <div className="physical-plate physical-plate-large">
+                <div className="physical-plate-code">??? ???</div>
+              </div>
+            )}
           </div>
 
           <button
-            className="primary"
-            onClick={spin}
+            className="primary-button"
+            onClick={spinPlate}
             disabled={spinning}
           >
-            <RefreshCw size={17} />
-            {spinning ? "ГЕНЕРАЦИЯ..." : "КРУТИТЬ НОМЕР"}
+            <RefreshCw size={18} />
+            {spinning ? "Генерация..." : "Сгенерировать номер"}
           </button>
 
-          {lastWon && (
-            <p className="country-description">
-              Новый номер {lastWon.code} добавлен в твою коллекцию.
-            </p>
-          )}
+          {message && <div className="notice">{message}</div>}
+        </section>
+
+        <section className="stats-grid">
+          <div className="stat-card">
+            <Hash size={22} />
+            <strong>{game.plates.length}</strong>
+            <span>Номеров в коллекции</span>
+          </div>
+
+          <div className="stat-card">
+            <Car size={22} />
+            <strong>{game.cars.length}</strong>
+            <span>Автомобилей в гараже</span>
+          </div>
         </section>
       </>
     );
   }
 
-  function PlatesPage() {
+  function renderInventory() {
     return (
-      <div className="page">
-        <div className="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</div>
-        <h1>Мои номера</h1>
+      <section className="page-section">
+        <h1>
+          <Hash size={25} /> Моя коллекция номеров
+        </h1>
 
         {game.plates.length === 0 ? (
-          <div className="empty">
-            <Hash size={35} />
-            <b>Коллекция пока пуста</b>
-
-            <p>
-              Перейди на главную и крути генератор, чтобы получить
-              первый номер.
-            </p>
-
-            <button
-              className="secondary"
-              onClick={() => setTab("home")}
-            >
-              На главную
-            </button>
+          <div className="empty-state">
+            <Hash size={40} />
+            <h3>Коллекция пока пуста</h3>
+            <p>Перейди на главную и сгенерируй свой первый номер.</p>
           </div>
         ) : (
-          <div className="plate-list">
-            {game.plates.map((plate) => {
-              const country =
-                COUNTRIES.find(
-                  (item) => item.code === plate.countryCode
-                ) || COUNTRIES[1];
+          <div className="inventory-grid">
+            {game.plates.map((plate) => (
+              <div className="inventory-item" key={plate.id}>
+                <LicensePlate
+                  code={plate.code}
+                  countryCode={plate.countryCode}
+                />
 
-              return (
-                <div className="inventory" key={plate.id}>
-                  <LicensePlate
-                    code={plate.code}
-                    countryCode={plate.countryCode}
-                    large
-                  />
-
-                  <b>
-                    {country.flag} {country.name}
-                  </b>
-
-                  <p>Номер из твоей коллекции</p>
-
-                  <button
-                    className="secondary"
-                    onClick={() => sellPlate(plate)}
-                  >
-                    Продать за 50 000 $
-                  </button>
+                <div className="inventory-country">
+                  {plate.countryFlag} {plate.countryName}
                 </div>
-              );
-            })}
+
+                <button
+                  className="secondary-button"
+                  onClick={() => sellPlate(plate.id)}
+                >
+                  Продать за 50 000 $
+                </button>
+              </div>
+            ))}
           </div>
         )}
-      </div>
+      </section>
     );
   }
 
-  function GaragePage() {
+  function renderGarage() {
     return (
-      <div className="page">
-        <div className="eyebrow">ТВОИ АВТОМОБИЛИ</div>
-        <h1>Гараж</h1>
+      <section className="page-section">
+        <h1>
+          <Car size={25} /> Мой гараж
+        </h1>
 
         {game.cars.length === 0 ? (
-          <div className="empty">
-            <Car size={35} />
-            <b>Гараж пока пуст</b>
-
-            <p>
-              Автомобили, приобретённые в автосалоне, появятся здесь.
-            </p>
-
-            <button
-              className="secondary"
-              onClick={() => setTab("showroom")}
-            >
-              Открыть автосалон
-            </button>
+          <div className="empty-state">
+            <Car size={40} />
+            <h3>Гараж пуст</h3>
+            <p>Купи автомобиль в автосалоне.</p>
           </div>
         ) : (
-          game.cars.map((car) => (
-            <div className="inventory" key={car.id}>
-              <b>
-                {car.brand || ""}{" "}
-                {car.name || car.model || "Автомобиль"}
-              </b>
-              <p>{car.year || ""}</p>
-            </div>
-          ))
+          <div className="garage-grid">
+            {game.cars.map((car) => (
+              <div className="garage-item" key={car.id}>
+                {car.image && (
+                  <img src={car.image} alt={car.name} className="car-image" />
+                )}
+
+                <h3>{car.name}</h3>
+                {car.brand && <p>{car.brand}</p>}
+
+                {car.plate ? (
+                  <>
+                    <LicensePlate
+                      code={car.plate.code}
+                      countryCode={car.plate.countryCode}
+                    />
+                    <div className="inventory-country">
+                      {car.plate.countryFlag} {car.plate.countryName}
+                    </div>
+                    <button
+                      className="secondary-button"
+                      onClick={() => removePlate(car.id)}
+                    >
+                      Снять номер
+                    </button>
+                  </>
+                ) : game.plates.length > 0 ? (
+                  <div className="plate-install">
+                    <label>Установить номер:</label>
+                    <select
+                      defaultValue=""
+                      onChange={(event) => {
+                        if (event.target.value) {
+                          installPlate(car.id, Number(event.target.value));
+                        }
+                      }}
+                    >
+                      <option value="">Выбери номер</option>
+                      {game.plates.map((plate) => (
+                        <option key={plate.id} value={plate.id}>
+                          {plate.code} — {plate.countryName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <p>Нет свободных номеров</p>
+                )}
+              </div>
+            ))}
+          </div>
         )}
-      </div>
+      </section>
     );
   }
 
-  function ShowroomPage() {
-    const filtered = catalog.filter((car) =>
-      `${car.brand || ""} ${car.name || ""} ${car.model || ""}`
-        .toLowerCase()
-        .includes(search.toLowerCase())
-    );
-
+  function renderShowroom() {
     return (
-      <div className="page">
-        <div className="eyebrow">КАТАЛОГ АВТОМОБИЛЕЙ</div>
-        <h1>Автосалон</h1>
+      <section className="page-section">
+        <h1>
+          <Store size={25} /> Автосалон
+        </h1>
 
-        <div className="showroom-search">
+        <div className="search-box">
           <Search size={18} />
-
           <input
+            type="text"
+            placeholder="Поиск автомобиля..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Найти автомобиль..."
           />
         </div>
 
-        {catalogError && <p>{catalogError}</p>}
+        {catalogLoading && <p>Загружаем автомобили...</p>}
+        {catalogError && <p className="error-message">{catalogError}</p>}
 
-        {filtered.length === 0 ? (
-          <div className="empty">
-            <Car size={35} />
-            <b>Автомобили не найдены</b>
-            <p>Проверь загрузку каталога или измени запрос.</p>
-          </div>
-        ) : (
-          <div className="showroom-list">
-            {filtered.map((car, index) => {
-              const price = Number(car.price || car.cost || 0);
-
-              const owned = game.cars.some(
-                (item) => item.id === car.id
-              );
-
-              return (
-                <div
-                  className="showroom-card"
-                  key={car.id || index}
-                >
-                  <div className="car-visual">
-                    <div className="car-visual-top">
-                      <div className="car-visual-roof">
-                        <div className="car-visual-window" />
-                      </div>
-                    </div>
-
-                    <div className="car-visual-body">
-                      <div className="car-visual-hood" />
-                      <div className="car-visual-grille">
-                        <span />
-                        <span />
-                      </div>
-                      <div className="car-visual-lights">
-                        <i />
-                        <i />
-                      </div>
-                    </div>
-
-                    <div className="car-visual-wheels">
-                      <i />
-                      <i />
-                    </div>
-                  </div>
-
-                  <div className="showroom-car-info">
-                    <small>{car.brand || "АВТОМОБИЛЬ"}</small>
-
-                    <h3>
-                      {car.name || car.model || "Без названия"}
-                    </h3>
-
-                    <b>
-                      {price ? money(price) : "Цена не указана"}
-                    </b>
-
-                    <button
-                      className="primary"
-                      disabled={
-                        !price ||
-                        game.balance < price ||
-                        owned
-                      }
-                      onClick={() => buyCar(car)}
-                    >
-                      {owned ? "УЖЕ В ГАРАЖЕ" : "КУПИТЬ"}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+        {!catalogLoading && filteredCars.length === 0 && (
+          <div className="empty-state">
+            <Car size={40} />
+            <h3>Автомобили не найдены</h3>
           </div>
         )}
-      </div>
-    );
-  }
 
-  function PlaceholderPage({ title, description }) {
-    return (
-      <div className="page">
-        <div className="eyebrow">NUMBER HUNTER</div>
-        <h1>{title}</h1>
+        <div className="showroom-grid">
+          {filteredCars.map((car, index) => {
+            const price = Number(car.price || 0);
 
-        <div className="feature">
-          <Trophy size={35} />
-          <b>Раздел готовится</b>
-          <p>{description}</p>
+            return (
+              <div className="showroom-item" key={car.id || index}>
+                {(car.image || car.image_url) && (
+                  <img
+                    src={car.image || car.image_url}
+                    alt={car.name || car.title}
+                    className="car-image"
+                  />
+                )}
+
+                <h3>{car.name || car.title || "Автомобиль"}</h3>
+
+                {car.brand && <p>{car.brand}</p>}
+
+                <strong>
+                  {price > 0 ? `${price.toLocaleString("ru-RU")} $` : "Цена не указана"}
+                </strong>
+
+                <button
+                  className="primary-button"
+                  disabled={!price || game.balance < price}
+                  onClick={() => buyCar(car)}
+                >
+                  Купить
+                </button>
+              </div>
+            );
+          })}
         </div>
-      </div>
+      </section>
     );
   }
 
-  const navItems = [
+  function renderPlaceholder(title, description) {
+    return (
+      <section className="page-section">
+        <h1>{title}</h1>
+        <div className="empty-state">
+          <Trophy size={40} />
+          <h3>{description}</h3>
+          <p>Этот раздел появится в следующих обновлениях.</p>
+        </div>
+      </section>
+    );
+  }
+
+  function renderContent() {
+    switch (activeTab) {
+      case "home":
+        return renderHome();
+      case "garage":
+        return renderGarage();
+      case "plates":
+        return renderInventory();
+      case "showroom":
+        return renderShowroom();
+      case "market":
+        return renderPlaceholder("Рынок", "Рынок номеров");
+      case "families":
+        return renderPlaceholder("Семьи", "Система автомобильных семей");
+      case "business":
+        return renderPlaceholder("Бизнес", "Система бизнеса");
+      default:
+        return renderHome();
+    }
+  }
+
+  const navigation = [
     { id: "home", label: "Главная", icon: Home },
     { id: "garage", label: "Гараж", icon: Car },
     { id: "plates", label: "Номера", icon: Hash },
     { id: "showroom", label: "Автосалон", icon: Store },
     { id: "market", label: "Рынок", icon: Wallet },
     { id: "families", label: "Семьи", icon: Trophy },
-    { id: "business", label: "Бизнес", icon: Globe }
+    { id: "business", label: "Бизнес", icon: Globe },
   ];
 
   return (
     <div className="app">
-      <header>
-        <div className="brand">
-          <div className="brandmark">NH</div>
-
-          <div>
-            <b>NUMBER HUNTER</b>
-            <small>COLLECT • DRIVE • WIN</small>
-          </div>
+      <header className="app-header">
+        <div className="logo">
+          <Hash size={25} />
+          <span>NUMBER HUNTER</span>
         </div>
 
-        <div className="wallet">
-          <Wallet size={15} />
-          {money(game.balance)}
+        <div className="header-balance">
+          <Wallet size={17} />
+          {game.balance.toLocaleString("ru-RU")} $
         </div>
       </header>
 
-      {tab === "home" && <HomePage />}
-      {tab === "plates" && <PlatesPage />}
-      {tab === "garage" && <GaragePage />}
-      {tab === "showroom" && <ShowroomPage />}
+      <main className="main-content">{renderContent()}</main>
 
-      {tab === "market" && (
-        <PlaceholderPage
-          title="Рынок"
-          description="Здесь появится торговля автомобилями и номерами между игроками."
-        />
-      )}
-
-      {tab === "families" && (
-        <PlaceholderPage
-          title="Семьи"
-          description="Здесь появятся автомобильные семьи и совместные активности."
-        />
-      )}
-
-      {tab === "business" && (
-        <PlaceholderPage
-          title="Бизнес"
-          description="Здесь появятся предприятия и способы получать доход."
-        />
-      )}
-
-      <footer>
-        NUMBER <span>HUNTER</span> • DEMO BUILD
-      </footer>
-
-      <nav>
-        {navItems.map((item) => {
+      <nav className="bottom-nav">
+        {navigation.map((item) => {
           const Icon = item.icon;
 
           return (
             <button
               key={item.id}
-              className={tab === item.id ? "active" : ""}
-              onClick={() => setTab(item.id)}
+              className={`nav-item ${
+                activeTab === item.id ? "nav-item-active" : ""
+              }`}
+              onClick={() => {
+                setActiveTab(item.id);
+                setMessage("");
+              }}
             >
-              <Icon />
+              <Icon size={20} />
               <span>{item.label}</span>
             </button>
           );
         })}
       </nav>
+
+      <footer className="app-footer">NUMBER HUNTER · DEMO BUILD 0.7</footer>
     </div>
   );
 }
 
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
