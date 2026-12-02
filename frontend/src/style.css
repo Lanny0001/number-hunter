@@ -4325,3 +4325,10 @@ footer span {
 .admin-assets-panel .admin-field-label{display:block;margin-top:12px}
 .admin-assets-panel select.admin-input{appearance:auto;color:#eef3fb}
 .admin-assets-panel select.admin-input option{color:#172235;background:#fff}
+
+/* Clicker mini-game */
+.clicker-target{position:absolute;left:50%;top:46%;width:min(72vw,230px);height:150px;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.9);border-radius:24px;color:#182437;background:radial-gradient(circle at 35% 25%,#fff5b4,#ffc54e 58%,#e68b25);box-shadow:0 8px 0 #9c5c1c,0 0 34px rgba(255,171,48,.5);font-size:30px;font-weight:1000;letter-spacing:2px;touch-action:manipulation;animation:clicker-pulse 1s ease-in-out infinite alternate}
+.clicker-target small{display:block;font-size:15px;letter-spacing:0}
+.clicker-target:active{transform:translate(-50%,-46%) scale(.96);box-shadow:0 3px 0 #9c5c1c,0 0 24px rgba(255,171,48,.5)}
+.clicker-target:disabled{opacity:.55}
+@keyframes clicker-pulse{from{filter:brightness(1)}to{filter:brightness(1.12)}}
