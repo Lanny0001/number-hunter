@@ -10,6 +10,15 @@ import {
 import './style.css';
 
 const SPIN_COST = 50000;
+const SPIN_RARITY_COSTS = [50000, 100000, 150000, 200000, 250000, 300000];
+const SPIN_RARITIES = [
+  {name:'Обычный',desc:'Стандартные шансы',chance:'+0 п.п.',icon:'⚪'},
+  {name:'Необычный',desc:'Небольшой бонус редким',chance:'+0,5 п.п.',icon:'🟢'},
+  {name:'Редкий',desc:'Чуть выше шанс ценного',chance:'+1 п.п.',icon:'🔵'},
+  {name:'Эпический',desc:'Повышенный шанс топ-номеров',chance:'+1,5 п.п.',icon:'🟣'},
+  {name:'Легендарный',desc:'Шанс на редкие номера выше',chance:'+2 п.п.',icon:'🟠'},
+  {name:'Мифический',desc:'Максимальный бонус шанса',chance:'+2,5 п.п.',icon:'🔴'}
+];
 const LISTING_FEE = 20000;
 const ADMIN_ID = '6597209114';
 
@@ -233,6 +242,7 @@ function App() {
   const [carModal, setCarModal] = useState(false);
 
   const [selectedCountry, setSelectedCountry] = useState('RU');
+  const [selectedRarityLevel, setSelectedRarityLevel] = useState(0);
   const [countryOpen, setCountryOpen] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [spinPreview, setSpinPreview] = useState('');
@@ -744,7 +754,7 @@ useEffect(() => {
     try {
       const response = await api('/api/game/spin', {
         method: 'POST',
-        body: JSON.stringify({ country: selectedCountry })
+        body: JSON.stringify({ country: selectedCountry, rarity_level: selectedRarityLevel })
       });
       if (response.game_state) setGame(response.game_state);
 
@@ -1239,7 +1249,7 @@ useEffect(() => {
           <section className="spin-card">
             <div className="section-head">
               <div><small className="eyebrow">ГЛАВНАЯ МЕХАНИКА</small><h2>Охота за номером</h2></div>
-              <span className="tag">{money(SPIN_COST)} / ПРОКРУТКА</span>
+              <span className="tag">{money(SPIN_RARITY_COSTS[selectedRarityLevel])} / ПРОКРУТКА</span>
             </div>
             <p>Испытай удачу — найди номер, который станет украшением твоего гаража.</p>
 
@@ -1284,6 +1294,24 @@ useEffect(() => {
               </div>
             </div>
 
+            <div className="rarity-selector">
+              <label>УРОВЕНЬ РЕДКОСТИ ПРОКРУТКИ</label>
+              <div className="rarity-options">
+                {SPIN_RARITIES.map((rarity,index) => (
+                  <button type="button" key={rarity.name}
+                    className={selectedRarityLevel===index?'rarity-option selected':'rarity-option'}
+                    onClick={()=>setSelectedRarityLevel(index)}
+                    disabled={spinning || !!spinResult}>
+                    <span className="rarity-option-icon">{rarity.icon}</span>
+                    <span className="rarity-option-name">{rarity.name}</span>
+                    <span className="rarity-option-cost">{money(SPIN_RARITY_COSTS[index])}</span>
+                    <span className="rarity-option-bonus">{rarity.chance}</span>
+                  </button>
+                ))}
+              </div>
+              <small className="rarity-hint">{SPIN_RARITIES[selectedRarityLevel].desc}. Повышение шанса небольшое; стоимость указана за одну прокрутку.</small>
+            </div>
+
             <div className={`spin-machine ${spinning ? 'is-spinning' : ''}`}>
               <div className="spin-machine-label">
                 {spinning ? 'ПОИСК НОМЕРА...' : spinResult ? 'ВЫБЕРИ СУДЬБУ НОМЕРА' : 'ГОТОВ К ОХОТЕ'}
@@ -1314,13 +1342,13 @@ useEffect(() => {
               </div>
             ) : (
               <>
-                <button className="primary" onClick={spin} disabled={spinning || balance < SPIN_COST}>
+                <button className="primary" onClick={spin} disabled={spinning || balance < SPIN_RARITY_COSTS[selectedRarityLevel]}>
                   <Ticket size={18} />
-                  {spinning ? 'ИДЁТ ПРОКРУТКА...' : `ПРОКРУТИТЬ НОМЕР · ${money(SPIN_COST)}`}
+                  {spinning ? 'ИДЁТ ПРОКРУТКА...' : `ПРОКРУТИТЬ НОМЕР · ${money(SPIN_RARITY_COSTS[selectedRarityLevel])}`}
                   <ChevronRight size={18} />
                 </button>
-                {balance < SPIN_COST && !spinning && <small className="prize-choice-note">Недостаточно средств для прокрутки.</small>}
-                <small className="prize-choice-note">Стоимость одной прокрутки: {money(SPIN_COST)}. Деньги списываются сервером при запуске.</small>
+                {balance < SPIN_RARITY_COSTS[selectedRarityLevel] && !spinning && <small className="prize-choice-note">Недостаточно средств для выбранного режима.</small>}
+                <small className="prize-choice-note">Стоимость выбранного режима: {money(SPIN_RARITY_COSTS[selectedRarityLevel])}. Деньги списываются сервером при запуске.</small>
               </>
             )}
           </section>
