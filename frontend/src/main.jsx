@@ -1036,34 +1036,59 @@ useEffect(() => {
       )}
 
       {tab === 'admin' && String(telegramId) === ADMIN_ID && (
-        <section className="spin-card" style={{ margin: '16px' }}>
-          <div className="section-head">
-            <div><small className="eyebrow">ТОЛЬКО ДЛЯ АДМИНИСТРАТОРА</small><h2>Админ-панель</h2></div>
-            <Shield size={20} />
+        <main className="admin-page">
+          <section className="admin-hero">
+            <div className="admin-hero-icon"><Shield size={28} /></div>
+            <div className="admin-eyebrow">CONTROL CENTER · ROOT ACCESS</div>
+            <h1>АДМИН <span>ПАНЕЛЬ</span></h1>
+            <p>Управление экономикой NUMBER HUNTER</p>
+            <div className="admin-access"><span /> ДОСТУП АДМИНИСТРАТОРА</div>
+          </section>
+
+          <section className="admin-balance-card">
+            <div className="admin-card-top">
+              <div>
+                <small>ЭКОНОМИКА ИГРОКОВ</small>
+                <h2>Управление балансом</h2>
+              </div>
+              <div className="admin-card-symbol"><Coins size={22} /></div>
+            </div>
+            <p className="admin-description">Выбери игрока и укажи сумму. Начисление добавляет деньги, снятие вычитает их с баланса игрока.</p>
+
+            <label className="admin-field-label">TELEGRAM USERNAME</label>
+            <input
+              className="admin-input"
+              value={grantUsername}
+              onChange={event => setGrantUsername(event.target.value)}
+              placeholder="@bavvarets"
+              autoComplete="off"
+            />
+
+            <label className="admin-field-label">СУММА В РУБЛЯХ</label>
+            <input
+              className="admin-input"
+              value={grantAmount}
+              onChange={event => setGrantAmount(event.target.value)}
+              placeholder="1000000000"
+              inputMode="numeric"
+            />
+
+            <div className="admin-actions">
+              <button type="button" className="admin-add-button" onClick={grantMoney} disabled={grantBusy}>
+                <PlusCircle size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'НАЧИСЛИТЬ'}
+              </button>
+              <button type="button" className="admin-remove-button" onClick={withdrawMoney} disabled={grantBusy}>
+                <Wallet size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'СНЯТЬ ДЕНЬГИ'}
+              </button>
+            </div>
+            {grantMessage && <div className="admin-result"><CheckCircle size={17} /><span>{grantMessage}</span></div>}
+          </section>
+
+          <div className="admin-warning">
+            <Shield size={16} />
+            <span>Все операции доступны только администратору и проверяются сервером.</span>
           </div>
-          <p>Управление балансом игроков</p>
-          <input
-            value={grantUsername}
-            onChange={event => setGrantUsername(event.target.value)}
-            placeholder="Username игрока, например bavvarets"
-            autoComplete="off"
-          />
-          <input
-            value={grantAmount}
-            onChange={event => setGrantAmount(event.target.value)}
-            placeholder="Сумма"
-            inputMode="numeric"
-          />
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <button type="button" onClick={grantMoney} disabled={grantBusy}>
-              {grantBusy ? 'Обработка…' : 'Начислить деньги'}
-            </button>
-            <button type="button" className="secondary" onClick={withdrawMoney} disabled={grantBusy}>
-              {grantBusy ? 'Обработка…' : 'Снять деньги'}
-            </button>
-          </div>
-          {grantMessage && <p>{grantMessage}</p>}
-        </section>
+        </main>
       )}
 
      {tab === 'home' && (
