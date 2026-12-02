@@ -2342,11 +2342,11 @@ def upgrade_business(request: BusinessUpgradeRequest, player_id: int = Depends(g
 SHOP_PRODUCTS = {
     "tool_1": {"title":"Инструмент I — новичок","description":"Постоянный доход 2 000 ₽ за задание. Интервал 26 секунд.","stars":50,"kind":"tool","level":1},
     "tool_2": {"title":"Инструмент II — мастер","description":"Постоянный доход 3 000 ₽ за задание. Интервал 22 секунды.","stars":100,"kind":"tool","level":2},
-    "tool_3": {"title":"Инструмент III — профи","description":"Постоянный доход 4 000 ₽ за задание. Интервал 18 секунд.","stars":150,"kind":"tool","level":3},
-    "tool_4": {"title":"Инструмент IV — эксперт","description":"Постоянный доход 5 000 ₽ за задание. Интервал 14 секунд.","stars":250,"kind":"tool","level":4},
-    "luck_2": {"title":"Зелье удачи ×2","description":"Удваивает шансы редких номеров на 1 час.","stars":100,"kind":"luck","multiplier":2},
-    "luck_3": {"title":"Зелье удачи ×3","description":"Утраивает шансы редких номеров на 1 час.","stars":150,"kind":"luck","multiplier":3},
-    "mining_2": {"title":"Зелье добычи ×2","description":"Удваивает заработок за работу на 1 час.","stars":250,"kind":"mining","multiplier":2}
+    "tool_3": {"title":"Инструмент III — профи","description":"Постоянный доход 4 000 ₽ за задание. Интервал 18 секунд.","stars":100,"kind":"tool","level":3},
+    "tool_4": {"title":"Инструмент IV — эксперт","description":"Постоянный доход 5 000 ₽ за задание. Интервал 14 секунд.","stars":100,"kind":"tool","level":4},
+    "luck_2": {"title":"Зелье удачи ×2","description":"Удваивает шансы редких номеров на 1 час.","stars":50,"kind":"luck","multiplier":2},
+    "luck_3": {"title":"Зелье удачи ×3","description":"Утраивает шансы редких номеров на 1 час.","stars":100,"kind":"luck","multiplier":3},
+    "mining_2": {"title":"Зелье добычи ×2","description":"Удваивает заработок за работу на 1 час.","stars":100,"kind":"mining","multiplier":2}
 }
 
 class WorkAnswerRequest(BaseModel):
