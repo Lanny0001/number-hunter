@@ -312,6 +312,8 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
   }
   if (profileLevel === 1000) { xpIntoLevel = 0; xpForNextLevel = 0; }
   const bestPlate = game.best_plate || [...plates].sort((a,b) => Number(b.price || 0)-Number(a.price || 0))[0] || null;
+  const workToolLevel = Math.max(0, Math.min(4, Number(game.shop?.tool_level || 0)));
+  const currentWorkReward = [1000, 2000, 3000, 4000, 5000][workToolLevel] * (Number(game.shop?.mining_until || 0) > Date.now()/1000 ? 2 : 1);
 
   const getCarName = car => car.name || `${car.brand || ''} ${car.model || ''}`.trim();
   const getCarForPlate = plateId => cars.find(car => String(car.plateId) === String(plateId));
@@ -1336,8 +1338,8 @@ useEffect(() => {
             <div className="work-hero-icon">💼</div>
             <small>ПОДРАБОТКА · NUMBER HUNTER</small>
             <h1>РАБОТА</h1>
-            <p>Запомни порядок деталей и собери последовательность. За успешное задание — 1 000 ₽.</p>
-            <div className="work-reward"><b>+1 000 ₽</b><span>за действие</span></div>
+            <p>Запомни порядок деталей и собери последовательность. За успешное задание — {currentWorkReward.toLocaleString('ru-RU')} ₽.</p>
+            <div className="work-reward"><b>+{currentWorkReward.toLocaleString('ru-RU')} ₽</b><span>за действие</span></div>
           </section>
           <section className="work-game-card">
             <div className="work-game-heading"><b>🔧 СБОРКА ПО ПАМЯТИ</b><span>3 шага</span></div>
@@ -1361,7 +1363,7 @@ useEffect(() => {
                   ))}
                 </div>
                 <button className="work-primary" disabled={workBusy || workSelection.length!==3} onClick={submitWorkAnswer}>
-                  {workBusy?'ПРОВЕРКА…':'ПРОВЕРИТЬ И ПОЛУЧИТЬ 1 000 ₽'}
+                  {workBusy?'ПРОВЕРКА…':'ПРОВЕРИТЬ И ПОЛУЧИТЬ {currentWorkReward.toLocaleString('ru-RU')} ₽'}
                 </button>
                 <button className="work-secondary" disabled={workBusy} onClick={()=>{setWorkChallenge(null);setWorkSelection([]);}}>Отменить задание</button>
               </>
