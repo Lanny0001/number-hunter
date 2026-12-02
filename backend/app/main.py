@@ -949,6 +949,11 @@ def spin_game(
         plate = generate_plate(request.country)
         state["balance"] -= SPIN_COST
         state["spins"] = int(state.get("spins", 0)) + 1
+        state["xp"] = int(state.get("xp", 0)) + 100
+        state["spin_money_spent"] = int(state.get("spin_money_spent", 0)) + SPIN_COST
+        previous_best = state.get("best_plate")
+        if not previous_best or int(plate.get("price", 0)) > int(previous_best.get("price", 0)):
+            state["best_plate"] = {"id":plate.get("id"),"code":plate.get("code"),"price":int(plate.get("price",0)),"rarity":plate.get("rarity","")}
         state.setdefault("plates", []).append(plate)
 
         save_state(db, telegram_id, state)
