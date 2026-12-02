@@ -1408,7 +1408,7 @@ useEffect(() => {
                   ))}
                 </div>
                 <button className="work-primary" disabled={workBusy || workSelection.length!==3} onClick={submitWorkAnswer}>
-                  {workBusy?'ПРОВЕРКА…':'ПРОВЕРИТЬ И ПОЛУЧИТЬ {currentWorkReward.toLocaleString('ru-RU')} ₽'}
+                  {workBusy ? 'ПРОВЕРКА…' : `ПРОВЕРИТЬ И ПОЛУЧИТЬ ${currentWorkReward.toLocaleString('ru-RU')} ₽`}
                 </button>
                 <button className="work-secondary" disabled={workBusy} onClick={()=>{setWorkChallenge(null);setWorkSelection([]);}}>Отменить задание</button>
               </>
