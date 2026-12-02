@@ -18,7 +18,7 @@ import uvicorn
 from urllib.parse import parse_qsl
 
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.9.4")
+app = FastAPI(title="NUMBER HUNTER API", version="0.9.5")
 
 app.add_middleware(
     CORSMiddleware,
@@ -118,6 +118,22 @@ def init_db():
             )
         """)
 
+        # Поля Telegram-профиля.
+        # Добавляются автоматически в существующую базу.
+        columns = {
+            row["name"]
+            for row in db.execute(
+                "PRAGMA table_info(players)"
+            ).fetchall()
+        }
+
+        for column in ("first_name", "last_name", "username"):
+            if column not in columns:
+                db.execute(
+                    f"ALTER TABLE players ADD COLUMN "
+                    f"{column} TEXT NOT NULL DEFAULT ''"
+                )
+
         db.execute("""
             CREATE TABLE IF NOT EXISTS listings (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -139,7 +155,6 @@ def init_db():
             ON listings(active, expires_at)
         """)
 
-        # Индекс для быстрого построения лидерборда
         db.execute("""
             CREATE INDEX IF NOT EXISTS idx_players_balance
             ON players(balance DESC)
@@ -492,8 +507,16 @@ def verify_telegram_init_data(init_data):
             raise ValueError()
 
         user = json.loads(pairs.get("user", "{}"))
-        return int(user["id"])
 
+        return {
+            "id": int(user["id"]),
+            "first_name": str(user.get("first_name", ""))[:100],
+            "last_name": str(user.get("last_name", ""))[:100],
+            "username": str(user.get("username", ""))[:100]
+        }
+
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(
             status_code=401,
@@ -507,7 +530,30 @@ def get_current_player(
         alias="X-Telegram-Init-Data"
     )
 ):
-    return verify_telegram_init_data(x_telegram_init_data or "")
+    profile = verify_telegram_init_data(x_telegram_init_data or "")
+    telegram_id = profile["id"]
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+
+        ensure_player(db, telegram_id)
+
+        db.execute("""
+            UPDATE players
+            SET first_name = ?,
+                last_name = ?,
+                username = ?
+            WHERE telegram_id = ?
+        """, (
+            profile["first_name"],
+            profile["last_name"],
+            profile["username"],
+            telegram_id
+        ))
+
+        db.commit()
+
+    return telegram_id
 
 
 # --------------------------------------------------
@@ -555,7 +601,6 @@ def get_leaderboard(
     limit: int = 100,
     telegram_id: int = Depends(get_current_player)
 ):
-    # Ограничиваем размер ответа
     limit = max(1, min(limit, 500))
 
     with closing(get_db()) as db:
@@ -563,7 +608,8 @@ def get_leaderboard(
         restore_expired_listings(db)
 
         rows = db.execute("""
-            SELECT telegram_id, balance, game_state
+            SELECT telegram_id, balance, game_state,
+                   first_name, last_name, username
             FROM players
             ORDER BY balance DESC, telegram_id ASC
         """).fetchall()
@@ -600,8 +646,16 @@ def get_leaderboard(
                     "spins": int(state.get("spins", 0) or 0)
                 }
 
-            # В ответе не раскрываем полный Telegram ID.
-            player_label = f"Игрок #{str(player_id)[-4:]}"
+            username = (row["username"] or "").strip()
+            first_name = (row["first_name"] or "").strip()
+            last_name = (row["last_name"] or "").strip()
+
+            if username:
+                player_label = f"@{username}"
+            elif first_name or last_name:
+                player_label = f"{first_name} {last_name}".strip()
+            else:
+                player_label = f"Игрок #{str(player_id)[-4:]}"
 
             leaderboard.append({
                 "rank": position,
@@ -907,8 +961,8 @@ def sell_game_item(
         if request.item_type == "car":
             item["plateId"] = None
 
-        # Номер продаётся государству за 100% стоимости.
-        # Автомобиль по-прежнему продаётся за 50%.
+        # Номер продаётся за 100% стоимости.
+        # Автомобиль продаётся за 50%.
         if request.item_type == "plate":
             payout = int(item.get("price", 0))
         else:
@@ -1086,7 +1140,6 @@ def create_market_listing(
     if request.item_type not in ("car", "plate"):
         raise HTTPException(status_code=400, detail="Invalid item type")
 
-    # Комиссия равна нулю: размещение бесплатное
     fee = 0
     now = int(time.time())
 
@@ -1198,7 +1251,6 @@ def cancel_market_listing(
         if str(item.get("id")) not in existing_ids:
             state[key].append(item)
 
-        # Возврат комиссии не требуется: комиссия отключена
         refund = 0
 
         state["balance"] += refund
@@ -1319,7 +1371,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.9.4",
+        "version": "0.9.5",
         "database": "sqlite"
     }
 
