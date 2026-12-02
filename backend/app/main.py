@@ -354,7 +354,9 @@ def generate_plate(country, rarity_level=0):
     # Нижняя граница зависит от выпавшей редкости и выбранного режима.
     # Дорогой режим прокрутки не выдаёт номер дешевле своего минимума.
     minimum = max(MIN_PLATE_PRICES[tier], MIN_PLATE_PRICES[level])
-    maximum = max(maximum_prices[tier], minimum)
+    # Сохраняем случайный разброс даже когда минимум выбранного режима
+    # выше обычного потолка цены выпавшей редкости.
+    maximum = max(maximum_prices[tier], minimum * 2)
     return {
         "id": make_id(),
         "code": generate_plate_code(country, tier),
