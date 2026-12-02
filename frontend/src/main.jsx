@@ -1349,6 +1349,10 @@ useEffect(() => {
                 <Wallet size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'СНЯТЬ ДЕНЬГИ'}
               </button>
             </div>
+            {grantMessage && <div className="admin-result"><CheckCircle size={17} /><span>{grantMessage}</span></div>}
+          </section>
+
+          <section className="admin-balance-card admin-assets-standalone">
             <div className="admin-assets-panel">
               <div className="admin-assets-heading"><Sparkles size={18} /><b>БОНУСЫ И ПРЕДМЕТЫ</b></div>
               <label className="admin-field-label">ВЫДАТЬ ДОНАТ-БАЛАНС (STARS)</label>
@@ -1367,7 +1371,6 @@ useEffect(() => {
                 <PlusCircle size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'ВЫДАТЬ ИНСТРУМЕНТ'}
               </button>
             </div>
-            {grantMessage && <div className="admin-result"><CheckCircle size={17} /><span>{grantMessage}</span></div>}
           </section>
 
           <div className="admin-warning">
