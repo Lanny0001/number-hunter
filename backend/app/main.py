@@ -351,8 +351,10 @@ def generate_plate(country, rarity_level=0):
     # Минимальная стоимость номера по его фактической редкости.
     # Значения проверяются на сервере, а не только в интерфейсе.
     maximum_prices = [30000, 100000, 500000, 3000000, 15000000, 100000000]
-    minimum = MIN_PLATE_PRICES[tier]
-    maximum = maximum_prices[tier]
+    # Нижняя граница зависит от выпавшей редкости и выбранного режима.
+    # Дорогой режим прокрутки не выдаёт номер дешевле своего минимума.
+    minimum = max(MIN_PLATE_PRICES[tier], MIN_PLATE_PRICES[level])
+    maximum = max(maximum_prices[tier], minimum)
     return {
         "id": make_id(),
         "code": generate_plate_code(country, tier),
