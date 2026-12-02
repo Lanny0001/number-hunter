@@ -4228,3 +4228,27 @@ footer span {
 .profile-xp-note { margin-top:12px;padding:13px 15px;border:1px solid rgba(113,169,255,.14);border-radius:14px;color:#aabbd1;background:rgba(74,123,190,.07);font-size:11px;line-height:1.5; }
 .profile-xp-note b { color:#c4ddff; }
 @media(max-width:380px) { .profile-hero{padding:20px 16px}.profile-stat{padding:12px;min-height:104px}.profile-stat>strong{font-size:18px}.profile-stat>small{font-size:8px} }
+
+
+/* Spin rarity selection */
+.rarity-selector { margin:20px 0 24px; }
+.rarity-selector > label { display:block;margin-bottom:10px;color:#cbb47f;font-size:10px;font-weight:900;letter-spacing:1.6px; }
+.rarity-options { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+.rarity-option {
+  display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;
+  padding:11px 9px;border:1px solid rgba(154,174,204,.16);border-radius:13px;
+  color:#d5deeb;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+  text-align:left;transition:border-color .18s,background .18s,transform .18s;
+}
+.rarity-option:active { transform:scale(.98); }
+.rarity-option.selected { border-color:rgba(224,190,119,.75);background:linear-gradient(145deg,rgba(210,169,91,.2),rgba(210,169,91,.07));box-shadow:0 0 0 1px rgba(224,190,119,.12),0 6px 18px rgba(0,0,0,.12); }
+.rarity-option-icon { font-size:17px; }
+.rarity-option-name { font-size:10px;font-weight:900; }
+.rarity-option-cost { color:#f0d59c;font-size:10px;font-weight:850;font-variant-numeric:tabular-nums; }
+.rarity-option-bonus { color:#9fbaaa;font-size:9px;font-weight:750; }
+.rarity-hint { display:block;margin-top:10px;color:#8f9db0;font-size:10px;line-height:1.5; }
+@media(max-width:360px) {
+  .rarity-options { gap:6px; }
+  .rarity-option { padding:9px 7px; }
+  .rarity-option-name,.rarity-option-cost { font-size:9px; }
+}
