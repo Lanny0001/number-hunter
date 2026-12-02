@@ -18,7 +18,7 @@ import uvicorn
 from urllib.parse import parse_qsl
 
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.8.0")
+app = FastAPI(title="NUMBER HUNTER API", version="0.9.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -72,6 +72,7 @@ MAX_LISTING_HOURS = 720
 TELEGRAM_AUTH_MAX_AGE = 86400
 
 PLATE_LETTERS = list("АВЕКМНОРСТУХ")
+LATIN_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ"
 
 REGIONS = [
     "01", "02", "03", "04", "05", "06", "07",
@@ -88,8 +89,6 @@ REGIONS = [
     "79", "86", "87", "89", "90", "91", "92",
     "93", "94", "95", "97", "98", "99"
 ]
-
-LATIN_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ"
 
 
 # --------------------------------------------------
@@ -151,52 +150,112 @@ def make_id():
     return int(time.time() * 1000) + random.randint(1, 999999)
 
 
-def random_letters(length, alphabet=LATIN_LETTERS):
+def random_letters(length, alphabet=LATIN_LETTERS, tier=0):
+    if tier >= 4:
+        letter = random.choice(alphabet)
+        return letter * length
+
+    if tier >= 3 and length == 2:
+        letter = random.choice(alphabet)
+        return letter * 2
+
+    if tier >= 2 and length == 3:
+        letter = random.choice(alphabet)
+        other = random.choice(alphabet)
+        return random.choice([
+            letter * 2 + other,
+            letter + other + letter,
+            other + letter * 2
+        ])
+
     return "".join(random.choice(alphabet) for _ in range(length))
 
 
-def generate_plate_code(country):
+def generate_plate_code(country, tier=0):
     def digits(count):
+        if tier == 0:
+            return "".join(str(random.randint(0, 9)) for _ in range(count))
+
+        if count == 3:
+            patterns = {
+                1: ["112", "121", "211", "007", "100", "200"],
+                2: ["007", "101", "202", "303", "505", "707",
+                    "808", "909", "123", "321"],
+                3: ["111", "222", "333", "444", "555", "666",
+                    "777", "888", "999"],
+                4: ["777", "888", "999", "111", "222", "001"],
+                5: ["777", "888", "999", "111", "222"]
+            }
+            return random.choice(patterns.get(tier, patterns[1]))
+
+        if count == 4:
+            patterns = {
+                1: ["1100", "1122", "1212", "1001"],
+                2: ["1001", "1221", "2002", "2020", "1234", "4321"],
+                3: ["1111", "2222", "7777", "8888", "9999"],
+                4: ["7777", "8888", "9999", "1111"],
+                5: ["7777", "8888", "9999"]
+            }
+            return random.choice(patterns.get(tier, patterns[1]))
+
+        if count == 2 and tier >= 3:
+            digit = random.choice("1789")
+            return digit * 2
+
         return "".join(str(random.randint(0, 9)) for _ in range(count))
 
     if country == "UA":
-        return f"{random_letters(2)} {digits(4)} {random_letters(2)}"
+        return (
+            f"{random_letters(2, tier=tier)} "
+            f"{digits(4)} "
+            f"{random_letters(2, tier=tier)}"
+        )
 
     if country == "RU":
         return (
             f"{random.choice(PLATE_LETTERS)} {digits(3)} "
-            f"{random.choice(PLATE_LETTERS)}"
-            f"{random.choice(PLATE_LETTERS)} "
+            f"{random_letters(2, alphabet='АВЕКМНОРСТУХ', tier=tier)} "
             f"{random.choice(REGIONS)}"
         )
 
     if country == "SE":
-        return f"{random_letters(3)} {digits(3)}"
+        return f"{random_letters(3, tier=tier)} {digits(3)}"
 
     if country == "GE":
-        return f"{random_letters(2)} {digits(3)} {random_letters(2)}"
+        return (
+            f"{random_letters(2, tier=tier)} "
+            f"{digits(3)} "
+            f"{random_letters(2, tier=tier)}"
+        )
 
     if country == "KZ":
-        region = str(random.randint(1, 20)).zfill(2)
-        return f"{digits(3)} {random_letters(3)} {region}"
+        return (
+            f"{digits(3)} "
+            f"{random_letters(3, tier=tier)} "
+            f"{str(random.randint(1, 20)).zfill(2)}"
+        )
 
     if country == "AM":
-        return f"AM {digits(3)} {random_letters(2)}"
+        return f"AM {digits(3)} {random_letters(2, tier=tier)}"
 
-    return generate_plate_code("RU")
+    return generate_plate_code("RU", tier)
 
 
 def generate_plate(country):
-    roll = random.random()
+    roll = random.randint(1, 10000)
 
-    tier = (
-        5 if roll > 0.997 else
-        4 if roll > 0.97 else
-        3 if roll > 0.88 else
-        2 if roll > 0.65 else
-        1 if roll > 0.30 else
-        0
-    )
+    if roll <= 6500:
+        tier = 0
+    elif roll <= 8700:
+        tier = 1
+    elif roll <= 9600:
+        tier = 2
+    elif roll <= 9900:
+        tier = 3
+    elif roll <= 9990:
+        tier = 4
+    else:
+        tier = 5
 
     rarities = [
         "Обычный",
@@ -207,21 +266,23 @@ def generate_plate(country):
         "Мифический"
     ]
 
-    prices = [
-        100000,
-        500000,
-        1000000,
-        2500000,
-        5000000,
-        10000000
+    price_ranges = [
+        (10000, 30000),
+        (50000, 100000),
+        (200000, 500000),
+        (1000000, 3000000),
+        (5000000, 15000000),
+        (30000000, 100000000)
     ]
+
+    minimum, maximum = price_ranges[tier]
 
     return {
         "id": make_id(),
-        "code": generate_plate_code(country),
+        "code": generate_plate_code(country, tier),
         "country": country,
         "rarity": rarities[tier],
-        "price": prices[tier]
+        "price": random.randint(minimum, maximum)
     }
 
 
@@ -752,14 +813,7 @@ def sell_game_item(
                 )
 
         if request.item_type == "car":
-            attached_plate_id = item.get("plateId")
-
-            if attached_plate_id is not None:
-                for plate in state.get("plates", []):
-                    if str(plate.get("id")) == str(attached_plate_id):
-                        break
-
-                item["plateId"] = None
+            item["plateId"] = None
 
         payout = int(item.get("price", 0)) // 2
 
@@ -770,7 +824,6 @@ def sell_game_item(
             )
 
         state[key].pop(index)
-
         state["balance"] += payout
 
         save_state(db, telegram_id, state)
@@ -978,12 +1031,10 @@ def create_market_listing(
 
         state[key].pop(index)
 
-        # У автомобиля номер остаётся у продавца
         if request.item_type == "car":
             item["plateId"] = None
 
         state["balance"] -= fee
-
         save_state(db, telegram_id, state)
 
         expires_at = now + request.hours * 3600
@@ -1118,7 +1169,6 @@ def buy_market_listing(
 
         buyer_state.setdefault(key, []).append(item)
         buyer_state["balance"] -= price
-
         seller_state["balance"] += price
 
         save_state(db, telegram_id, buyer_state)
@@ -1174,7 +1224,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.8.0",
+        "version": "0.9.0",
         "database": "sqlite"
     }
 
