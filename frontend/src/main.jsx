@@ -279,6 +279,7 @@ function App() {
   const [grantBusy, setGrantBusy] = useState(false);
   const [grantMessage, setGrantMessage] = useState('');
   const [workChallenge, setWorkChallenge] = useState(null);
+  const [workSequenceVisible, setWorkSequenceVisible] = useState(false);
   const [workSelection, setWorkSelection] = useState([]);
   const [workBusy, setWorkBusy] = useState(false);
   const [workMessage, setWorkMessage] = useState('');
@@ -362,6 +363,16 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
       setWorkBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (!workChallenge) {
+      setWorkSequenceVisible(false);
+      return;
+    }
+    setWorkSequenceVisible(true);
+    const hideSequence = setTimeout(() => setWorkSequenceVisible(false), 2500);
+    return () => clearTimeout(hideSequence);
+  }, [workChallenge]);
 
   const chooseWorkOption = index => {
     if (!workChallenge || workBusy || workSelection.length >= 3 || workSelection.includes(index)) return;
@@ -1333,9 +1344,13 @@ useEffect(() => {
             {workChallenge ? (
               <>
                 <p className="work-instruction">Нажми символы в том же порядке, в котором они показаны:</p>
-                <div className="work-sequence">
-                  {workChallenge.sequence.map((symbol,index) => <span key={index}>{symbol}</span>)}
-                </div>
+                {workSequenceVisible ? (
+                  <div className="work-sequence">
+                    {workChallenge.sequence.map((symbol,index) => <span key={index}>{symbol}</span>)}
+                  </div>
+                ) : (
+                  <div className="work-sequence work-sequence-hidden"><span>?</span><span>?</span><span>?</span></div>
+                )}
                 <div className="work-progress">Выбрано: {workSelection.length} / 3</div>
                 <div className="work-options">
                   {workChallenge.options.map((symbol,index) => (
@@ -1388,8 +1403,8 @@ useEffect(() => {
               <div className="shop-product" key={item.id}>
                 <div className="shop-product-icon">{item.icon}</div>
                 <div className="shop-product-info"><b>{item.name}</b><small>{item.desc}</small><strong>{item.price} ⭐</strong></div>
-                <button disabled={!!shopBusy || Number(game.shop?.tool_level||0)>=Number(item.id.slice(-1))} onClick={()=>buyShopProduct(item.id)}>
-                  {shopBusy===item.id?'…':Number(game.shop?.tool_level||0)>=Number(item.id.slice(-1))?'КУПЛЕНО':'КУПИТЬ'}
+                <button disabled={!!shopBusy || Number(game.shop?.tool_level||0)!==Number(item.id.slice(-1))-1} onClick={()=>buyShopProduct(item.id)}>
+                  {shopBusy===item.id?'…':Number(game.shop?.tool_level||0)>=Number(item.id.slice(-1))?'КУПЛЕНО':Number(game.shop?.tool_level||0)<Number(item.id.slice(-1))-1?'СНАЧАЛА I/II':'КУПИТЬ'}
                 </button>
               </div>
             ))}
