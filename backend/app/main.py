@@ -18,7 +18,7 @@ import uvicorn
 from urllib.parse import parse_qsl
 
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.9.1")
+app = FastAPI(title="NUMBER HUNTER API", version="0.9.2")
 
 app.add_middleware(
     CORSMiddleware,
@@ -67,7 +67,10 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
 
 SPIN_COST = 50000
-LISTING_FEE_PER_HOUR = 20000
+
+# Комиссия за выставление объявлений отключена
+LISTING_FEE_PER_HOUR = 0
+
 MAX_LISTING_HOURS = 720
 TELEGRAM_AUTH_MAX_AGE = 86400
 
@@ -242,7 +245,7 @@ def generate_plate_code(country, tier=0):
 
 
 def generate_plate(country):
-    # ШАНСЫ ВЫПАДЕНИЯ:
+    # ШАНСЫ:
     # Обычный       — 40%
     # Необычный     — 25%
     # Редкий        — 17%
@@ -997,7 +1000,8 @@ def create_market_listing(
     if request.item_type not in ("car", "plate"):
         raise HTTPException(status_code=400, detail="Invalid item type")
 
-    fee = request.hours * LISTING_FEE_PER_HOUR
+    # Комиссия равна нулю: размещение бесплатное
+    fee = 0
     now = int(time.time())
 
     with closing(get_db()) as db:
@@ -1110,9 +1114,8 @@ def cancel_market_listing(
         if str(item.get("id")) not in existing_ids:
             state[key].append(item)
 
-        remaining_seconds = max(0, listing["expires_at"] - now)
-        refundable_hours = remaining_seconds // 3600
-        refund = refundable_hours * LISTING_FEE_PER_HOUR
+        # Возврат комиссии не требуется: комиссия отключена
+        refund = 0
 
         state["balance"] += refund
         save_state(db, telegram_id, state)
@@ -1232,7 +1235,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.9.1",
+        "version": "0.9.2",
         "database": "sqlite"
     }
 
