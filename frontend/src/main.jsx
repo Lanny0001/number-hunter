@@ -1396,9 +1396,10 @@ useEffect(() => {
           <section className="shop-products">
             <h2>Инструменты работы</h2>
             {[
-              {id:'tool_1',icon:'🔧',name:'Инструмент I',desc:'Задание каждые 22 секунды',price:25},
-              {id:'tool_2',icon:'🛠️',name:'Инструмент II',desc:'Задание каждые 15 секунд',price:60},
-              {id:'tool_3',icon:'⚙️',name:'Инструмент III',desc:'Задание каждые 10 секунд',price:120}
+              {id:'tool_1',icon:'🔧',name:'Инструмент I — новичок',desc:'2 000 ₽ за задание · интервал 26 сек.',price:50},
+              {id:'tool_2',icon:'🛠️',name:'Инструмент II — мастер',desc:'3 000 ₽ за задание · интервал 22 сек.',price:50},
+              {id:'tool_3',icon:'⚙️',name:'Инструмент III — профи',desc:'4 000 ₽ за задание · интервал 18 сек.',price:100},
+              {id:'tool_4',icon:'🏆',name:'Инструмент IV — эксперт',desc:'5 000 ₽ за задание · интервал 14 сек.',price:100}
             ].map(item=>(
               <div className="shop-product" key={item.id}>
                 <div className="shop-product-icon">{item.icon}</div>
@@ -1410,9 +1411,9 @@ useEffect(() => {
             ))}
             <h2>Зелья и усиления</h2>
             {[
-              {id:'luck_2',icon:'🍀',name:'Зелье удачи ×2',desc:'Удваивает шансы редких номеров на 1 час',price:40},
-              {id:'luck_3',icon:'🌟',name:'Зелье удачи ×3',desc:'Утраивает шансы редких номеров на 1 час',price:90},
-              {id:'mining_2',icon:'⛏️',name:'Зелье добычи ×2',desc:'Удваивает награду за работу на 1 час',price:60}
+              {id:'luck_2',icon:'🍀',name:'Зелье удачи ×2',desc:'Удваивает шансы редких номеров на 1 час',price:50},
+              {id:'luck_3',icon:'🌟',name:'Зелье удачи ×3',desc:'Утраивает шансы редких номеров на 1 час',price:100},
+              {id:'mining_2',icon:'⛏️',name:'Зелье добычи ×2',desc:'Удваивает награду за работу на 1 час',price:100}
             ].map(item=>(
               <div className="shop-product" key={item.id}>
                 <div className="shop-product-icon">{item.icon}</div>
@@ -1440,6 +1441,10 @@ useEffect(() => {
             <div className="profile-level-line"><span>УРОВЕНЬ {profileLevel}</span><b>{totalXp.toLocaleString('ru-RU')} XP</b></div>
             <div className="profile-xp-track"><i style={{width:(profileLevel===1000?100:Math.min(100,xpIntoLevel/xpForNextLevel*100))+'%'}}/></div>
             <small>{profileLevel===1000?'МАКСИМАЛЬНЫЙ УРОВЕНЬ':(xpIntoLevel.toLocaleString('ru-RU')+' / '+xpForNextLevel.toLocaleString('ru-RU')+' XP до следующего уровня')}</small>
+          </div>
+          <div className="profile-donation-card">
+            <div className="profile-donation-icon">⭐</div>
+            <div><small>ДОНАТ-БАЛАНС</small><strong>{Number(game.donation_balance || 0).toLocaleString('ru-RU')} ⭐</strong><em>Всего потрачено в магазине: {Number(game.shop?.total_stars_spent || 0).toLocaleString('ru-RU')} ⭐</em></div>
           </div>
           <div className="profile-stat-grid">
             <div className="profile-stat"><span>🎰</span><small>ПРОКРУЧЕНО НОМЕРОВ</small><strong>{spins.toLocaleString('ru-RU')}</strong></div>
