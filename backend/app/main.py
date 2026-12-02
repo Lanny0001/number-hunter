@@ -2340,12 +2340,13 @@ def upgrade_business(request: BusinessUpgradeRequest, player_id: int = Depends(g
 # --------------------------------------------------
 
 SHOP_PRODUCTS = {
-    "tool_1": {"title":"Инструмент I — ускорение работы","description":"Постоянно сокращает ожидание между заданиями до 22 секунд.","stars":25,"kind":"tool","level":1},
-    "tool_2": {"title":"Инструмент II — ускорение работы","description":"Улучшает инструмент: ожидание между заданиями 15 секунд.","stars":60,"kind":"tool","level":2},
-    "tool_3": {"title":"Инструмент III — ускорение работы","description":"Максимальный инструмент: ожидание между заданиями 10 секунд.","stars":120,"kind":"tool","level":3},
-    "luck_2": {"title":"Зелье удачи ×2","description":"Удваивает шансы редких номеров на 1 час.","stars":40,"kind":"luck","multiplier":2},
-    "luck_3": {"title":"Зелье удачи ×3","description":"Утраивает шансы редких номеров на 1 час.","stars":90,"kind":"luck","multiplier":3},
-    "mining_2": {"title":"Зелье добычи ×2","description":"Удваивает заработок за работу на 1 час.","stars":60,"kind":"mining","multiplier":2}
+    "tool_1": {"title":"Инструмент I — новичок","description":"Постоянный доход 2 000 ₽ за задание. Интервал 26 секунд.","stars":25,"kind":"tool","level":1},
+    "tool_2": {"title":"Инструмент II — мастер","description":"Постоянный доход 3 000 ₽ за задание. Интервал 22 секунды.","stars":50,"kind":"tool","level":2},
+    "tool_3": {"title":"Инструмент III — профи","description":"Постоянный доход 4 000 ₽ за задание. Интервал 18 секунд.","stars":100,"kind":"tool","level":3},
+    "tool_4": {"title":"Инструмент IV — эксперт","description":"Постоянный доход 5 000 ₽ за задание. Интервал 14 секунд.","stars":100,"kind":"tool","level":4},
+    "luck_2": {"title":"Зелье удачи ×2","description":"Удваивает шансы редких номеров на 1 час.","stars":50,"kind":"luck","multiplier":2},
+    "luck_3": {"title":"Зелье удачи ×3","description":"Утраивает шансы редких номеров на 1 час.","stars":100,"kind":"luck","multiplier":3},
+    "mining_2": {"title":"Зелье добычи ×2","description":"Удваивает заработок за работу на 1 час.","stars":100,"kind":"mining","multiplier":2}
 }
 
 class WorkAnswerRequest(BaseModel):
@@ -2392,8 +2393,8 @@ def create_work_challenge(telegram_id: int = Depends(get_current_player)):
         player = ensure_player(db, telegram_id)
         state = read_state(player)
         shop = state.setdefault("shop", {})
-        cooldowns = [30, 22, 15, 10]
-        level = max(0, min(int(shop.get("tool_level", 0)), 3))
+        cooldowns = [30, 26, 22, 18, 14]
+        level = max(0, min(int(shop.get("tool_level", 0)), 4))
         wait = max(0, int(state.get("work_next_at", 0)) - now)
         challenge_wait = max(0, int(state.get("work_challenge_next_at", 0)) - now)
         wait = max(wait, challenge_wait)
@@ -2451,10 +2452,11 @@ def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get
             db.commit()
             raise HTTPException(status_code=429,detail=f"Следующее задание будет доступно через {wait} сек.")
         shop = state.setdefault("shop",{})
-        level = max(0,min(int(shop.get("tool_level",0)),3))
-        cooldowns = [30,22,15,10]
+        level = max(0,min(int(shop.get("tool_level",0)),4))
+        cooldowns = [30,26,22,18,14]
         mining_active = int(shop.get("mining_until",0)) > now
-        reward = 2000 if mining_active else 1000
+        base_rewards = [1000, 2000, 3000, 4000, 5000]
+        reward = base_rewards[level] * (2 if mining_active else 1)
         state["balance"] = int(state.get("balance",0)) + reward
         state["work_next_at"] = now + cooldowns[level]
         state["work_actions"] = int(state.get("work_actions",0)) + 1
@@ -2568,6 +2570,8 @@ async def telegram_stars_webhook(request: Request):
                     elif product["kind"]=="mining":
                         shop["mining_until"] = max(now,int(shop.get("mining_until",0))) + 3600
                         shop["mining_multiplier"] = 2
+                    state["donation_balance"] = int(state.get("donation_balance",0)) + int(order["stars"])
+                    shop["total_stars_spent"] = int(shop.get("total_stars_spent",0)) + int(order["stars"])
                     save_state(db,payer_id,state)
                     db.execute("INSERT INTO star_transactions(charge_id,order_id,telegram_id,stars,created_at) VALUES(?,?,?,?,?)",
                                (charge_id,payload,payer_id,int(order["stars"]),now))
