@@ -42,6 +42,8 @@ const tabs = [
   ['leaderboard', 'Лидеры'],
   ['family', 'Семьи'],
   ['business', 'Бизнес'],
+  ['work', 'Работа'],
+  ['shop', 'Магазин'],
   ['admin', 'Админ-панель']
 ];
 
@@ -276,6 +278,12 @@ function App() {
   const [grantAmount, setGrantAmount] = useState('1000000000');
   const [grantBusy, setGrantBusy] = useState(false);
   const [grantMessage, setGrantMessage] = useState('');
+  const [workChallenge, setWorkChallenge] = useState(null);
+  const [workSelection, setWorkSelection] = useState([]);
+  const [workBusy, setWorkBusy] = useState(false);
+  const [workMessage, setWorkMessage] = useState('');
+  const [shopBusy, setShopBusy] = useState('');
+
 
 
 // FAMILY SYSTEM
@@ -334,6 +342,87 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     }
     return data;
   }, []);
+
+  const startWorkChallenge = async () => {
+    if (workBusy) return;
+    setWorkBusy(true);
+    setWorkMessage('');
+    setWorkSelection([]);
+    try {
+      const result = await api('/api/work/challenge');
+      if (!result.ok) {
+        setWorkChallenge(null);
+        setWorkMessage(`Следующее задание через ${result.available_in} сек.`);
+      } else {
+        setWorkChallenge(result);
+      }
+    } catch (error) {
+      setWorkMessage(error.message || 'Не удалось получить задание');
+    } finally {
+      setWorkBusy(false);
+    }
+  };
+
+  const chooseWorkOption = index => {
+    if (!workChallenge || workBusy || workSelection.length >= 3 || workSelection.includes(index)) return;
+    setWorkSelection(prev => [...prev, index]);
+  };
+
+  const submitWorkAnswer = async () => {
+    if (!workChallenge || workSelection.length !== 3 || workBusy) return;
+    setWorkBusy(true);
+    try {
+      const result = await api('/api/work/claim', {
+        method: 'POST',
+        body: JSON.stringify({ challenge_id: workChallenge.challenge_id, answer: workSelection })
+      });
+      if (result.game_state) setGame(result.game_state);
+      setWorkMessage(`Получено ${money(result.reward)}. Следующее задание через ${result.cooldown} сек.`);
+      setWorkChallenge(null);
+      setWorkSelection([]);
+    } catch (error) {
+      setWorkMessage(error.message || 'Не удалось получить награду');
+      setWorkChallenge(null);
+      setWorkSelection([]);
+    } finally {
+      setWorkBusy(false);
+    }
+  };
+
+  const buyShopProduct = async productId => {
+    if (shopBusy) return;
+    setShopBusy(productId);
+    try {
+      const invoice = await api('/api/shop/invoice', {
+        method: 'POST',
+        body: JSON.stringify({ product_id: productId })
+      });
+      const webApp = window.Telegram?.WebApp;
+      if (webApp?.openInvoice) {
+        webApp.openInvoice(invoice.invoice_url, async status => {
+          if (status === 'paid') {
+            try {
+              const profile = await api('/api/player/me');
+              if (profile.game_state) setGame(profile.game_state);
+              setNotice('Покупка оплачена. Товар активирован!');
+            } catch (error) {
+              setNotice('Оплата прошла. Перезапусти игру, чтобы обновить товар.');
+            }
+          } else if (status === 'failed') {
+            setNotice('Telegram не смог обработать оплату.');
+          }
+          setShopBusy('');
+        });
+      } else {
+        window.open(invoice.invoice_url, '_blank');
+        setNotice('Счёт открыт. После оплаты вернись в игру и обнови её.');
+        setShopBusy('');
+      }
+    } catch (error) {
+      setNotice(error.message || 'Не удалось создать счёт');
+      setShopBusy('');
+    }
+  };
 
   const grantMoney = async () => {
     const username = grantUsername.trim().replace(/^@/, '');
@@ -1217,6 +1306,103 @@ useEffect(() => {
             <Shield size={16} />
             <span>Все операции доступны только администратору и проверяются сервером.</span>
           </div>
+        </main>
+      )}
+
+     {tab === 'work' && (
+        <main className="work-screen">
+          <section className="work-hero">
+            <div className="work-hero-icon">💼</div>
+            <small>ПОДРАБОТКА · NUMBER HUNTER</small>
+            <h1>РАБОТА</h1>
+            <p>Запомни порядок деталей и собери последовательность. За успешное задание — 1 000 ₽.</p>
+            <div className="work-reward"><b>+1 000 ₽</b><span>за действие</span></div>
+          </section>
+          <section className="work-game-card">
+            <div className="work-game-heading"><b>🔧 СБОРКА ПО ПАМЯТИ</b><span>3 шага</span></div>
+            {workChallenge ? (
+              <>
+                <p className="work-instruction">Нажми символы в том же порядке, в котором они показаны:</p>
+                <div className="work-sequence">
+                  {workChallenge.sequence.map((symbol,index) => <span key={index}>{symbol}</span>)}
+                </div>
+                <div className="work-progress">Выбрано: {workSelection.length} / 3</div>
+                <div className="work-options">
+                  {workChallenge.options.map((symbol,index) => (
+                    <button key={index} disabled={workBusy || workSelection.length>=3 || workSelection.includes(index)}
+                      className={workSelection.includes(index)?'chosen':''} onClick={()=>chooseWorkOption(index)}>
+                      {symbol}
+                    </button>
+                  ))}
+                </div>
+                <button className="work-primary" disabled={workBusy || workSelection.length!==3} onClick={submitWorkAnswer}>
+                  {workBusy?'ПРОВЕРКА…':'ПРОВЕРИТЬ И ПОЛУЧИТЬ 1 000 ₽'}
+                </button>
+                <button className="work-secondary" disabled={workBusy} onClick={()=>{setWorkChallenge(null);setWorkSelection([]);}}>Отменить задание</button>
+              </>
+            ) : (
+              <>
+                <div className="work-empty-symbol">🧩</div>
+                <p className="work-instruction">Каждое задание уникальное. На ответ даётся 40 секунд.</p>
+                <button className="work-primary" disabled={workBusy} onClick={startWorkChallenge}>
+                  {workBusy?'ЗАГРУЗКА…':'НАЧАТЬ РАБОТУ'}
+                </button>
+              </>
+            )}
+            {workMessage && <div className="work-message">{workMessage}</div>}
+          </section>
+          <section className="work-stats">
+            <div><small>ЗАРАБОТАНО НА РАБОТЕ</small><b>{money(game.work_earned || 0)}</b></div>
+            <div><small>ВЫПОЛНЕНО ЗАДАНИЙ</small><b>{Number(game.work_actions || 0).toLocaleString('ru-RU')}</b></div>
+          </section>
+          <p className="work-security">Защита: случайные последовательности, одноразовые задания, серверная проверка ответа, срок действия и задержка между наградами.</p>
+        </main>
+      )}
+
+      {tab === 'shop' && (
+        <main className="shop-screen">
+          <section className="shop-hero">
+            <div className="shop-hero-icon">✨</div>
+            <small>NUMBER HUNTER PREMIUM</small>
+            <h1>МАГАЗИН</h1>
+            <p>Улучши работу и получи преимущество в охоте за редкими номерами.</p>
+            <div className="shop-currency">Оплата только Telegram Stars ⭐</div>
+          </section>
+          <section className="shop-products">
+            <h2>Инструменты работы</h2>
+            {[
+              {id:'tool_1',icon:'🔧',name:'Инструмент I',desc:'Задание каждые 22 секунды',price:25},
+              {id:'tool_2',icon:'🛠️',name:'Инструмент II',desc:'Задание каждые 15 секунд',price:60},
+              {id:'tool_3',icon:'⚙️',name:'Инструмент III',desc:'Задание каждые 10 секунд',price:120}
+            ].map(item=>(
+              <div className="shop-product" key={item.id}>
+                <div className="shop-product-icon">{item.icon}</div>
+                <div className="shop-product-info"><b>{item.name}</b><small>{item.desc}</small><strong>{item.price} ⭐</strong></div>
+                <button disabled={!!shopBusy || Number(game.shop?.tool_level||0)>=Number(item.id.slice(-1))} onClick={()=>buyShopProduct(item.id)}>
+                  {shopBusy===item.id?'…':Number(game.shop?.tool_level||0)>=Number(item.id.slice(-1))?'КУПЛЕНО':'КУПИТЬ'}
+                </button>
+              </div>
+            ))}
+            <h2>Зелья и усиления</h2>
+            {[
+              {id:'luck_2',icon:'🍀',name:'Зелье удачи ×2',desc:'Удваивает шансы редких номеров на 1 час',price:40},
+              {id:'luck_3',icon:'🌟',name:'Зелье удачи ×3',desc:'Утраивает шансы редких номеров на 1 час',price:90},
+              {id:'mining_2',icon:'⛏️',name:'Зелье добычи ×2',desc:'Удваивает награду за работу на 1 час',price:60}
+            ].map(item=>(
+              <div className="shop-product" key={item.id}>
+                <div className="shop-product-icon">{item.icon}</div>
+                <div className="shop-product-info"><b>{item.name}</b><small>{item.desc}</small><strong>{item.price} ⭐</strong></div>
+                <button disabled={!!shopBusy} onClick={()=>buyShopProduct(item.id)}>{shopBusy===item.id?'ОЖИДАНИЕ…':'КУПИТЬ'}</button>
+              </div>
+            ))}
+          </section>
+          <section className="shop-active">
+            <h2>Активные улучшения</h2>
+            <p>Инструмент: уровень {Number(game.shop?.tool_level||0)}</p>
+            <p>Удача: {Number(game.shop?.luck_until||0)>Date.now()/1000?'×'+Number(game.shop?.luck_multiplier||1)+' активна':'не активна'}</p>
+            <p>Добыча: {Number(game.shop?.mining_until||0)>Date.now()/1000?'×2 активна':'не активна'}</p>
+          </section>
+          <p className="shop-security">Оплата проходит через официальный счёт Telegram Stars. Предмет активируется только после подтверждения платежа сервером.</p>
         </main>
       )}
 
@@ -2365,6 +2551,8 @@ useEffect(() => {
               leaderboard: <Trophy />,
               family: <Users />,
               business: <Briefcase />,
+              work: <Briefcase />,
+              shop: <Store />,
               admin: <Shield />
             })[id]}
             <span>{label}</span>
