@@ -18,7 +18,7 @@ import uvicorn
 from urllib.parse import parse_qsl
 
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.9.3")
+app = FastAPI(title="NUMBER HUNTER API", version="0.9.4")
 
 app.add_middleware(
     CORSMiddleware,
@@ -137,6 +137,12 @@ def init_db():
         db.execute("""
             CREATE INDEX IF NOT EXISTS idx_listings_active
             ON listings(active, expires_at)
+        """)
+
+        # Индекс для быстрого построения лидерборда
+        db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_players_balance
+            ON players(balance DESC)
         """)
 
         db.commit()
@@ -538,6 +544,81 @@ def get_my_profile(telegram_id: int = Depends(get_current_player)):
             read_state(player),
             player["migration_done"]
         )
+
+
+# --------------------------------------------------
+# ЛИДЕРБОРД — ОБЩИЙ РЕЙТИНГ ИГРОКОВ
+# --------------------------------------------------
+
+@app.get("/api/leaderboard")
+def get_leaderboard(
+    limit: int = 100,
+    telegram_id: int = Depends(get_current_player)
+):
+    # Ограничиваем размер ответа
+    limit = max(1, min(limit, 500))
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        restore_expired_listings(db)
+
+        rows = db.execute("""
+            SELECT telegram_id, balance, game_state
+            FROM players
+            ORDER BY balance DESC, telegram_id ASC
+        """).fetchall()
+
+        db.commit()
+
+        leaderboard = []
+        my_position = None
+
+        for index, row in enumerate(rows):
+            try:
+                state = json.loads(row["game_state"])
+            except (TypeError, json.JSONDecodeError):
+                state = {}
+
+            cars = state.get("cars", [])
+            plates = state.get("plates", [])
+
+            if not isinstance(cars, list):
+                cars = []
+
+            if not isinstance(plates, list):
+                plates = []
+
+            player_id = int(row["telegram_id"])
+            position = index + 1
+
+            if player_id == telegram_id:
+                my_position = {
+                    "rank": position,
+                    "balance": int(row["balance"]),
+                    "cars_count": len(cars),
+                    "plates_count": len(plates),
+                    "spins": int(state.get("spins", 0) or 0)
+                }
+
+            # В ответе не раскрываем полный Telegram ID.
+            player_label = f"Игрок #{str(player_id)[-4:]}"
+
+            leaderboard.append({
+                "rank": position,
+                "player": player_label,
+                "balance": int(row["balance"]),
+                "cars_count": len(cars),
+                "plates_count": len(plates),
+                "spins": int(state.get("spins", 0) or 0),
+                "is_me": player_id == telegram_id
+            })
+
+        return {
+            "ok": True,
+            "total_players": len(leaderboard),
+            "my_position": my_position,
+            "players": leaderboard[:limit]
+        }
 
 
 # --------------------------------------------------
@@ -1088,8 +1169,6 @@ def cancel_market_listing(
     listing_id: int,
     telegram_id: int = Depends(get_current_player)
 ):
-    now = int(time.time())
-
     with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
@@ -1240,7 +1319,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.9.3",
+        "version": "0.9.4",
         "database": "sqlite"
     }
 
