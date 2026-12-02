@@ -18,7 +18,7 @@ import uvicorn
 from urllib.parse import parse_qsl
 
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.9.6")
+app = FastAPI(title="NUMBER HUNTER API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -27,7 +27,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
-
 
 # --------------------------------------------------
 # НАСТРОЙКИ
@@ -42,10 +41,8 @@ if not DATA_FILE.is_file():
 DATA = json.loads(DATA_FILE.read_text(encoding="utf-8"))
 
 CAR_IMAGES_DIR = BASE_DIR / "car_images"
-
 if CAR_IMAGES_DIR.exists() and CAR_IMAGES_DIR.is_file():
     CAR_IMAGES_DIR.unlink()
-
 CAR_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 FRONTEND_DIR = Path("/opt/number-hunter/frontend")
@@ -54,23 +51,30 @@ ASSETS_DIR = FRONTEND_DIR / "assets"
 
 if not INDEX_FILE.is_file():
     raise RuntimeError(f"Frontend index.html not found: {INDEX_FILE}")
-
 if not ASSETS_DIR.is_dir():
     raise RuntimeError(f"Frontend assets directory not found: {ASSETS_DIR}")
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "/app/data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
-
 DB_PATH = DATA_DIR / "number_hunter.sqlite3"
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
 
 SPIN_COST = 50000
-
 LISTING_FEE_PER_HOUR = 0
 MAX_LISTING_HOURS = 720
 TELEGRAM_AUTH_MAX_AGE = 86400
+
+FAMILY_CREATE_COST = 100_000_000
+FAMILY_MAX_MEMBERS = 20
+FAMILY_UPGRADE_COSTS = [
+    40_000_000,
+    150_000_000,
+    500_000_000,
+    1_500_000_000,
+    5_000_000_000
+]
 
 PLATE_LETTERS = list("АВЕКМНОРСТУХ")
 LATIN_LETTERS = "ABCDEFGHJKLMNPRSTUVWXYZ"
@@ -118,9 +122,7 @@ def init_db():
 
         columns = {
             row["name"]
-            for row in db.execute(
-                "PRAGMA table_info(players)"
-            ).fetchall()
+            for row in db.execute("PRAGMA table_info(players)").fetchall()
         }
 
         for column in ("first_name", "last_name", "username"):
@@ -156,6 +158,53 @@ def init_db():
             ON players(balance DESC)
         """)
 
+        # Семьи
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS families (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                invite_code TEXT NOT NULL UNIQUE,
+                leader_id INTEGER NOT NULL,
+                treasury INTEGER NOT NULL DEFAULT 0,
+                upgrade_level INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY(leader_id)
+                    REFERENCES players(telegram_id)
+            )
+        """)
+
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS family_members (
+                family_id INTEGER NOT NULL,
+                telegram_id INTEGER NOT NULL UNIQUE,
+                role TEXT NOT NULL DEFAULT 'member',
+                joined_at INTEGER NOT NULL,
+                PRIMARY KEY(family_id, telegram_id),
+                FOREIGN KEY(family_id)
+                    REFERENCES families(id) ON DELETE CASCADE,
+                FOREIGN KEY(telegram_id)
+                    REFERENCES players(telegram_id)
+            )
+        """)
+
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS family_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                family_id INTEGER NOT NULL,
+                telegram_id INTEGER,
+                action TEXT NOT NULL,
+                details TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY(family_id)
+                    REFERENCES families(id) ON DELETE CASCADE
+            )
+        """)
+
+        db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_family_history
+            ON family_history(family_id, id DESC)
+        """)
+
         db.commit()
 
 
@@ -163,7 +212,7 @@ init_db()
 
 
 # --------------------------------------------------
-# ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+# ИГРОВЫЕ ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 # --------------------------------------------------
 
 def make_id():
@@ -278,12 +327,8 @@ def generate_plate(country):
         tier = 5
 
     rarities = [
-        "Обычный",
-        "Необычный",
-        "Редкий",
-        "Эпический",
-        "Легендарный",
-        "Мифический"
+        "Обычный", "Необычный", "Редкий",
+        "Эпический", "Легендарный", "Мифический"
     ]
 
     price_ranges = [
@@ -351,7 +396,6 @@ def ensure_player(db, telegram_id):
 
     if player is None:
         state = default_game_state()
-
         db.execute("""
             INSERT INTO players (
                 telegram_id, balance, game_state, created_at
@@ -363,7 +407,6 @@ def ensure_player(db, telegram_id):
             json.dumps(state, ensure_ascii=False),
             int(time.time())
         ))
-
         player = get_player_row(db, telegram_id)
 
     return player
@@ -371,7 +414,6 @@ def ensure_player(db, telegram_id):
 
 def save_state(db, telegram_id, state):
     balance = int(state.get("balance", 0))
-
     db.execute("""
         UPDATE players
         SET balance = ?, game_state = ?
@@ -393,7 +435,6 @@ def player_response(telegram_id, state, migration_done=False):
 
 def restore_expired_listings(db):
     now = int(time.time())
-
     expired = db.execute("""
         SELECT * FROM listings
         WHERE active = 1 AND expires_at <= ?
@@ -406,7 +447,6 @@ def restore_expired_listings(db):
             state = read_state(seller)
             key = "cars" if listing["item_type"] == "car" else "plates"
             item = json.loads(listing["item_json"])
-
             inventory = state.setdefault(key, [])
             existing_ids = {
                 str(existing.get("id")) for existing in inventory
@@ -437,7 +477,6 @@ def get_catalog_car(catalog_id):
     for car in DATA["cars"]:
         if str(car.get("id")) == str(catalog_id):
             return car
-
     return None
 
 
@@ -523,7 +562,6 @@ def get_current_player(
 
     with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
-
         ensure_player(db, telegram_id)
 
         db.execute("""
@@ -545,7 +583,7 @@ def get_current_player(
 
 
 # --------------------------------------------------
-# АВТОРИЗАЦИЯ И ПРОФИЛЬ
+# ПРОФИЛЬ
 # --------------------------------------------------
 
 @app.post("/api/auth/telegram")
@@ -570,7 +608,6 @@ def get_my_profile(telegram_id: int = Depends(get_current_player)):
         restore_expired_listings(db)
         ensure_player(db, telegram_id)
         db.commit()
-
         player = get_player_row(db, telegram_id)
 
         return player_response(
@@ -603,7 +640,6 @@ def get_leaderboard(
         """).fetchall()
 
         db.commit()
-
         leaderboard = []
         my_position = None
 
@@ -618,7 +654,6 @@ def get_leaderboard(
 
             if not isinstance(cars, list):
                 cars = []
-
             if not isinstance(plates, list):
                 plates = []
 
@@ -665,7 +700,7 @@ def get_leaderboard(
 
 
 # --------------------------------------------------
-# СОХРАНЕНИЕ НЕЭКОНОМИЧЕСКИХ НАСТРОЕК
+# СОХРАНЕНИЕ НАСТРОЕК
 # --------------------------------------------------
 
 class SaveGameRequest(BaseModel):
@@ -687,7 +722,6 @@ def save_my_game(
             int(item["id"]) for item in state.get("cars", [])
             if item.get("id") is not None
         }
-
         plate_ids = {
             int(item["id"]) for item in state.get("plates", [])
             if item.get("id") is not None
@@ -709,7 +743,6 @@ def save_my_game(
 
         state["selectedCarId"] = request.selectedCarId
         state["selectedPlateId"] = request.selectedPlateId
-
         save_state(db, telegram_id, state)
         db.commit()
 
@@ -717,7 +750,7 @@ def save_my_game(
 
 
 # --------------------------------------------------
-# МИГРАЦИЯ СТАРОГО СОХРАНЕНИЯ
+# МИГРАЦИЯ
 # --------------------------------------------------
 
 class MigrationRequest(BaseModel):
@@ -745,16 +778,12 @@ def migrate_old_save(
 
         if not 0 <= balance <= 10**12:
             raise ValueError()
-
         if not 0 <= spins <= 10**9:
             raise ValueError()
-
         if not isinstance(cars, list) or not isinstance(plates, list):
             raise ValueError()
-
         if len(cars) > 10000 or len(plates) > 10000:
             raise ValueError()
-
         if not all(isinstance(item, dict) for item in cars + plates):
             raise ValueError()
 
@@ -807,9 +836,7 @@ def spin_game(
     request: SpinRequest,
     telegram_id: int = Depends(get_current_player)
 ):
-    allowed = {"UA", "RU", "SE", "GE", "KZ", "AM"}
-
-    if request.country not in allowed:
+    if request.country not in {"UA", "RU", "SE", "GE", "KZ", "AM"}:
         raise HTTPException(status_code=400, detail="Invalid country")
 
     with closing(get_db()) as db:
@@ -818,13 +845,9 @@ def spin_game(
         state = read_state(player)
 
         if int(state["balance"]) < SPIN_COST:
-            raise HTTPException(
-                status_code=400,
-                detail="Not enough money"
-            )
+            raise HTTPException(status_code=400, detail="Not enough money")
 
         plate = generate_plate(request.country)
-
         state["balance"] -= SPIN_COST
         state["spins"] = int(state.get("spins", 0)) + 1
         state.setdefault("plates", []).append(plate)
@@ -832,11 +855,7 @@ def spin_game(
         save_state(db, telegram_id, state)
         db.commit()
 
-        return {
-            "ok": True,
-            "plate": plate,
-            "game_state": state
-        }
+        return {"ok": True, "plate": plate, "game_state": state}
 
 
 class BuyCarRequest(BaseModel):
@@ -849,7 +868,6 @@ def buy_game_car(
     telegram_id: int = Depends(get_current_player)
 ):
     catalog_car = get_catalog_car(request.catalog_id)
-
     if not catalog_car:
         raise HTTPException(status_code=404, detail="Car not found")
 
@@ -862,20 +880,12 @@ def buy_game_car(
             str(car.get("catalogId")) == str(catalog_car["id"])
             for car in state.get("cars", [])
         )
-
         if already_owned:
-            raise HTTPException(
-                status_code=400,
-                detail="Car already owned"
-            )
+            raise HTTPException(status_code=400, detail="Car already owned")
 
         price = int(catalog_car["price"])
-
         if state["balance"] < price:
-            raise HTTPException(
-                status_code=400,
-                detail="Not enough money"
-            )
+            raise HTTPException(status_code=400, detail="Not enough money")
 
         new_car = {
             "id": make_id(),
@@ -894,15 +904,10 @@ def buy_game_car(
 
         state["balance"] -= price
         state.setdefault("cars", []).append(new_car)
-
         save_state(db, telegram_id, state)
         db.commit()
 
-        return {
-            "ok": True,
-            "car": new_car,
-            "game_state": state
-        }
+        return {"ok": True, "car": new_car, "game_state": state}
 
 
 class SellItemRequest(BaseModel):
@@ -924,23 +929,16 @@ def sell_game_item(
         state = read_state(player)
 
         key, index, item = find_inventory_item(
-            state,
-            request.item_type,
-            request.item_id
+            state, request.item_type, request.item_id
         )
-
         if index is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Item not found"
-            )
+            raise HTTPException(status_code=404, detail="Item not found")
 
         if request.item_type == "plate":
             installed = any(
                 str(car.get("plateId")) == str(item["id"])
                 for car in state.get("cars", [])
             )
-
             if installed:
                 raise HTTPException(
                     status_code=400,
@@ -950,33 +948,22 @@ def sell_game_item(
         if request.item_type == "car":
             item["plateId"] = None
 
-        if request.item_type == "plate":
-            payout = int(item.get("price", 0))
-        else:
-            payout = int(item.get("price", 0)) // 2
+        payout = (
+            int(item.get("price", 0))
+            if request.item_type == "plate"
+            else int(item.get("price", 0)) // 2
+        )
 
         if payout <= 0:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid item price"
-            )
+            raise HTTPException(status_code=400, detail="Invalid item price")
 
         state[key].pop(index)
         state["balance"] += payout
-
         save_state(db, telegram_id, state)
         db.commit()
 
-        return {
-            "ok": True,
-            "payout": payout,
-            "game_state": state
-        }
+        return {"ok": True, "payout": payout, "game_state": state}
 
-
-# --------------------------------------------------
-# УСТАНОВКА И СНЯТИЕ НОМЕРОВ
-# --------------------------------------------------
 
 class InstallPlateRequest(BaseModel):
     car_id: str
@@ -994,24 +981,18 @@ def install_game_plate(
         state = read_state(player)
 
         car = next(
-            (
-                item for item in state.get("cars", [])
-                if str(item.get("id")) == str(request.car_id)
-            ),
+            (item for item in state.get("cars", [])
+             if str(item.get("id")) == str(request.car_id)),
             None
         )
-
         plate = next(
-            (
-                item for item in state.get("plates", [])
-                if str(item.get("id")) == str(request.plate_id)
-            ),
+            (item for item in state.get("plates", [])
+             if str(item.get("id")) == str(request.plate_id)),
             None
         )
 
         if not car:
             raise HTTPException(status_code=404, detail="Car not found")
-
         if not plate:
             raise HTTPException(status_code=404, detail="Plate not found")
 
@@ -1020,7 +1001,6 @@ def install_game_plate(
                 existing_car["plateId"] = None
 
         car["plateId"] = plate["id"]
-
         save_state(db, telegram_id, state)
         db.commit()
 
@@ -1042,16 +1022,12 @@ def remove_game_plate(
         state = read_state(player)
 
         car = next(
-            (
-                item for item in state.get("cars", [])
-                if str(item.get("id")) == str(request.car_id)
-            ),
+            (item for item in state.get("cars", [])
+             if str(item.get("id")) == str(request.car_id)),
             None
         )
-
         if not car:
             raise HTTPException(status_code=404, detail="Car not found")
-
         if car.get("plateId") is None:
             raise HTTPException(
                 status_code=400,
@@ -1059,7 +1035,6 @@ def remove_game_plate(
             )
 
         car["plateId"] = None
-
         save_state(db, telegram_id, state)
         db.commit()
 
@@ -1122,8 +1097,7 @@ def get_market_listings(
                        players.first_name AS seller_first_name,
                        players.last_name AS seller_last_name
                 FROM listings
-                LEFT JOIN players
-                    ON players.telegram_id = listings.seller_id
+                LEFT JOIN players ON players.telegram_id = listings.seller_id
                 WHERE listings.active = 1
                   AND listings.expires_at > ?
                   AND listings.item_type = ?
@@ -1136,8 +1110,7 @@ def get_market_listings(
                        players.first_name AS seller_first_name,
                        players.last_name AS seller_last_name
                 FROM listings
-                LEFT JOIN players
-                    ON players.telegram_id = listings.seller_id
+                LEFT JOIN players ON players.telegram_id = listings.seller_id
                 WHERE listings.active = 1
                   AND listings.expires_at > ?
                 ORDER BY listings.created_at DESC
@@ -1161,7 +1134,6 @@ def create_market_listing(
     with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
         restore_expired_listings(db)
-
         player = ensure_player(db, telegram_id)
         state = read_state(player)
 
@@ -1172,11 +1144,8 @@ def create_market_listing(
             )
 
         key, index, item = find_inventory_item(
-            state,
-            request.item_type,
-            request.item_id
+            state, request.item_type, request.item_id
         )
-
         if index is None:
             raise HTTPException(
                 status_code=404,
@@ -1188,7 +1157,6 @@ def create_market_listing(
                 str(car.get("plateId")) == str(item["id"])
                 for car in state.get("cars", [])
             )
-
             if installed:
                 raise HTTPException(
                     status_code=400,
@@ -1196,13 +1164,11 @@ def create_market_listing(
                 )
 
         state[key].pop(index)
-
         if request.item_type == "car":
             item["plateId"] = None
 
         state["balance"] -= fee
         save_state(db, telegram_id, state)
-
         expires_at = now + request.hours * 3600
 
         cursor = db.execute("""
@@ -1248,13 +1214,11 @@ def cancel_market_listing(
 
         if not listing:
             raise HTTPException(status_code=404, detail="Listing not found")
-
         if listing["seller_id"] != telegram_id:
             raise HTTPException(status_code=403, detail="Not your listing")
 
         player = ensure_player(db, telegram_id)
         state = read_state(player)
-
         key = "cars" if listing["item_type"] == "car" else "plates"
         item = json.loads(listing["item_json"])
 
@@ -1262,20 +1226,17 @@ def cancel_market_listing(
             str(existing.get("id"))
             for existing in state.setdefault(key, [])
         }
-
         if str(item.get("id")) not in existing_ids:
             state[key].append(item)
 
         refund = 0
-
         state["balance"] += refund
         save_state(db, telegram_id, state)
 
-        db.execute("""
-            UPDATE listings SET active = 0
-            WHERE id = ?
-        """, (listing_id,))
-
+        db.execute(
+            "UPDATE listings SET active = 0 WHERE id = ?",
+            (listing_id,)
+        )
         db.commit()
 
         return {
@@ -1302,7 +1263,6 @@ def buy_market_listing(
 
         if not listing:
             raise HTTPException(status_code=404, detail="Listing not found")
-
         if listing["seller_id"] == telegram_id:
             raise HTTPException(
                 status_code=400,
@@ -1311,20 +1271,15 @@ def buy_market_listing(
 
         buyer = ensure_player(db, telegram_id)
         seller = get_player_row(db, listing["seller_id"])
-
         if not seller:
             raise HTTPException(status_code=404, detail="Seller not found")
 
         buyer_state = read_state(buyer)
         seller_state = read_state(seller)
-
         price = int(listing["price"])
 
         if buyer_state["balance"] < price:
-            raise HTTPException(
-                status_code=400,
-                detail="Not enough money"
-            )
+            raise HTTPException(status_code=400, detail="Not enough money")
 
         item = json.loads(listing["item_json"])
         key = "cars" if listing["item_type"] == "car" else "plates"
@@ -1336,11 +1291,10 @@ def buy_market_listing(
         save_state(db, telegram_id, buyer_state)
         save_state(db, listing["seller_id"], seller_state)
 
-        db.execute("""
-            UPDATE listings SET active = 0
-            WHERE id = ?
-        """, (listing_id,))
-
+        db.execute(
+            "UPDATE listings SET active = 0 WHERE id = ?",
+            (listing_id,)
+        )
         db.commit()
 
         return {
@@ -1352,18 +1306,611 @@ def buy_market_listing(
 
 
 # --------------------------------------------------
+# СЕМЬИ — ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+# --------------------------------------------------
+
+def family_log(db, family_id, telegram_id, action, details=""):
+    db.execute("""
+        INSERT INTO family_history (
+            family_id, telegram_id, action, details, created_at
+        )
+        VALUES (?, ?, ?, ?, ?)
+    """, (
+        family_id,
+        telegram_id,
+        action,
+        details[:500],
+        int(time.time())
+    ))
+
+
+def get_player_family(db, telegram_id):
+    return db.execute("""
+        SELECT f.*, fm.role
+        FROM family_members fm
+        JOIN families f ON f.id = fm.family_id
+        WHERE fm.telegram_id = ?
+    """, (telegram_id,)).fetchone()
+
+
+def require_family(db, telegram_id):
+    family = get_player_family(db, telegram_id)
+    if not family:
+        raise HTTPException(status_code=404, detail="You are not in a family")
+    return family
+
+
+def require_family_leader(family, telegram_id):
+    if int(family["leader_id"]) != int(telegram_id):
+        raise HTTPException(
+            status_code=403,
+            detail="Only the leader can do this"
+        )
+
+
+def require_family_manager(family):
+    if family["role"] not in ("leader", "deputy"):
+        raise HTTPException(
+            status_code=403,
+            detail="Leader or deputy role required"
+        )
+
+
+def family_members_data(db, family_id):
+    rows = db.execute("""
+        SELECT p.telegram_id, p.balance,
+               p.first_name, p.last_name, p.username,
+               fm.role, fm.joined_at
+        FROM family_members fm
+        JOIN players p ON p.telegram_id = fm.telegram_id
+        WHERE fm.family_id = ?
+        ORDER BY
+            CASE fm.role
+                WHEN 'leader' THEN 0
+                WHEN 'deputy' THEN 1
+                ELSE 2
+            END,
+            fm.joined_at ASC
+    """, (family_id,)).fetchall()
+
+    members = []
+    aggregate_balance = 0
+
+    for row in rows:
+        balance = int(row["balance"])
+        aggregate_balance += balance
+
+        username = (row["username"] or "").strip()
+        first_name = (row["first_name"] or "").strip()
+        last_name = (row["last_name"] or "").strip()
+
+        display_name = (
+            f"@{username}" if username
+            else f"{first_name} {last_name}".strip() or "Игрок"
+        )
+
+        members.append({
+            "telegram_id": int(row["telegram_id"]),
+            "name": display_name,
+            "username": username,
+            "balance": balance,
+            "role": row["role"],
+            "joined_at": int(row["joined_at"])
+        })
+
+    return members, aggregate_balance
+
+
+def family_response(db, family):
+    members, aggregate_balance = family_members_data(db, family["id"])
+
+    history_rows = db.execute("""
+        SELECT h.*, p.username, p.first_name, p.last_name
+        FROM family_history h
+        LEFT JOIN players p ON p.telegram_id = h.telegram_id
+        WHERE h.family_id = ?
+        ORDER BY h.id DESC
+        LIMIT 50
+    """, (family["id"],)).fetchall()
+
+    history = []
+    for row in history_rows:
+        username = (row["username"] or "").strip()
+        first_name = (row["first_name"] or "").strip()
+        last_name = (row["last_name"] or "").strip()
+
+        actor = (
+            f"@{username}" if username
+            else f"{first_name} {last_name}".strip() or "Игрок"
+        )
+
+        history.append({
+            "id": int(row["id"]),
+            "actor": actor,
+            "action": row["action"],
+            "details": row["details"],
+            "created_at": int(row["created_at"])
+        })
+
+    return {
+        "ok": True,
+        "family": {
+            "id": int(family["id"]),
+            "name": family["name"],
+            "invite_code": family["invite_code"],
+            "leader_id": int(family["leader_id"]),
+            "role": family["role"],
+            "treasury": int(family["treasury"]),
+            "aggregate_balance": aggregate_balance,
+            "upgrade_level": int(family["upgrade_level"]),
+            "upgrade_costs": FAMILY_UPGRADE_COSTS,
+            "next_upgrade_cost": (
+                FAMILY_UPGRADE_COSTS[int(family["upgrade_level"])]
+                if int(family["upgrade_level"]) < len(FAMILY_UPGRADE_COSTS)
+                else None
+            ),
+            "member_count": len(members),
+            "max_members": FAMILY_MAX_MEMBERS,
+            "members": members,
+            "history": history,
+            "created_at": int(family["created_at"])
+        }
+    }
+
+
+def generate_family_code(db):
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    for _ in range(30):
+        code = "".join(random.choices(alphabet, k=8))
+        exists = db.execute(
+            "SELECT id FROM families WHERE invite_code = ?",
+            (code,)
+        ).fetchone()
+        if not exists:
+            return code
+    raise HTTPException(status_code=500, detail="Could not create invite code")
+
+
+# --------------------------------------------------
+# СЕМЬИ — МОДЕЛИ
+# --------------------------------------------------
+
+class CreateFamilyRequest(BaseModel):
+    name: str = Field(min_length=3, max_length=24)
+
+
+class JoinFamilyRequest(BaseModel):
+    invite_code: str = Field(min_length=6, max_length=20)
+
+
+class FamilyDepositRequest(BaseModel):
+    amount: int = Field(gt=0, le=10**12)
+
+
+class FamilyTargetRequest(BaseModel):
+    telegram_id: int
+
+
+class FamilyRoleRequest(BaseModel):
+    telegram_id: int
+    role: str
+
+
+# --------------------------------------------------
+# ПОЛУЧЕНИЕ СЕМЬИ
+# --------------------------------------------------
+
+@app.get("/api/family")
+def get_my_family(telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        family = get_player_family(db, telegram_id)
+        if not family:
+            return {"ok": True, "family": None}
+        return family_response(db, family)
+
+
+# --------------------------------------------------
+# СОЗДАНИЕ СЕМЬИ
+# --------------------------------------------------
+
+@app.post("/api/family/create")
+def create_family(
+    request: CreateFamilyRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    name = request.name.strip()
+    if len(name) < 3 or len(name) > 24:
+        raise HTTPException(status_code=400, detail="Name must be 3–24 characters")
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+
+        if get_player_family(db, telegram_id):
+            raise HTTPException(status_code=400, detail="Already in a family")
+
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+
+        if int(state.get("balance", 0)) < FAMILY_CREATE_COST:
+            raise HTTPException(status_code=400, detail="Not enough money")
+
+        code = generate_family_code(db)
+        state["balance"] -= FAMILY_CREATE_COST
+        save_state(db, telegram_id, state)
+
+        now = int(time.time())
+        cursor = db.execute("""
+            INSERT INTO families (
+                name, invite_code, leader_id, treasury,
+                upgrade_level, created_at
+            )
+            VALUES (?, ?, ?, 0, 0, ?)
+        """, (name, code, telegram_id, now))
+
+        family_id = cursor.lastrowid
+
+        db.execute("""
+            INSERT INTO family_members (
+                family_id, telegram_id, role, joined_at
+            )
+            VALUES (?, ?, 'leader', ?)
+        """, (family_id, telegram_id, now))
+
+        family_log(db, family_id, telegram_id, "family_created", name)
+        db.commit()
+
+        return {
+            "ok": True,
+            "game_state": state,
+            **family_response(db, get_player_family(db, telegram_id))
+        }
+
+
+# --------------------------------------------------
+# ВСТУПЛЕНИЕ ПО КОДУ
+# --------------------------------------------------
+
+@app.post("/api/family/join")
+def join_family(
+    request: JoinFamilyRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    code = request.invite_code.strip().upper()
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+
+        if get_player_family(db, telegram_id):
+            raise HTTPException(status_code=400, detail="Already in a family")
+
+        family = db.execute(
+            "SELECT * FROM families WHERE invite_code = ?",
+            (code,)
+        ).fetchone()
+
+        if not family:
+            raise HTTPException(status_code=404, detail="Family not found")
+
+        count = db.execute("""
+            SELECT COUNT(*) AS total FROM family_members
+            WHERE family_id = ?
+        """, (family["id"],)).fetchone()["total"]
+
+        if int(count) >= FAMILY_MAX_MEMBERS:
+            raise HTTPException(status_code=400, detail="Family is full")
+
+        ensure_player(db, telegram_id)
+
+        db.execute("""
+            INSERT INTO family_members (
+                family_id, telegram_id, role, joined_at
+            )
+            VALUES (?, ?, 'member', ?)
+        """, (family["id"], telegram_id, int(time.time())))
+
+        family_log(db, family["id"], telegram_id, "member_joined", "Вступил в семью")
+        db.commit()
+
+        return family_response(db, get_player_family(db, telegram_id))
+
+
+# --------------------------------------------------
+# ВЫХОД ИЗ СЕМЬИ
+# --------------------------------------------------
+
+@app.post("/api/family/leave")
+def leave_family(telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        family = require_family(db, telegram_id)
+
+        if int(family["leader_id"]) == int(telegram_id):
+            raise HTTPException(
+                status_code=400,
+                detail="Leader must transfer leadership or dissolve family"
+            )
+
+        db.execute("""
+            DELETE FROM family_members
+            WHERE family_id = ? AND telegram_id = ?
+        """, (family["id"], telegram_id))
+
+        family_log(db, family["id"], telegram_id, "member_left", "Покинул семью")
+        db.commit()
+        return {"ok": True}
+
+
+# --------------------------------------------------
+# НОВЫЙ КОД ПРИГЛАШЕНИЯ
+# --------------------------------------------------
+
+@app.post("/api/family/invite/refresh")
+def refresh_family_invite(telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        family = require_family(db, telegram_id)
+        require_family_manager(family)
+
+        code = generate_family_code(db)
+        db.execute(
+            "UPDATE families SET invite_code = ? WHERE id = ?",
+            (code, family["id"])
+        )
+
+        family_log(db, family["id"], telegram_id, "invite_refreshed", "Код приглашения обновлён")
+        db.commit()
+
+        return {"ok": True, "invite_code": code}
+
+
+# --------------------------------------------------
+# ИСКЛЮЧЕНИЕ УЧАСТНИКА
+# --------------------------------------------------
+
+@app.post("/api/family/kick")
+def kick_family_member(
+    request: FamilyTargetRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    target_id = int(request.telegram_id)
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        family = require_family(db, telegram_id)
+        require_family_manager(family)
+
+        if target_id == telegram_id:
+            raise HTTPException(status_code=400, detail="Cannot kick yourself")
+
+        if target_id == int(family["leader_id"]):
+            raise HTTPException(status_code=403, detail="Cannot kick leader")
+
+        target = db.execute("""
+            SELECT role FROM family_members
+            WHERE family_id = ? AND telegram_id = ?
+        """, (family["id"], target_id)).fetchone()
+
+        if not target:
+            raise HTTPException(status_code=404, detail="Member not found")
+
+        if family["role"] == "deputy" and target["role"] != "member":
+            raise HTTPException(
+                status_code=403,
+                detail="Deputy can only kick regular members"
+            )
+
+        db.execute("""
+            DELETE FROM family_members
+            WHERE family_id = ? AND telegram_id = ?
+        """, (family["id"], target_id))
+
+        family_log(db, family["id"], telegram_id, "member_kicked", f"Исключён игрок {target_id}")
+        db.commit()
+        return {"ok": True}
+
+
+# --------------------------------------------------
+# НАЗНАЧЕНИЕ РОЛИ
+# --------------------------------------------------
+
+@app.post("/api/family/role")
+def change_family_role(
+    request: FamilyRoleRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    target_id = int(request.telegram_id)
+
+    if request.role not in ("member", "deputy"):
+        raise HTTPException(status_code=400, detail="Invalid role")
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        family = require_family(db, telegram_id)
+        require_family_leader(family, telegram_id)
+
+        target = db.execute("""
+            SELECT role FROM family_members
+            WHERE family_id = ? AND telegram_id = ?
+        """, (family["id"], target_id)).fetchone()
+
+        if not target:
+            raise HTTPException(status_code=404, detail="Member not found")
+
+        if target_id == telegram_id:
+            raise HTTPException(status_code=400, detail="Cannot change your own role")
+
+        db.execute("""
+            UPDATE family_members
+            SET role = ?
+            WHERE family_id = ? AND telegram_id = ?
+        """, (request.role, family["id"], target_id))
+
+        family_log(
+            db, family["id"], telegram_id,
+            "role_changed", f"Игрок {target_id}: {request.role}"
+        )
+        db.commit()
+        return {"ok": True}
+
+
+# --------------------------------------------------
+# ВЗНОС В КАЗНУ
+# --------------------------------------------------
+
+@app.post("/api/family/deposit")
+def deposit_family(
+    request: FamilyDepositRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    amount = int(request.amount)
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        family = require_family(db, telegram_id)
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+
+        if int(state.get("balance", 0)) < amount:
+            raise HTTPException(status_code=400, detail="Not enough money")
+
+        state["balance"] -= amount
+        save_state(db, telegram_id, state)
+
+        db.execute("""
+            UPDATE families
+            SET treasury = treasury + ?
+            WHERE id = ?
+        """, (amount, family["id"]))
+
+        family_log(db, family["id"], telegram_id, "deposit", f"Взнос: {amount} ₽")
+        db.commit()
+
+        return {
+            "ok": True,
+            "amount": amount,
+            "game_state": state,
+            **family_response(db, get_player_family(db, telegram_id))
+        }
+
+
+# --------------------------------------------------
+# УЛУЧШЕНИЯ СЕМЬИ
+# --------------------------------------------------
+
+@app.post("/api/family/upgrade")
+def upgrade_family(telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        family = require_family(db, telegram_id)
+        require_family_leader(family, telegram_id)
+
+        level = int(family["upgrade_level"])
+
+        if level >= len(FAMILY_UPGRADE_COSTS):
+            raise HTTPException(status_code=400, detail="Maximum upgrade level reached")
+
+        cost = FAMILY_UPGRADE_COSTS[level]
+
+        if int(family["treasury"]) < cost:
+            raise HTTPException(status_code=400, detail="Not enough money in treasury")
+
+        db.execute("""
+            UPDATE families
+            SET treasury = treasury - ?,
+                upgrade_level = upgrade_level + 1
+            WHERE id = ?
+        """, (cost, family["id"]))
+
+        family_log(
+            db, family["id"], telegram_id,
+            "upgrade", f"Уровень {level + 1}, стоимость {cost} ₽"
+        )
+
+        db.commit()
+        return family_response(db, get_player_family(db, telegram_id))
+
+
+# --------------------------------------------------
+# ПЕРЕДАЧА ЛИДЕРСТВА
+# --------------------------------------------------
+
+@app.post("/api/family/transfer")
+def transfer_family_leadership(
+    request: FamilyTargetRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    target_id = int(request.telegram_id)
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        family = require_family(db, telegram_id)
+        require_family_leader(family, telegram_id)
+
+        if target_id == telegram_id:
+            raise HTTPException(status_code=400, detail="Already the leader")
+
+        target = db.execute("""
+            SELECT telegram_id FROM family_members
+            WHERE family_id = ? AND telegram_id = ?
+        """, (family["id"], target_id)).fetchone()
+
+        if not target:
+            raise HTTPException(status_code=404, detail="Member not found")
+
+        db.execute("""
+            UPDATE family_members SET role = 'member'
+            WHERE family_id = ? AND telegram_id = ?
+        """, (family["id"], telegram_id))
+
+        db.execute("""
+            UPDATE family_members SET role = 'leader'
+            WHERE family_id = ? AND telegram_id = ?
+        """, (family["id"], target_id))
+
+        db.execute("""
+            UPDATE families SET leader_id = ?
+            WHERE id = ?
+        """, (target_id, family["id"]))
+
+        family_log(
+            db, family["id"], telegram_id,
+            "leadership_transferred", f"Новым лидером стал игрок {target_id}"
+        )
+        db.commit()
+        return {"ok": True}
+
+
+# --------------------------------------------------
+# РОСПУСК СЕМЬИ
+# --------------------------------------------------
+
+@app.post("/api/family/disband")
+def disband_family(telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        family = require_family(db, telegram_id)
+        require_family_leader(family, telegram_id)
+
+        db.execute(
+            "DELETE FROM families WHERE id = ?",
+            (family["id"],)
+        )
+
+        db.commit()
+        return {"ok": True}
+
+
+# --------------------------------------------------
 # КАТАЛОГИ
 # --------------------------------------------------
 
 @app.get("/api/catalog/cars")
 def cars():
     result = []
-
     for car in DATA["cars"]:
         item = car.copy()
         item["image"] = f"/car-images/{car['id']}.webp"
         result.append(item)
-
     return result
 
 
@@ -1386,7 +1933,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.9.6",
+        "version": "1.0.0",
         "database": "sqlite"
     }
 
@@ -1412,10 +1959,8 @@ app.mount(
 @app.get("/{full_path:path}")
 def frontend_routes(full_path: str):
     requested_file = FRONTEND_DIR / full_path
-
     if requested_file.is_file():
         return FileResponse(requested_file)
-
     return FileResponse(INDEX_FILE)
 
 
