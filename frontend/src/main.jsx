@@ -1236,11 +1236,6 @@ useEffect(() => {
             <div className="eyebrow">SEASON 01 · THE HUNT</div>
             <h1>ТВОЯ ОХОТА<br />НАЧИНАЕТСЯ <em>ЗДЕСЬ</em></h1>
             <p>Собирай редкие номера. Создавай коллекцию. Строй автомобильную империю.</p>
-            <div className="hero-stats">
-              <div><small>УРОВЕНЬ</small><b>01</b></div>
-              <div><small>ПРОКРУТКИ</small><b>{spins}</b></div>
-              <div><small>КОЛЛЕКЦИЯ</small><b>{plates.length}</b></div>
-            </div>
           </section>
 
           <section className="spin-card">
