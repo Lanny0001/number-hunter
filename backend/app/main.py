@@ -1,5 +1,5 @@
 
-from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi import FastAPI, HTTPException, Header, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -14,6 +14,9 @@ import os
 import sqlite3
 import time
 import random
+import secrets
+import urllib.request
+import urllib.error
 import uvicorn
 from urllib.parse import parse_qsl
 
@@ -59,6 +62,8 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "number_hunter.sqlite3"
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+WEBHOOK_SECRET = hmac.new(BOT_TOKEN.encode(), b"number-hunter-stars-webhook", hashlib.sha256).hexdigest() if BOT_TOKEN else ""
+WEBHOOK_URL = "https://bot-1796145654-2421-lanny0001.bothost.tech/telegram/webhook"
 ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
 
 SPIN_COST = 50000
@@ -207,6 +212,40 @@ def init_db():
             ON family_history(family_id, id DESC)
         """)
 
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS shop_orders (
+                order_id TEXT PRIMARY KEY,
+                telegram_id INTEGER NOT NULL,
+                product_id TEXT NOT NULL,
+                stars INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at INTEGER NOT NULL
+            )
+        """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS star_transactions (
+                charge_id TEXT PRIMARY KEY,
+                order_id TEXT NOT NULL,
+                telegram_id INTEGER NOT NULL,
+                stars INTEGER NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+        """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS work_challenges (
+                challenge_id TEXT PRIMARY KEY,
+                telegram_id INTEGER NOT NULL,
+                challenge_json TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                used INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        db.execute("""
+            CREATE INDEX IF NOT EXISTS idx_work_challenges_player
+            ON work_challenges(telegram_id, created_at DESC)
+        """)
+
         db.commit()
 
 
@@ -283,9 +322,12 @@ def generate_plate_code(country, tier=0):
 
     return generate_plate_code("RU", tier)
 
-def generate_plate(country, rarity_level=0, spin_cost=None):
+def generate_plate(country, rarity_level=0, spin_cost=None, luck_multiplier=1):
     # Базовые вероятности редкости: 40%, 25%, 17%, 10%, 6%, 2%.
     weights = [4000, 2500, 1700, 1000, 600, 200]
+    luck_multiplier = max(1.0, min(float(luck_multiplier or 1), 3.0))
+    if luck_multiplier > 1:
+        weights = [weights[0]] + [int(weight * luck_multiplier) for weight in weights[1:]]
     level = max(0, min(int(rarity_level), 5))
 
     # Каждый следующий режим добавляет лишь 0.5 п.п. к шансу
@@ -976,7 +1018,9 @@ def spin_game(
         if int(state["balance"]) < spin_cost:
             raise HTTPException(status_code=400, detail="Not enough money")
 
-        plate = generate_plate(request.country, request.rarity_level, spin_cost)
+        shop_state = state.setdefault("shop", {})
+        active_luck = float(shop_state.get("luck_multiplier", 1)) if int(shop_state.get("luck_until", 0)) > int(time.time()) else 1
+        plate = generate_plate(request.country, request.rarity_level, spin_cost, active_luck)
         state["balance"] -= spin_cost
         state["spins"] = int(state.get("spins", 0)) + 1
         state["xp"] = int(state.get("xp", 0)) + 100
@@ -2289,6 +2333,226 @@ def upgrade_business(request: BusinessUpgradeRequest, player_id: int = Depends(g
         save_state(db,player_id,state)
         db.commit()
         return {"ok":True,"game_state":state,**business_response(state)}
+
+
+# --------------------------------------------------
+# РАБОТА И МАГАЗИН TELEGRAM STARS
+# --------------------------------------------------
+
+SHOP_PRODUCTS = {
+    "tool_1": {"title":"Инструмент I — ускорение работы","description":"Постоянно сокращает ожидание между заданиями до 22 секунд.","stars":25,"kind":"tool","level":1},
+    "tool_2": {"title":"Инструмент II — ускорение работы","description":"Улучшает инструмент: ожидание между заданиями 15 секунд.","stars":60,"kind":"tool","level":2},
+    "tool_3": {"title":"Инструмент III — ускорение работы","description":"Максимальный инструмент: ожидание между заданиями 10 секунд.","stars":120,"kind":"tool","level":3},
+    "luck_2": {"title":"Зелье удачи ×2","description":"Удваивает шансы редких номеров на 1 час.","stars":40,"kind":"luck","multiplier":2},
+    "luck_3": {"title":"Зелье удачи ×3","description":"Утраивает шансы редких номеров на 1 час.","stars":90,"kind":"luck","multiplier":3},
+    "mining_2": {"title":"Зелье добычи ×2","description":"Удваивает заработок за работу на 1 час.","stars":60,"kind":"mining","multiplier":2}
+}
+
+class WorkAnswerRequest(BaseModel):
+    challenge_id: str = Field(min_length=10, max_length=80)
+    answer: list[int] = Field(min_length=3, max_length=3)
+
+class ShopInvoiceRequest(BaseModel):
+    product_id: str = Field(min_length=1, max_length=30)
+
+
+def telegram_api_call(method, payload):
+    if not BOT_TOKEN:
+        raise RuntimeError("BOT_TOKEN is not configured")
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers={"Content-Type":"application/json"})
+    with urllib.request.urlopen(req, timeout=15) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    if not result.get("ok"):
+        raise RuntimeError(result.get("description", "Telegram API error"))
+    return result.get("result")
+
+
+@app.on_event("startup")
+def register_stars_webhook():
+    if not BOT_TOKEN:
+        return
+    try:
+        telegram_api_call("setWebhook", {
+            "url": WEBHOOK_URL,
+            "secret_token": WEBHOOK_SECRET,
+            "allowed_updates": ["message", "pre_checkout_query"],
+            "drop_pending_updates": False
+        })
+    except Exception as error:
+        print(f"Telegram webhook setup failed: {error}", flush=True)
+
+
+@app.post("/api/work/challenge")
+def create_work_challenge(telegram_id: int = Depends(get_current_player)):
+    now = int(time.time())
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+        shop = state.setdefault("shop", {})
+        cooldowns = [30, 22, 15, 10]
+        level = max(0, min(int(shop.get("tool_level", 0)), 3))
+        wait = max(0, int(state.get("work_next_at", 0)) - now)
+        if wait:
+            db.commit()
+            return {"ok":False,"available_in":wait,"tool_level":level}
+        recent = db.execute(
+            "SELECT created_at FROM work_challenges WHERE telegram_id=? ORDER BY created_at DESC LIMIT 1",
+            (telegram_id,)
+        ).fetchone()
+        if recent and now - int(recent["created_at"]) < 2:
+            raise HTTPException(status_code=429, detail="Подожди пару секунд перед новым заданием")
+        symbols = ["🔧","⚙️","🔩","🧰","🪛","🔋","🛞","🚗"]
+        sequence = random.sample(symbols, 3)
+        options = random.sample(symbols, 6)
+        answer = [options.index(symbol) for symbol in sequence]
+        challenge_id = secrets.token_urlsafe(24)
+        challenge = {"sequence":sequence,"options":options,"answer":answer}
+        db.execute(
+            "INSERT INTO work_challenges(challenge_id,telegram_id,challenge_json,created_at,expires_at) VALUES(?,?,?,?,?)",
+            (challenge_id,telegram_id,json.dumps(challenge,ensure_ascii=False),now,now+40)
+        )
+        db.execute("DELETE FROM work_challenges WHERE expires_at < ?", (now-3600,))
+        db.commit()
+        return {"ok":True,"challenge_id":challenge_id,"sequence":sequence,"options":options,
+                "expires_in":40,"cooldown":cooldowns[level],"tool_level":level}
+
+
+@app.post("/api/work/claim")
+def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get_current_player)):
+    now = int(time.time())
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        challenge_row = db.execute(
+            "SELECT * FROM work_challenges WHERE challenge_id=? AND telegram_id=?",
+            (request.challenge_id,telegram_id)
+        ).fetchone()
+        if not challenge_row or int(challenge_row["used"]):
+            raise HTTPException(status_code=400,detail="Задание уже использовано или не найдено")
+        db.execute("UPDATE work_challenges SET used=1 WHERE challenge_id=?",(request.challenge_id,))
+        challenge = json.loads(challenge_row["challenge_json"])
+        elapsed = now - int(challenge_row["created_at"])
+        if now > int(challenge_row["expires_at"]) or elapsed < 2 or elapsed > 40:
+            db.commit()
+            raise HTTPException(status_code=400,detail="Время задания истекло или ответ отправлен слишком быстро")
+        if request.answer != challenge["answer"]:
+            db.commit()
+            raise HTTPException(status_code=400,detail="Неверная последовательность. Получи новое задание.")
+        player = ensure_player(db,telegram_id)
+        state = read_state(player)
+        wait = max(0,int(state.get("work_next_at",0))-now)
+        if wait:
+            db.commit()
+            raise HTTPException(status_code=429,detail=f"Следующее задание будет доступно через {wait} сек.")
+        shop = state.setdefault("shop",{})
+        level = max(0,min(int(shop.get("tool_level",0)),3))
+        cooldowns = [30,22,15,10]
+        mining_active = int(shop.get("mining_until",0)) > now
+        reward = 2000 if mining_active else 1000
+        state["balance"] = int(state.get("balance",0)) + reward
+        state["work_next_at"] = now + cooldowns[level]
+        state["work_actions"] = int(state.get("work_actions",0)) + 1
+        state["work_earned"] = int(state.get("work_earned",0)) + reward
+        save_state(db,telegram_id,state)
+        db.commit()
+        return {"ok":True,"reward":reward,"cooldown":cooldowns[level],"game_state":state,
+                "mining_active":mining_active}
+
+
+@app.post("/api/shop/invoice")
+def create_shop_invoice(request: ShopInvoiceRequest, telegram_id: int = Depends(get_current_player)):
+    product = SHOP_PRODUCTS.get(request.product_id)
+    if not product:
+        raise HTTPException(status_code=404,detail="Товар не найден")
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db,telegram_id)
+        state = read_state(player)
+        shop = state.setdefault("shop",{})
+        if product["kind"] == "tool" and int(shop.get("tool_level",0)) >= int(product["level"]):
+            raise HTTPException(status_code=400,detail="Этот инструмент уже куплен или улучшен")
+        order_id = secrets.token_urlsafe(24)
+        db.execute(
+            "INSERT INTO shop_orders(order_id,telegram_id,product_id,stars,status,created_at) VALUES(?,?,?,?,?,?)",
+            (order_id,telegram_id,request.product_id,product["stars"],"pending",int(time.time()))
+        )
+        db.commit()
+    try:
+        invoice_url = telegram_api_call("createInvoiceLink",{
+            "title":product["title"][:32],
+            "description":product["description"][:255],
+            "payload":order_id,
+            "currency":"XTR",
+            "prices":[{"label":product["title"][:32],"amount":product["stars"]}]
+        })
+    except Exception as error:
+        with closing(get_db()) as db:
+            db.execute("UPDATE shop_orders SET status='failed' WHERE order_id=?",(order_id,))
+            db.commit()
+        raise HTTPException(status_code=502,detail=f"Не удалось создать счёт Telegram: {error}")
+    return {"ok":True,"invoice_url":invoice_url,"stars":product["stars"]}
+
+
+@app.post("/telegram/webhook")
+async def telegram_stars_webhook(request: Request):
+    supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token","")
+    if not WEBHOOK_SECRET or not hmac.compare_digest(supplied,WEBHOOK_SECRET):
+        raise HTTPException(status_code=403,detail="Forbidden")
+    update = await request.json()
+    pre_checkout = update.get("pre_checkout_query")
+    if pre_checkout:
+        payload = pre_checkout.get("invoice_payload","")
+        with closing(get_db()) as db:
+            order = db.execute("SELECT * FROM shop_orders WHERE order_id=?",(payload,)).fetchone()
+        valid = bool(order and order["status"]=="pending"
+                     and int(order["telegram_id"])==int(pre_checkout.get("from",{}).get("id",0))
+                     and pre_checkout.get("currency")=="XTR"
+                     and int(pre_checkout.get("total_amount",0))==int(order["stars"]))
+        try:
+            telegram_api_call("answerPreCheckoutQuery",{
+                "pre_checkout_query_id":pre_checkout["id"],
+                "ok":valid,
+                **({} if valid else {"error_message":"Счёт недействителен или уже обработан. Создай новый."})
+            })
+        except Exception as error:
+            print(f"Pre-checkout response failed: {error}",flush=True)
+        return {"ok":True}
+
+    message = update.get("message",{})
+    payment = message.get("successful_payment")
+    if payment:
+        payload = payment.get("invoice_payload","")
+        charge_id = payment.get("telegram_payment_charge_id","")
+        payer_id = int(message.get("from",{}).get("id",0))
+        with closing(get_db()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            order = db.execute("SELECT * FROM shop_orders WHERE order_id=?",(payload,)).fetchone()
+            duplicate = db.execute("SELECT 1 FROM star_transactions WHERE charge_id=?",(charge_id,)).fetchone()
+            if order and not duplicate and order["status"]=="pending" and int(order["telegram_id"])==payer_id and payment.get("currency")=="XTR" and int(payment.get("total_amount",0))==int(order["stars"]):
+                player = ensure_player(db,payer_id)
+                state = read_state(player)
+                shop = state.setdefault("shop",{})
+                product = SHOP_PRODUCTS.get(order["product_id"])
+                now = int(time.time())
+                if product:
+                    if product["kind"]=="tool":
+                        shop["tool_level"] = max(int(shop.get("tool_level",0)),int(product["level"]))
+                    elif product["kind"]=="luck":
+                        shop["luck_until"] = max(now,int(shop.get("luck_until",0))) + 3600
+                        shop["luck_multiplier"] = max(int(shop.get("luck_multiplier",1)),int(product["multiplier"]))
+                    elif product["kind"]=="mining":
+                        shop["mining_until"] = max(now,int(shop.get("mining_until",0))) + 3600
+                        shop["mining_multiplier"] = 2
+                    save_state(db,payer_id,state)
+                    db.execute("INSERT INTO star_transactions(charge_id,order_id,telegram_id,stars,created_at) VALUES(?,?,?,?,?)",
+                               (charge_id,payload,payer_id,int(order["stars"]),now))
+                    db.execute("UPDATE shop_orders SET status='paid' WHERE order_id=?",(payload,))
+            db.commit()
+        return {"ok":True}
+    return {"ok":True}
+
 
 # --------------------------------------------------
 # КАТАЛОГИ
