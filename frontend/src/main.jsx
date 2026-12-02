@@ -358,9 +358,12 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     setWorkTimeLeft(10);
     try {
       const result = await api('/api/work/challenge');
-      if (!result.ok) {
+      if (!result || result.ok !== true || !result.challenge_id || !Array.isArray(result.targets)) {
         setWorkChallenge(null);
-        setWorkMessage(`Следующая игра через ${result.available_in} сек.`);
+        const wait = Number(result?.available_in ?? result?.retry_after ?? 0);
+        setWorkMessage(wait > 0
+          ? `Следующая игра будет доступна через ${wait} сек.`
+          : (result?.message || 'Сервер пока не выдал раунд. Нажми «Начать игру» ещё раз через несколько секунд.'));
       } else {
         setWorkChallenge(result);
       }
