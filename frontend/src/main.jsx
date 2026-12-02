@@ -565,6 +565,7 @@ function App() {
     }
   };
 
+  // Продажа номера государству: 100% его стоимости.
   const sellPlate = async plate => {
     const installedCar = getCarForPlate(plate.id);
 
@@ -576,7 +577,7 @@ function App() {
       return;
     }
 
-    const payout = Math.floor(plate.price * 0.5);
+    const payout = Number(plate.price) || 0;
 
     if (!window.confirm(
       `Продать номер ${plate.code} государству?\n\nВы получите: ${money(payout)}`
@@ -598,11 +599,13 @@ function App() {
       );
       setPlateModal(false);
       setSelectedPlateId(null);
+      setNotice(`Номер продан за ${money(response.payout)}.`);
     } catch (error) {
       notifyError(error);
     }
   };
 
+  // Продажа автомобиля государству: 50% его стоимости.
   const sellCar = async car => {
     const carName = getCarName(car);
     const payout = Math.floor((car.price || 1000000) * 0.5);
@@ -647,6 +650,7 @@ function App() {
     );
   };
 
+  // Продажа выбранных или всех номеров: 100% стоимости каждого.
   const sellMultiplePlates = async (sellAll = false) => {
     const sellable = plates.filter(
       plate => !getCarForPlate(plate.id)
@@ -666,7 +670,7 @@ function App() {
     const payout = sellable
       .filter(plate => idsToSell.some(id => String(id) === String(plate.id)))
       .reduce((total, plate) =>
-        total + Math.floor(plate.price * 0.5), 0);
+        total + (Number(plate.price) || 0), 0);
 
     if (!window.confirm(
       `Продать ${idsToSell.length} номеров государству?\n\nВы получите: ${money(payout)}`
@@ -692,6 +696,7 @@ function App() {
       setSelectedPlateIds([]);
       setPlateModal(false);
       setSelectedPlateId(null);
+      setNotice(`Номера проданы. Начислено: ${money(payout)}.`);
     } catch (error) {
       await refreshProfile();
       notifyError(error);
@@ -1158,11 +1163,11 @@ function App() {
 
                 <button className="secondary" onClick={sellWonPlate}>
                   <Coins size={18} />
-                  ПРОДАТЬ ГОСУДАРСТВУ · {money(Math.floor(spinResult.price * 0.5))}
+                  ПРОДАТЬ ГОСУДАРСТВУ · {money(spinResult.price)}
                 </button>
 
                 <small className="prize-choice-note">
-                  При продаже начисляется 50% стоимости номера.
+                  При продаже начисляется 100% стоимости номера.
                 </small>
               </div>
             ) : (
@@ -1293,7 +1298,7 @@ function App() {
             <div className="plate-list">
               {[...plates].reverse().map(plate => {
                 const car = getCarForPlate(plate.id);
-                const payout = Math.floor(plate.price * 0.5);
+                const payout = Number(plate.price) || 0;
 
                 return (
                   <div className="inventory" key={plate.id}>
@@ -1742,8 +1747,8 @@ function App() {
                 <span>Стоимость</span><b>{money(selectedPlate.price)}</b>
               </div>
               <div className="detail-row">
-                <span>Продажа государству</span>
-                <b>{money(Math.floor(selectedPlate.price * 0.5))}</b>
+                <span>Продажа государству (100%)</span>
+                <b>{money(selectedPlate.price)}</b>
               </div>
               <div className="detail-row">
                 <span>Статус</span>
@@ -1762,7 +1767,7 @@ function App() {
                 className="secondary modal-secondary"
                 onClick={() => sellPlate(selectedPlate)}
               >
-                <Coins size={16} /> ПРОДАТЬ ГОСУДАРСТВУ
+                <Coins size={16} /> ПРОДАТЬ ГОСУДАРСТВУ · {money(selectedPlate.price)}
               </button>
             )}
 
