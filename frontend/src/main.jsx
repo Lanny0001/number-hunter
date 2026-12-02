@@ -232,6 +232,9 @@ const [familyError, setFamilyError] = useState('');
 const [familyName, setFamilyName] = useState('');
 const [familyInvite, setFamilyInvite] = useState('');
 const [familyDeposit, setFamilyDeposit] = useState('');
+const [familyLeaderboard, setFamilyLeaderboard] = useState([]);
+const [familyMyRank, setFamilyMyRank] = useState(null);
+const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
 
   const { balance = 0, spins = 0, cars = [], plates = [] } = game;
 
@@ -418,9 +421,26 @@ const disbandFamily = async () => {
 useEffect(() => {
   if (tab === 'family' && !authLoading && !authError) {
     loadFamily();
+    loadFamilyLeaderboard();
   }
-}, [tab, authLoading, authError, loadFamily]);
-
+}, [
+  tab,
+  authLoading,
+  authError,
+  loadFamily,
+  loadFamilyLeaderboard
+]);useEffect(() => {
+  if (tab === 'family' && !authLoading && !authError) {
+    loadFamily();
+    loadFamilyLeaderboard();
+  }
+}, [
+  tab,
+  authLoading,
+  authError,
+  loadFamily,
+  loadFamilyLeaderboard
+]);
 // ================== END FAMILY SYSTEM ==================
 
   const loadMarket = useCallback(async (type = marketCategory) => {
@@ -493,6 +513,19 @@ useEffect(() => {
     start();
     return () => { active = false; };
   }, [api]);
+  const loadFamilyLeaderboard = useCallback(async () => {
+  setFamilyLeaderboardLoading(true);
+
+  try {
+    const data = await api('/api/family/leaderboard');
+    setFamilyLeaderboard(data.families || []);
+    setFamilyMyRank(data.my_rank || null);
+  } catch (error) {
+    console.error('Family leaderboard error:', error);
+  } finally {
+    setFamilyLeaderboardLoading(false);
+  }
+}, [api]);
 
   useEffect(() => {
     if (!authLoading && !authError) {
@@ -1866,6 +1899,30 @@ useEffect(() => {
     )}
   </section>
 )}
+      <div className="family-panel">
+  <div className="eyebrow">FAMILY COMPETITION</div>
+  <h2>🏆 Рейтинг семей</h2>
+
+  {familyMyRank && (
+    <p>Место твоей семьи: <b>№ {familyMyRank}</b></p>
+  )}
+
+  {familyLeaderboardLoading ? (
+    <p>Загружаем рейтинг...</p>
+  ) : familyLeaderboard.length ? (
+    <div className="family-history">
+      {familyLeaderboard.map(item => (
+        <div className="family-history-item" key={item.id}>
+          <b>{item.rank}. {item.name} {item.is_my_family ? '(Ваша семья)' : ''}</b>
+          <span>💰 {money(item.treasury)}</span>
+          <small>Участников: {item.members_count}</small>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <p>Пока нет семей в рейтинге.</p>
+  )}
+</div>
       {tab === 'business' && (
         <section className="page">
           <div className="eyebrow">BUSINESS EMPIRE</div>
