@@ -684,7 +684,7 @@ def get_my_profile(telegram_id: int = Depends(get_current_player)):
             "SELECT COALESCE(SUM(stars), 0) AS total FROM star_transactions WHERE telegram_id=?",
             (telegram_id,)
         ).fetchone()["total"]
-        state["donation_balance"] = int(donation_total or 0)
+        state["donation_balance"] = int(state.get("donation_balance", 0) or 0)
         state.setdefault("shop", {})["total_stars_spent"] = int(donation_total or 0)
 
         return player_response(
@@ -922,6 +922,46 @@ def admin_withdraw_money(
             "telegram_id": int(player["telegram_id"]),
             "removed": request.amount,
             "balance": int(state["balance"])
+        }
+
+
+class AdminGrantAssetsRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    donation_stars: int = Field(default=0, ge=0, le=1000000)
+    tool_level: int = Field(default=0, ge=0, le=4)
+
+
+@app.post("/api/admin/grant-assets")
+def admin_grant_assets(
+    request: AdminGrantAssetsRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    if not ADMIN_TELEGRAM_ID or str(telegram_id) != ADMIN_TELEGRAM_ID:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    username = request.username.strip().lstrip("@").lower()
+    if not username or (request.donation_stars == 0 and request.tool_level == 0):
+        raise HTTPException(status_code=400, detail="Укажи донат Stars или уровень инструмента")
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = db.execute(
+            "SELECT * FROM players WHERE LOWER(username)=?",
+            (username,)
+        ).fetchone()
+        if player is None:
+            raise HTTPException(status_code=404, detail="Игрок не найден. Попроси его сначала открыть игру.")
+        state = read_state(player)
+        if request.donation_stars:
+            state["donation_balance"] = int(state.get("donation_balance", 0)) + request.donation_stars
+        if request.tool_level:
+            shop = state.setdefault("shop", {})
+            shop["tool_level"] = max(int(shop.get("tool_level", 0)), request.tool_level)
+        save_state(db, int(player["telegram_id"]), state)
+        db.commit()
+        return {
+            "ok": True,
+            "username": username,
+            "donation_balance": int(state.get("donation_balance", 0)),
+            "tool_level": int(state.get("shop", {}).get("tool_level", 0))
         }
 
 
@@ -2347,13 +2387,13 @@ def upgrade_business(request: BusinessUpgradeRequest, player_id: int = Depends(g
 # --------------------------------------------------
 
 SHOP_PRODUCTS = {
-    "tool_1": {"title":"Инструмент I — новичок","description":"Постоянный доход 2 000 ₽ за задание. Интервал 26 секунд.","stars":50,"kind":"tool","level":1},
-    "tool_2": {"title":"Инструмент II — мастер","description":"Постоянный доход 3 000 ₽ за задание. Интервал 22 секунды.","stars":100,"kind":"tool","level":2},
-    "tool_3": {"title":"Инструмент III — профи","description":"Постоянный доход 4 000 ₽ за задание. Интервал 18 секунд.","stars":150,"kind":"tool","level":3},
-    "tool_4": {"title":"Инструмент IV — эксперт","description":"Постоянный доход 5 000 ₽ за задание. Интервал 14 секунд.","stars":250,"kind":"tool","level":4},
-    "luck_2": {"title":"Зелье удачи ×2","description":"Удваивает шансы редких номеров на 1 час.","stars":100,"kind":"luck","multiplier":2},
-    "luck_3": {"title":"Зелье удачи ×3","description":"Утраивает шансы редких номеров на 1 час.","stars":150,"kind":"luck","multiplier":3},
-    "mining_2": {"title":"Зелье добычи ×2","description":"Удваивает заработок за работу на 1 час.","stars":250,"kind":"mining","multiplier":2}
+    "tool_1": {"title":"Инструмент I — новичок","description":"Постоянный доход 2 000 ₽ за задание. Интервал 26 секунд.","stars":100,"kind":"tool","level":1},
+    "tool_2": {"title":"Инструмент II — мастер","description":"Постоянный доход 3 000 ₽ за задание. Интервал 22 секунды.","stars":150,"kind":"tool","level":2},
+    "tool_3": {"title":"Инструмент III — профи","description":"Постоянный доход 4 000 ₽ за задание. Интервал 18 секунд.","stars":250,"kind":"tool","level":3},
+    "tool_4": {"title":"Инструмент IV — эксперт","description":"Постоянный доход 5 000 ₽ за задание. Интервал 14 секунд.","stars":350,"kind":"tool","level":4},
+    "luck_2": {"title":"Зелье удачи ×2","description":"Удваивает шансы редких номеров на 1 час.","stars":150,"kind":"luck","multiplier":2},
+    "luck_3": {"title":"Зелье удачи ×3","description":"Утраивает шансы редких номеров на 1 час.","stars":250,"kind":"luck","multiplier":3},
+    "mining_2": {"title":"Зелье добычи ×2","description":"Удваивает заработок за работу на 1 час.","stars":350,"kind":"mining","multiplier":2}
 }
 
 class WorkAnswerRequest(BaseModel):
