@@ -16,10 +16,9 @@ const ADMIN_ID = '6597209114';
 const COUNTRIES = [
   { code: 'UA', name: 'Украина', flag: '🇺🇦', format: 'AA 1234 BB' },
   { code: 'RU', name: 'Россия', flag: '🇷🇺', format: 'А 123 АА 77' },
-  { code: 'SE', name: 'Швеция', flag: '🇸🇪', format: 'ABC 123' },
+  { code: 'AE', name: 'ОАЭ', flag: '🇦🇪', format: '5 12345' },
   { code: 'GE', name: 'Грузия', flag: '🇬🇪', format: 'AB 123 CD' },
   { code: 'KZ', name: 'Казахстан', flag: '🇰🇿', format: '123 ABC 01' },
-  { code: 'AM', name: 'Армения', flag: '🇦🇲', format: 'AM 123 AB' }
 ];
 
 const LATIN_LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
@@ -132,10 +131,9 @@ function generatePlateCode(countryCode = 'RU') {
   switch (countryCode) {
     case 'UA': return `${randomLetters(2)} ${digits(4)} ${randomLetters(2)}`;
     case 'RU': return `${letter()} ${digits(3)} ${letter()}${letter()} ${randomItem(REGIONS)}`;
-    case 'SE': return `${randomLetters(3)} ${digits(3)}`;
+    case 'AE': return `${Math.floor(Math.random() * 7) + 1} ${digits(5)}`;
     case 'GE': return `${randomLetters(2)} ${digits(3)} ${randomLetters(2)}`;
     case 'KZ': return `${digits(3)} ${randomLetters(3)} ${String(Math.floor(Math.random() * 20) + 1).padStart(2, '0')}`;
-    case 'AM': return `AM ${digits(3)} ${randomLetters(2)}`;
     default: return `${letter()} ${digits(3)} ${letter()}${letter()} ${randomItem(REGIONS)}`;
   }
 }
