@@ -2639,3 +2639,530 @@ footer span {
     font-size: 10px;
   }
 }
+
+/* =========================================
+   NUMBER HUNTER — PREMIUM MARKET REDESIGN
+   ========================================= */
+
+.market-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Верхний баннер */
+.market-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 23px 20px;
+  border: 1px solid rgba(212, 166, 94, .35);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 90% 10%, rgba(201, 157, 83, .2), transparent 45%),
+    linear-gradient(145deg, #202631, #11151d 75%);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .28);
+}
+
+.market-hero h1 {
+  margin: 9px 0;
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(27px, 7vw, 39px);
+  letter-spacing: 1px;
+}
+
+.market-hero h1 span {
+  color: var(--gold);
+}
+
+.market-hero p {
+  max-width: 290px;
+  color: #aeb6c3;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.market-hero-symbol {
+  color: var(--gold);
+  background: rgba(212, 166, 94, .12);
+  border: 1px solid rgba(212, 166, 94, .3);
+  border-radius: 16px;
+  padding: 13px;
+}
+
+.market-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.market-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 21px;
+}
+
+.market-stats > div {
+  min-width: 0;
+  padding: 11px 9px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 12px;
+  background: rgba(255,255,255,.045);
+}
+
+.market-stats small,
+.market-stats b {
+  display: block;
+}
+
+.market-stats small {
+  color: #929baa;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.market-stats b {
+  margin-top: 6px;
+  color: var(--gold-light);
+  font-size: clamp(11px, 3vw, 15px);
+  overflow-wrap: anywhere;
+}
+
+/* Переключатель категорий */
+.market-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: #10151e;
+}
+
+.market-tabs button.market-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 49px;
+  padding: 10px 7px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: #aeb7c5;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.market-tabs button.market-tab.active {
+  color: #f5d99e;
+  border-color: rgba(220, 177, 105, .38);
+  background: linear-gradient(135deg, #34302a, #25221e);
+  box-shadow: inset 0 0 18px rgba(220, 177, 105, .07);
+}
+
+/* Карточка создания объявления */
+.market-create-card {
+  padding: 19px;
+  border: 1px solid rgba(212, 166, 94, .24);
+  border-radius: 19px;
+  background: linear-gradient(155deg, #202733, #151a23);
+  box-shadow: 0 10px 28px rgba(0,0,0,.2);
+}
+
+.market-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.market-heading-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  color: var(--gold-light);
+  background: rgba(212, 166, 94, .13);
+  border: 1px solid rgba(212, 166, 94, .28);
+}
+
+.market-card-heading h2 {
+  margin: 4px 0 0;
+  font-size: 19px;
+}
+
+.market-description {
+  margin: 14px 0 19px;
+  color: #9da7b5;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.market-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.market-label {
+  margin-top: 7px;
+  color: #c4a66f;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.market-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 49px;
+  padding: 0 13px;
+  border: 1px solid #343e4c;
+  border-radius: 11px;
+  outline: none;
+  background: #101620;
+  color: #f2f4f7;
+  font: inherit;
+  font-size: 14px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.market-input:focus {
+  border-color: #c9a15f;
+  box-shadow: 0 0 0 3px rgba(201,161,95,.12);
+}
+
+.market-input option {
+  background: #151b25;
+  color: white;
+}
+
+.market-price-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid #343e4c;
+  border-radius: 11px;
+  background: #101620;
+  color: var(--gold);
+}
+
+.market-price-wrap .market-input {
+  min-width: 0;
+  padding-left: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.market-price-wrap > span {
+  color: #aeb7c5;
+  font-weight: 800;
+}
+
+.market-calculation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 11px;
+  background: rgba(255,255,255,.035);
+}
+
+.market-calculation span,
+.market-calculation small {
+  display: block;
+}
+
+.market-calculation span {
+  color: #dce1e8;
+  font-size: 12px;
+}
+
+.market-calculation small {
+  margin-top: 4px;
+  color: #7f8a99;
+  font-size: 10px;
+}
+
+.market-calculation > b {
+  color: var(--gold-light);
+  font-size: 13px;
+  text-align: right;
+}
+
+/* Кнопка публикации */
+.market-page button.market-publish-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 7px;
+  padding: 12px;
+  border: 1px solid #4da77a;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #238456, #17623f);
+  color: white;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .3px;
+  box-shadow: 0 6px 18px rgba(25,126,78,.2);
+}
+
+.market-page button.market-publish-button:active {
+  transform: scale(.98);
+}
+
+/* Заголовок объявлений */
+.market-listings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 5px;
+}
+
+.market-listings-heading h2 {
+  margin: 5px 0 0;
+  font-size: 20px;
+}
+
+.market-page button.market-refresh {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  padding: 0;
+  border: 1px solid #3b4656;
+  border-radius: 12px;
+  background: #202a38;
+  color: #dce5f0;
+  box-shadow: none;
+}
+
+/* Разделители моих объявлений и чужих */
+.market-subheading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 7px 0 12px;
+  color: #c6a66b;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+}
+
+.market-subheading > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(212,166,94,.6);
+}
+
+/* Список объявлений */
+.market-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.market-listing-card {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: 13px;
+  overflow: hidden;
+  padding: 12px;
+  border: 1px solid #303b4a;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #202936, #141a23);
+  box-shadow: 0 8px 22px rgba(0,0,0,.2);
+}
+
+.market-listing-card.own {
+  border-color: rgba(212,166,94,.42);
+  background: linear-gradient(145deg, #29271f, #171c24);
+}
+
+.market-listing-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 130px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 12px;
+  background: radial-gradient(ellipse, #303b4b, #151b25 72%);
+}
+
+.market-listing-visual .car-visual {
+  width: 100%;
+  transform: scale(.82);
+}
+
+.market-listing-visual .physical-plate {
+  max-width: 100%;
+}
+
+.market-listing-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 7px;
+}
+
+.market-listing-info > small {
+  color: #c7a66c;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .7px;
+}
+
+.market-listing-info h3 {
+  width: 100%;
+  margin: 0;
+  color: #f1f3f6;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.market-seller-name,
+.market-rarity {
+  color: #9ca8b7;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.market-listing-price {
+  margin-top: 3px;
+  color: #f2d18f;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.market-time {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #929eae;
+  font-size: 10px;
+}
+
+/* Покупка и снятие объявления */
+.market-page button.market-buy,
+.market-page button.market-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 42px;
+  margin-top: auto;
+  padding: 9px 7px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 900;
+  box-shadow: none;
+}
+
+.market-page button.market-buy {
+  border: 1px solid #438bd0;
+  background: linear-gradient(135deg, #2879bd, #17558c);
+  color: white;
+}
+
+.market-page button.market-buy span {
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.market-page button.market-cancel {
+  border: 1px solid #a34d4d;
+  background: linear-gradient(135deg, #873c3c, #5f292d);
+  color: white;
+}
+
+/* Пустое состояние */
+.market-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 155px;
+  padding: 22px 15px;
+  border: 1px dashed #3b4655;
+  border-radius: 16px;
+  background: rgba(255,255,255,.025);
+  text-align: center;
+}
+
+.market-empty b {
+  color: #e8edf4;
+  font-size: 14px;
+}
+
+.market-empty > span {
+  max-width: 270px;
+  color: #8995a5;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.market-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  border: 1px solid rgba(212,166,94,.25);
+  border-radius: 14px;
+  background: rgba(212,166,94,.09);
+  color: var(--gold-light);
+}
+
+/* Отключённые кнопки */
+.market-page button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  filter: grayscale(.3);
+}
+
+/* Мобильная адаптация */
+@media (max-width: 390px) {
+  .market-create-card {
+    padding: 14px;
+  }
+
+  .market-listing-card {
+    grid-template-columns: 1fr;
+  }
+
+  .market-listing-visual {
+    min-height: 145px;
+  }
+
+  .market-listing-info {
+    gap: 8px;
+  }
+
+  .market-listing-info h3 {
+    font-size: 16px;
+  }
+
+  .market-listing-price {
+    font-size: 19px;
+  }
+}
