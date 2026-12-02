@@ -2395,6 +2395,8 @@ def create_work_challenge(telegram_id: int = Depends(get_current_player)):
         cooldowns = [30, 22, 15, 10]
         level = max(0, min(int(shop.get("tool_level", 0)), 3))
         wait = max(0, int(state.get("work_next_at", 0)) - now)
+        challenge_wait = max(0, int(state.get("work_challenge_next_at", 0)) - now)
+        wait = max(wait, challenge_wait)
         if wait:
             db.commit()
             return {"ok":False,"available_in":wait,"tool_level":level}
@@ -2414,6 +2416,8 @@ def create_work_challenge(telegram_id: int = Depends(get_current_player)):
             "INSERT INTO work_challenges(challenge_id,telegram_id,challenge_json,created_at,expires_at) VALUES(?,?,?,?,?)",
             (challenge_id,telegram_id,json.dumps(challenge,ensure_ascii=False),now,now+40)
         )
+        state["work_challenge_next_at"] = now + max(8, cooldowns[level] // 2)
+        save_state(db,telegram_id,state)
         db.execute("DELETE FROM work_challenges WHERE expires_at < ?", (now-3600,))
         db.commit()
         return {"ok":True,"challenge_id":challenge_id,"sequence":sequence,"options":options,
@@ -2492,7 +2496,19 @@ def create_shop_invoice(request: ShopInvoiceRequest, telegram_id: int = Depends(
             db.execute("UPDATE shop_orders SET status='failed' WHERE order_id=?",(order_id,))
             db.commit()
         raise HTTPException(status_code=502,detail=f"Не удалось создать счёт Telegram: {error}")
-    return {"ok":True,"invoice_url":invoice_url,"stars":product["stars"]}
+    return {"ok":True,"invoice_url":invoice_url,"stars":product["stars"],"order_id":order_id}
+
+
+@app.get("/api/shop/status")
+def get_shop_order_status(order_id: str, telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        row = db.execute(
+            "SELECT status, product_id FROM shop_orders WHERE order_id=? AND telegram_id=?",
+            (order_id,telegram_id)
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404,detail="Заказ не найден")
+        return {"status":row["status"],"product_id":row["product_id"]}
 
 
 @app.post("/telegram/webhook")
