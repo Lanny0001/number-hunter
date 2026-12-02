@@ -291,6 +291,19 @@ const loadFamily = useCallback(async () => {
   }
 }, [api]);
 
+  const loadFamilyLeaderboard = useCallback(async () => {
+    setFamilyLeaderboardLoading(true);
+    try {
+      const data = await api('/api/family/leaderboard');
+      setFamilyLeaderboard(data.families || []);
+      setFamilyMyRank(data.my_rank || null);
+    } catch (error) {
+      console.error('Family leaderboard error:', error);
+    } finally {
+      setFamilyLeaderboardLoading(false);
+    }
+  }, [api]);
+
 const runFamilyAction = async (path, payload = {}) => {
   setFamilyBusy(true);
   setFamilyError('');
@@ -423,24 +436,7 @@ useEffect(() => {
     loadFamily();
     loadFamilyLeaderboard();
   }
-}, [
-  tab,
-  authLoading,
-  authError,
-  loadFamily,
-  loadFamilyLeaderboard
-]);useEffect(() => {
-  if (tab === 'family' && !authLoading && !authError) {
-    loadFamily();
-    loadFamilyLeaderboard();
-  }
-}, [
-  tab,
-  authLoading,
-  authError,
-  loadFamily,
-  loadFamilyLeaderboard
-]);
+}, [tab, authLoading, authError, loadFamily, loadFamilyLeaderboard]);
 // ================== END FAMILY SYSTEM ==================
 
   const loadMarket = useCallback(async (type = marketCategory) => {
@@ -513,19 +509,7 @@ useEffect(() => {
     start();
     return () => { active = false; };
   }, [api]);
-  const loadFamilyLeaderboard = useCallback(async () => {
-  setFamilyLeaderboardLoading(true);
 
-  try {
-    const data = await api('/api/family/leaderboard');
-    setFamilyLeaderboard(data.families || []);
-    setFamilyMyRank(data.my_rank || null);
-  } catch (error) {
-    console.error('Family leaderboard error:', error);
-  } finally {
-    setFamilyLeaderboardLoading(false);
-  }
-}, [api]);
 
   useEffect(() => {
     if (!authLoading && !authError) {
@@ -1899,7 +1883,8 @@ useEffect(() => {
     )}
   </section>
 )}
-      <div className="family-panel">
+      {tab === 'family' && (
+        <div className="family-panel">
   <div className="eyebrow">FAMILY COMPETITION</div>
   <h2>🏆 Рейтинг семей</h2>
 
@@ -1923,6 +1908,7 @@ useEffect(() => {
     <p>Пока нет семей в рейтинге.</p>
   )}
 </div>
+      )}
       {tab === 'business' && (
         <section className="page">
           <div className="eyebrow">BUSINESS EMPIRE</div>
