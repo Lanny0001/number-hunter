@@ -679,10 +679,17 @@ def get_my_profile(telegram_id: int = Depends(get_current_player)):
         ensure_player(db, telegram_id)
         db.commit()
         player = get_player_row(db, telegram_id)
+        state = read_state(player)
+        donation_total = db.execute(
+            "SELECT COALESCE(SUM(stars), 0) AS total FROM star_transactions WHERE telegram_id=?",
+            (telegram_id,)
+        ).fetchone()["total"]
+        state["donation_balance"] = int(donation_total or 0)
+        state.setdefault("shop", {})["total_stars_spent"] = int(donation_total or 0)
 
         return player_response(
             telegram_id,
-            read_state(player),
+            state,
             player["migration_done"]
         )
 
