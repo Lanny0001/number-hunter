@@ -386,18 +386,19 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     return () => clearInterval(timer);
   }, [workChallenge]);
 
-  const hitWorkTarget = async targetId => {
-    if (!workChallenge || workElapsedMs >= 10000 || workHitIds.includes(targetId)) return;
-    setWorkHitIds(prev => prev.includes(targetId) ? prev : [...prev, targetId]);
+  const hitWorkTarget = async () => {
+    if (!workChallenge || workElapsedMs >= 10000 || workBusy) return;
+    const clickId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setWorkHitIds(prev => [...prev, clickId]);
     try {
       const result = await api('/api/work/hit', {
         method: 'POST',
-        body: JSON.stringify({ challenge_id: workChallenge.challenge_id, target_id: targetId })
+        body: JSON.stringify({ challenge_id: workChallenge.challenge_id, target_id: clickId })
       });
-      setWorkHitIds(result.hits || []);
+      setWorkHitIds(Array.from({ length: Number(result.score || 0) }, (_, index) => String(index)));
     } catch (error) {
-      setWorkHitIds(prev => prev.filter(id => id !== targetId));
-      setWorkMessage(error.message || 'Не удалось засчитать попадание');
+      setWorkHitIds(prev => prev.filter(id => id !== clickId));
+      setWorkMessage(error.message || 'Не удалось засчитать клик');
     }
   };
 
@@ -1404,33 +1405,30 @@ useEffect(() => {
      {tab === 'work' && (
         <main className="work-screen">
           <section className="work-hero">
-            <div className="work-hero-icon">⚡</div>
+            <div className="work-hero-icon">👆</div>
             <small>ПОДРАБОТКА · NUMBER HUNTER</small>
-            <h1>РЕАКЦИЯ</h1>
-            <p>Лови появляющиеся цели за 10 секунд. Чем больше попаданий — тем выше заработок.</p>
-            <div className="work-reward"><b>до +{currentWorkReward.toLocaleString('ru-RU')} ₽</b><span>за раунд</span></div>
+            <h1>КЛИКЕР</h1>
+            <p>Кликай по кнопке 10 секунд. Каждый засчитанный клик приносит 1 000 ₽.</p>
+            <div className="work-reward"><b>+1 000 ₽</b><span>за каждый клик</span></div>
           </section>
           <section className="work-game-card">
-            <div className="work-game-heading"><b>🎯 ПРОВЕРЬ СВОЮ РЕАКЦИЮ</b><span>{workChallenge ? `${workTimeLeft} сек.` : '10 секунд'}</span></div>
+            <div className="work-game-heading"><b>👆 КЛИКАЙ КАК МОЖНО БЫСТРЕЕ</b><span>{workChallenge ? `${workTimeLeft} сек.` : '10 секунд'}</span></div>
             {workChallenge ? (
               <>
                 <div className="reaction-score">
-                  <span>ПОПАДАНИЯ</span><b>{workHitIds.length} / 10</b>
+                  <span>ТВОИ КЛИКИ</span><b>{workHitIds.length}</b>
                 </div>
                 <div className="reaction-arena">
-                  {workChallenge.targets.map(target => (
-                    workElapsedMs >= target.spawn_ms && workElapsedMs <= target.expires_ms && !workHitIds.includes(target.id) &&
-                    <button key={target.id} className="reaction-target" style={{left:`${target.x}%`,top:`${target.y}%`}}
-                      aria-label="Попасть по цели" onClick={() => hitWorkTarget(target.id)}>✦</button>
-                  ))}
-                  <div className="reaction-arena-hint">{workElapsedMs < 300 ? 'Приготовься!' : 'Жми на цели!'}</div>
+                  <button className="reaction-target clicker-target" aria-label="Клик — заработать 1 000 рублей"
+                    onClick={hitWorkTarget} disabled={workTimeLeft <= 0}>КЛИК!<small>+1 000 ₽</small></button>
+                  <div className="reaction-arena-hint">Каждый клик = 1 000 ₽</div>
                 </div>
-                <p className="work-instruction">Нажимай на каждую светящуюся цель, пока она не исчезла. Раунд завершится автоматически.</p>
+                <p className="work-instruction">Нажимай на большую кнопку как можно чаще. Раунд завершится автоматически через 10 секунд.</p>
               </>
             ) : (
               <>
-                <div className="work-empty-symbol">🎯</div>
-                <p className="work-instruction">За 10 секунд появятся 10 целей. Попади по максимальному количеству, чтобы получить награду.</p>
+                <div className="work-empty-symbol">👆</div>
+                <p className="work-instruction">У тебя есть 10 секунд. Каждый засчитанный клик принесёт 1 000 ₽.</p>
                 <button className="work-primary" disabled={workBusy} onClick={startWorkChallenge}>
                   {workBusy?'ЗАГРУЗКА…':'НАЧАТЬ ИГРУ'}
                 </button>
@@ -1442,7 +1440,7 @@ useEffect(() => {
             <div><small>ЗАРАБОТАНО НА РАБОТЕ</small><b>{money(game.work_earned || 0)}</b></div>
             <div><small>ВЫПОЛНЕНО РАУНДОВ</small><b>{Number(game.work_actions || 0).toLocaleString('ru-RU')}</b></div>
           </section>
-          <p className="work-security">Попадания проверяются сервером. Один раунд длится ровно 10 секунд; повторно засчитать одну цель нельзя.</p>
+          <p className="work-security">Каждый клик проверяется сервером. Раунд длится 10 секунд; за каждый клик начисляется 1 000 ₽.</p>
         </main>
       )}
 
