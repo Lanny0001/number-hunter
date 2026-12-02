@@ -4099,3 +4099,93 @@ footer span {
   color: #9dc7b6;
   font-size: 10px;
 }
+
+
+
+/* BUSINESS FINANCE & UPGRADE PANELS */
+.business-finance-panel,.business-upgrade-panel {
+  margin: 13px 0;
+  padding: 15px;
+  border: 1px solid rgba(154,180,210,.14);
+  border-radius: 17px;
+  background: linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.025));
+}
+.business-finance-panel > b {
+  display:block;
+  margin-bottom:11px;
+  color:#e7edf7;
+  font-size:13px;
+}
+.business-finance-panel input {
+  width:100%;
+  min-height:43px;
+  box-sizing:border-box;
+  padding:0 12px;
+  border:1px solid rgba(145,176,210,.22);
+  border-radius:11px;
+  outline:none;
+  color:#f2f7ff;
+  background:rgba(4,12,22,.55);
+  font-size:14px;
+}
+.business-finance-panel input:focus { border-color:#72c9a1; box-shadow:0 0 0 3px rgba(90,202,148,.1); }
+.business-finance-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:9px; }
+.business-finance-actions button {
+  min-height:42px;
+  border:1px solid rgba(107,211,162,.24);
+  border-radius:11px;
+  color:#b9f4d6;
+  background:linear-gradient(135deg,rgba(48,151,108,.23),rgba(29,91,75,.22));
+  font-size:11px;
+  font-weight:900;
+}
+.business-finance-actions button:last-child {
+  border-color:rgba(119,176,242,.24);
+  color:#c3ddff;
+  background:linear-gradient(135deg,rgba(67,123,193,.2),rgba(35,67,115,.22));
+}
+.business-finance-actions button:disabled,.business-upgrade-button:disabled { opacity:.4; }
+.business-finance-panel > small,.business-upgrade-panel > small {
+  display:block;
+  margin-top:9px;
+  color:#93a5b9;
+  font-size:10px;
+  line-height:1.45;
+}
+.business-upgrade-panel {
+  border-color:rgba(226,190,111,.2);
+  background:radial-gradient(circle at 100% 0%,rgba(226,190,111,.1),transparent 48%),linear-gradient(145deg,rgba(80,65,39,.2),rgba(255,255,255,.025));
+}
+.business-upgrade-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.business-upgrade-heading b { color:#e8d09a; font-size:10px; letter-spacing:1px; }
+.business-upgrade-heading span { padding:5px 9px; border-radius:20px; color:#f1d89d; background:rgba(222,181,99,.13); font-size:10px; font-weight:900; }
+.business-upgrade-meter { height:7px; overflow:hidden; margin:13px 0 9px; border-radius:20px; background:rgba(255,255,255,.09); }
+.business-upgrade-meter i { display:block; height:100%; border-radius:20px; background:linear-gradient(90deg,#d9ae5e,#ffe2a0); transition:width .25s ease; }
+.business-upgrade-bonus { margin-bottom:12px; color:#b8f0d2; font-size:13px; font-weight:900; }
+.business-upgrade-row { display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px solid rgba(255,255,255,.07); color:#b8c5d5; font-size:11px; }
+.business-upgrade-row b { color:#e9d39f; font-size:9px; letter-spacing:.4px; text-align:right; }
+.business-upgrade-button {
+  width:100%;
+  min-height:44px;
+  margin-top:12px;
+  border:1px solid rgba(244,208,133,.4);
+  border-radius:12px;
+  color:#2b2110;
+  background:linear-gradient(135deg,#f3d48f,#c99a4d);
+  box-shadow:0 7px 17px rgba(190,144,63,.15);
+  font-size:11px;
+  font-weight:950;
+  letter-spacing:.5px;
+}
+.business-upgrade-max {
+  margin-top:12px;
+  padding:12px;
+  border:1px solid rgba(103,218,157,.22);
+  border-radius:11px;
+  color:#8ce4b5;
+  background:rgba(62,157,112,.12);
+  text-align:center;
+  font-size:10px;
+  font-weight:950;
+  letter-spacing:.6px;
+}
