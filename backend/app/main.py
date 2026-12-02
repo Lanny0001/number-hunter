@@ -316,7 +316,7 @@ def generate_plate_code(country, tier=0):
     return generate_plate_code("RU", tier)
 
 
-def generate_plate(country, rarity_level=0):
+def generate_plate(country, rarity_level=0, spin_cost=None):
     # Базовые вероятности редкости: 40%, 25%, 17%, 10%, 6%, 2%.
     weights = [4000, 2500, 1700, 1000, 600, 200]
     level = max(0, min(int(rarity_level), 5))
@@ -354,8 +354,9 @@ def generate_plate(country, rarity_level=0):
     # Нижняя граница зависит от выпавшей редкости и выбранного режима.
     # Дорогой режим прокрутки не выдаёт номер дешевле своего минимума.
     minimum = max(MIN_PLATE_PRICES[tier], MIN_PLATE_PRICES[level])
-    # Случайная базовая цена с нижней границей выбранного режима.
-    maximum = max(maximum_prices[tier], minimum * 2)
+    # Цены привязаны к цене прокрутки: большинство результатов дешевле неё.
+    selected_cost = int(spin_cost or SPIN_RARITY_COSTS[level])
+    maximum = max(minimum + 1, min(maximum_prices[tier], int(selected_cost * 1.35)))
     code = generate_plate_code(country, tier)
 
     # Оцениваем красивые комбинации: повторы цифр и букв повышают цену.
@@ -395,10 +396,13 @@ def generate_plate(country, rarity_level=0):
     if perfect_combo:
         price = random.randint(max(minimum, 80_000_001), max(maximum, 100_000_000))
     else:
-        pattern_bonus = int((digit_score + letter_score) * 2_000_000)
+        # Повторы дают умеренную надбавку, но не превращают обычный номер
+        # в многомиллионный выигрыш. Треугольное распределение чаще даёт
+        # значения ближе к минимуму и заметно реже — у верхней границы.
+        pattern_bonus = int((digit_score + letter_score) * selected_cost * 0.08)
         low = minimum + pattern_bonus
         high = max(maximum, low + 1)
-        price = random.randint(low, high)
+        price = int(random.triangular(low, high, low))
 
     return {
         "id": make_id(),
@@ -1006,7 +1010,7 @@ def spin_game(
         if int(state["balance"]) < spin_cost:
             raise HTTPException(status_code=400, detail="Not enough money")
 
-        plate = generate_plate(request.country, request.rarity_level)
+        plate = generate_plate(request.country, request.rarity_level, spin_cost)
         state["balance"] -= spin_cost
         state["spins"] = int(state.get("spins", 0)) + 1
         state["xp"] = int(state.get("xp", 0)) + 100
