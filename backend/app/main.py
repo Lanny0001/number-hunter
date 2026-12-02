@@ -2046,6 +2046,150 @@ def disband_family(telegram_id: int = Depends(get_current_player)):
         return {"ok": True}
 
 
+
+# BUSINESS OWNERSHIP + DAILY TASKS
+BUSINESS_CATALOG = [
+    {"id":1,"name":"Автосалон Premium","price":100000000,"income":1800000,"image":"icons8-автосалон-50.png"},
+    {"id":2,"name":"Империя подержанных авто","price":180000000,"income":2900000,"image":"icons8-продажа-машины-50.png"},
+    {"id":3,"name":"Суперкар-центр","price":450000000,"income":6200000,"image":"icons8-tesla-model-x-50.png"},
+    {"id":4,"name":"Автосервис Pro","price":250000000,"income":3900000,"image":"icons8-автосервис-80.png"},
+    {"id":5,"name":"Тюнинг-ателье","price":320000000,"income":4800000,"image":"icons8-автосервис-50.png"},
+    {"id":6,"name":"Автомойка Deluxe","price":100000000,"income":1700000,"image":"icons8-автомойка-50.png"},
+    {"id":7,"name":"Шиномонтаж 24/7","price":130000000,"income":2100000,"image":"icons8-колесо-50.png"},
+    {"id":8,"name":"Магазин автозапчастей","price":210000000,"income":3300000,"image":"icons8-малый-бизнес-50.png"},
+    {"id":9,"name":"Автопрокат","price":280000000,"income":4200000,"image":"icons8-прокат-автомобилей-64.png"},
+    {"id":10,"name":"Таксопарк","price":160000000,"income":2600000,"image":"icons8-такси-50.png"},
+    {"id":11,"name":"Гоночная команда","price":900000000,"income":11500000,"image":"icons8-tesla-model-x-50.png"},
+    {"id":12,"name":"Детейлинг-центр","price":350000000,"income":5100000,"image":"детейлинг.png"},
+    {"id":13,"name":"Кузовная мастерская","price":420000000,"income":5900000,"image":"icons8-авария-50.png"},
+    {"id":14,"name":"Малярный цех","price":380000000,"income":5400000,"image":"icons8-автосервис-80.png"},
+    {"id":15,"name":"Эвакуаторная служба","price":190000000,"income":3000000,"image":"icons8-эвакуатор-50.png"},
+    {"id":16,"name":"Автоскупка","price":550000000,"income":7200000,"image":"icons8-продажа-машины-50.png"},
+    {"id":17,"name":"Центр автострахования","price":650000000,"income":8300000,"image":"icons8-страховка-автомобиля-50.png"},
+    {"id":18,"name":"Мотосалон","price":750000000,"income":9400000,"image":"icons8-продажа-машины-50.png"},
+    {"id":19,"name":"Грузовой автопарк","price":1200000000,"income":14500000,"image":"icons8-грузовик-погрузчик-50.png"},
+    {"id":20,"name":"Империя электромобилей","price":1800000000,"income":21000000,"image":"icons8-tesla-model-x-50.png"},
+    {"id":21,"name":"Автокинотеатр","price":2400000000,"income":27000000,"image":"icons8-малый-бизнес-50.png"},
+    {"id":22,"name":"Топливная сеть","price":3800000000,"income":42000000,"image":"icons8-автор-50.png"},
+    {"id":23,"name":"Производство шин","price":5200000000,"income":57000000,"image":"icons8-колесо-50.png"},
+    {"id":24,"name":"Автологистика","price":12000000000,"income":125000000,"image":"icons8-грузовик-погрузчик-50.png"},
+    {"id":25,"name":"Мегаавтокомплекс","price":50000000000,"income":480000000,"image":"icons8-бизнес-структура-50.png"}
+]
+BUSINESS_TASKS = [
+ {"kind":"assembly","title":"Собери деталь двигателя","description":"Нажми элементы по порядку: основание → крепёж → вал.","options":["Основание","Крепёж","Вал","Крышка"],"answer_count":3,"wanted":["Основание","Крепёж","Вал"]},
+ {"kind":"wires","title":"Соедини провода","description":"Собери цепь: красный → синий → жёлтый провод.","options":["Красный провод","Синий провод","Жёлтый провод","Зелёный провод"],"answer_count":3,"wanted":["Красный провод","Синий провод","Жёлтый провод"]},
+ {"kind":"tool","title":"Подбери инструмент","description":"Выбери инструмент для закрепления колеса.","options":["Баллонный ключ","Молоток","Отвёртка","Пассатижи"],"answer_count":1,"wanted":["Баллонный ключ"]}
+]
+
+class BusinessBuyRequest(BaseModel):
+    business_id: int = Field(ge=1, le=25)
+
+class BusinessTaskRequest(BaseModel):
+    business_id: int = Field(ge=1, le=25)
+    task_id: str = Field(min_length=1, max_length=10)
+    answer: list[int] = Field(min_length=1, max_length=4)
+
+def business_day(ts=None):
+    return time.strftime("%Y-%m-%d", time.gmtime(ts or time.time()))
+
+def make_business_tasks(player_id, business_id, day):
+    rng = random.Random(f"{player_id}:{business_id}:{day}")
+    result = []
+    for i, template in enumerate(BUSINESS_TASKS, 1):
+        options = list(template["options"])
+        rng.shuffle(options)
+        answer = [options.index(x) for x in template["wanted"]]
+        result.append({"id":str(i),"kind":template["kind"],"title":template["title"],
+          "description":template["description"],"options":options,
+          "answer_count":template["answer_count"],"answer":answer,"completed":False})
+    return result
+
+def refresh_businesses(state, player_id):
+    today = business_day()
+    yesterday = business_day(time.time()-86400)
+    kept, confiscated = [], []
+    for item in state.setdefault("owned_businesses", []):
+        count = sum(1 for t in item.get("tasks",[]) if t.get("completed"))
+        if item.get("day") != today:
+            if count != 3 or item.get("day") != yesterday:
+                confiscated.append(item.get("name","Бизнес"))
+                continue
+            item["day"] = today
+            item["tasks"] = make_business_tasks(player_id,item["id"],today)
+            item["income_paid"] = False
+        kept.append(item)
+    state["owned_businesses"] = kept
+    return confiscated
+
+def business_response(state, confiscated=None):
+    ids = {x["id"] for x in state.get("owned_businesses",[])}
+    owned = []
+    for item in state.get("owned_businesses",[]):
+        public = {k:v for k,v in item.items() if k != "tasks"}
+        public["tasks"] = [{k:v for k,v in t.items() if k != "answer"} for t in item.get("tasks",[])]
+        public["completed_count"] = sum(1 for t in item.get("tasks",[]) if t.get("completed"))
+        owned.append(public)
+    return {"catalog":[{**x,"owned":x["id"] in ids} for x in BUSINESS_CATALOG],
+      "owned":owned,"confiscated":confiscated or []}
+
+@app.get("/api/businesses")
+def list_businesses(player_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db,player_id)
+        state = read_state(player)
+        confiscated = refresh_businesses(state,player_id)
+        if confiscated: save_state(db,player_id,state)
+        db.commit()
+        return {"ok":True,**business_response(state,confiscated)}
+
+@app.post("/api/businesses/buy")
+def purchase_business(request: BusinessBuyRequest, player_id: int = Depends(get_current_player)):
+    item = next((x for x in BUSINESS_CATALOG if x["id"] == request.business_id),None)
+    if not item: raise HTTPException(status_code=404,detail="Бизнес не найден")
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db,player_id)
+        state = read_state(player)
+        confiscated = refresh_businesses(state,player_id)
+        owned = state.setdefault("owned_businesses",[])
+        if any(x["id"] == item["id"] for x in owned):
+            raise HTTPException(status_code=400,detail="Этот бизнес уже твой")
+        if int(state.get("balance",0)) < item["price"]:
+            raise HTTPException(status_code=400,detail="Недостаточно денег")
+        state["balance"] = int(state.get("balance",0))-item["price"]
+        today = business_day()
+        owned.append({"id":item["id"],"name":item["name"],"price":item["price"],
+          "income":item["income"],"image":item["image"],"purchased_at":int(time.time()),
+          "day":today,"income_paid":False,"tasks":make_business_tasks(player_id,item["id"],today)})
+        save_state(db,player_id,state)
+        db.commit()
+        return {"ok":True,"game_state":state,**business_response(state,confiscated)}
+
+@app.post("/api/businesses/task")
+def finish_business_task(request: BusinessTaskRequest, player_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db,player_id)
+        state = read_state(player)
+        confiscated = refresh_businesses(state,player_id)
+        item = next((x for x in state.get("owned_businesses",[]) if x["id"] == request.business_id),None)
+        if not item: raise HTTPException(status_code=404,detail="Бизнес больше не принадлежит тебе")
+        task = next((x for x in item.get("tasks",[]) if x["id"] == request.task_id),None)
+        if not task: raise HTTPException(status_code=404,detail="Задание не найдено")
+        if task.get("completed"): raise HTTPException(status_code=400,detail="Задание уже выполнено")
+        if request.answer != task["answer"]: raise HTTPException(status_code=400,detail="Неверное решение. Попробуй ещё раз.")
+        task["completed"] = True
+        reward = 0
+        if all(x.get("completed") for x in item["tasks"]) and not item.get("income_paid"):
+            reward = int(item["income"])
+            state["balance"] = int(state.get("balance",0))+reward
+            item["income_paid"] = True
+        save_state(db,player_id,state)
+        db.commit()
+        return {"ok":True,"reward":reward,"game_state":state,**business_response(state,confiscated)}
+
+
 # --------------------------------------------------
 # КАТАЛОГИ
 # --------------------------------------------------
@@ -2062,7 +2206,7 @@ def cars():
 
 @app.get("/api/catalog/businesses")
 def businesses():
-    return DATA["businesses"]
+    return BUSINESS_CATALOG
 
 
 @app.get("/api/catalog/countries")
