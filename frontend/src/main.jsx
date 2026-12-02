@@ -38,52 +38,28 @@ const INITIAL_GAME = {
   balance: 1000000,
   spins: 0,
   cars: [{
-    id: 1,
-    brand: 'BMW',
-    model: 'M3 E46',
-    name: 'BMW M3 E46',
-    year: 2003,
-    color: 'Серебристый',
-    power: 343,
-    image: '🏎️',
-    plateId: 1,
-    catalogId: null,
-    price: 1000000
+    id: 1, brand: 'BMW', model: 'M3 E46', name: 'BMW M3 E46',
+    year: 2003, color: 'Серебристый', power: 343,
+    image: '🏎️', plateId: 1, catalogId: null, price: 1000000
   }],
   plates: [{
-    id: 1,
-    code: 'А 777 АА 99',
-    country: 'RU',
-    rarity: 'Необычный',
-    price: 2500000
+    id: 1, code: 'А 777 АА 99', country: 'RU',
+    rarity: 'Необычный', price: 2500000
   }]
 };
 
-const PLATE_LETTERS = [
-  'А', 'В', 'Е', 'К', 'М', 'Н',
-  'О', 'Р', 'С', 'Т', 'У', 'Х'
-];
+const PLATE_LETTERS = ['А', 'В', 'Е', 'К', 'М', 'Н', 'О', 'Р', 'С', 'Т', 'У', 'Х'];
 
 const REGIONS = [
-  '01', '02', '03', '04', '05', '06', '07',
-  '08', '09', '10', '11', '12', '13', '14',
-  '15', '16', '17', '18', '19', '21', '22',
-  '23', '24', '25', '26', '27', '28', '29',
-  '30', '31', '32', '33', '34', '35', '36',
-  '37', '38', '39', '40', '41', '42', '43',
-  '44', '45', '46', '47', '48', '49', '50',
-  '51', '52', '53', '54', '55', '56', '57',
-  '58', '59', '60', '61', '62', '63', '64',
-  '65', '66', '67', '68', '69', '70', '71',
-  '72', '73', '74', '75', '76', '77', '78',
-  '79', '86', '87', '89', '90', '91', '92',
-  '93', '94', '95', '97', '98', '99',
-  '102', '116', '123', '124', '125', '134',
-  '142', '150', '152', '154', '159', '161',
-  '163', '164', '173', '174', '177', '178',
-  '186', '190', '196', '197', '199', '702',
-  '716', '750', '761', '763', '774', '777',
-  '790', '797', '799'
+  '01','02','03','04','05','06','07','08','09','10','11','12','13','14','15',
+  '16','17','18','19','21','22','23','24','25','26','27','28','29','30','31',
+  '32','33','34','35','36','37','38','39','40','41','42','43','44','45','46',
+  '47','48','49','50','51','52','53','54','55','56','57','58','59','60','61',
+  '62','63','64','65','66','67','68','69','70','71','72','73','74','75','76',
+  '77','78','79','86','87','89','90','91','92','93','94','95','97','98','99',
+  '102','116','123','124','125','134','142','150','152','154','159','161',
+  '163','164','173','174','177','178','186','190','196','197','199','702',
+  '716','750','761','763','774','777','790','797','799'
 ];
 
 function money(value) {
@@ -94,16 +70,13 @@ function getSavedGame() {
   try {
     const saved = localStorage.getItem('number_hunter_save_v3');
     if (!saved) return null;
-
     const data = JSON.parse(saved);
-
     if (Array.isArray(data.cars) && Array.isArray(data.plates)) {
       return { ...INITIAL_GAME, ...data };
     }
   } catch (error) {
     console.error('Ошибка чтения сохранения:', error);
   }
-
   return null;
 }
 
@@ -112,72 +85,43 @@ function randomItem(items) {
 }
 
 function randomLetters(length, alphabet = LATIN_LETTERS) {
-  return Array.from(
-    { length },
-    () => alphabet[Math.floor(Math.random() * alphabet.length)]
+  return Array.from({ length }, () =>
+    alphabet[Math.floor(Math.random() * alphabet.length)]
   ).join('');
 }
 
 function generatePlateCode(countryCode = 'RU') {
   const letter = () => randomItem(PLATE_LETTERS);
-  const digits = (length = 3) =>
-    Array.from(
-      { length },
-      () => Math.floor(Math.random() * 10)
-    ).join('');
+  const digits = (length = 3) => Array.from(
+    { length }, () => Math.floor(Math.random() * 10)
+  ).join('');
 
   switch (countryCode) {
-    case 'UA':
-      return `${randomLetters(2)} ${digits(4)} ${randomLetters(2)}`;
-    case 'RU':
-      return `${letter()} ${digits(3)} ${letter()}${letter()} ${randomItem(REGIONS)}`;
-    case 'SE':
-      return `${randomLetters(3)} ${digits(3)}`;
-    case 'GE':
-      return `${randomLetters(2)} ${digits(3)} ${randomLetters(2)}`;
-    case 'KZ':
-      return `${digits(3)} ${randomLetters(3)} ${String(
-        Math.floor(Math.random() * 20) + 1
-      ).padStart(2, '0')}`;
-    case 'AM':
-      return `AM ${digits(3)} ${randomLetters(2)}`;
-    default:
-      return `${letter()} ${digits(3)} ${letter()}${letter()} ${randomItem(REGIONS)}`;
+    case 'UA': return `${randomLetters(2)} ${digits(4)} ${randomLetters(2)}`;
+    case 'RU': return `${letter()} ${digits(3)} ${letter()}${letter()} ${randomItem(REGIONS)}`;
+    case 'SE': return `${randomLetters(3)} ${digits(3)}`;
+    case 'GE': return `${randomLetters(2)} ${digits(3)} ${randomLetters(2)}`;
+    case 'KZ': return `${digits(3)} ${randomLetters(3)} ${String(Math.floor(Math.random() * 20) + 1).padStart(2, '0')}`;
+    case 'AM': return `AM ${digits(3)} ${randomLetters(2)}`;
+    default: return `${letter()} ${digits(3)} ${letter()}${letter()} ${randomItem(REGIONS)}`;
   }
 }
 
 function getPlateParts(code = '', country = 'RU') {
   if (country === 'RU') {
-    const match = code.match(
-      /^([АВЕКМНОРСТУХ])\s*(\d{3})\s*([АВЕКМНОРСТУХ]{2})\s*(\d{2,3})$/
-    );
-
-    if (match) {
-      return {
-        main: `${match[1]} ${match[2]} ${match[3]}`,
-        region: match[4]
-      };
-    }
+    const match = code.match(/^([АВЕКМНОРСТУХ])\s*(\d{3})\s*([АВЕКМНОРСТУХ]{2})\s*(\d{2,3})$/);
+    if (match) return { main: `${match[1]} ${match[2]} ${match[3]}`, region: match[4] };
   }
-
   if (country === 'KZ') {
     const match = code.match(/^(\d{3})\s+([A-Z]{3})\s+(\d{2})$/);
-
-    if (match) {
-      return {
-        main: `${match[1]} ${match[2]}`,
-        region: match[3]
-      };
-    }
+    if (match) return { main: `${match[1]} ${match[2]}`, region: match[3] };
   }
-
   return { main: code, region: '' };
 }
 
 function LicensePlate({ code, country = 'RU', large = false }) {
   const parts = getPlateParts(code, country);
-  const countryInfo =
-    COUNTRIES.find(item => item.code === country) || COUNTRIES[1];
+  const countryInfo = COUNTRIES.find(item => item.code === country) || COUNTRIES[1];
 
   return (
     <div className={`physical-plate ${large ? 'physical-plate-large' : ''}`}>
@@ -205,21 +149,15 @@ function CarVisual({ car, plate, large = false }) {
       </div>
       <div className="car-visual-body">
         <div className="car-visual-hood" />
-        <div className="car-visual-grille">
-          <span /><span /><span />
-        </div>
-        <div className="car-visual-lights">
-          <i /><i />
-        </div>
+        <div className="car-visual-grille"><span /><span /><span /></div>
+        <div className="car-visual-lights"><i /><i /></div>
         {plate && (
           <div className="car-visual-mounted-plate">
             <LicensePlate code={plate.code} country={plate.country} />
           </div>
         )}
       </div>
-      <div className="car-visual-wheels">
-        <i /><i />
-      </div>
+      <div className="car-visual-wheels"><i /><i /></div>
       <div className="car-visual-caption">
         {car.name || `${car.brand || ''} ${car.model || ''}`}
       </div>
@@ -230,7 +168,6 @@ function CarVisual({ car, plate, large = false }) {
 function App() {
   const [game, setGame] = useState(getSavedGame() || INITIAL_GAME);
   const [tab, setTab] = useState('home');
-
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState('');
   const [telegramId, setTelegramId] = useState(null);
@@ -238,7 +175,6 @@ function App() {
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
-
   const [category, setCategory] = useState('Все');
   const [search, setSearch] = useState('');
 
@@ -246,13 +182,11 @@ function App() {
   const [selectedCarId, setSelectedCarId] = useState(null);
   const [selectedPlateIds, setSelectedPlateIds] = useState([]);
   const [pendingPlateId, setPendingPlateId] = useState(null);
-
   const [plateModal, setPlateModal] = useState(false);
   const [carModal, setCarModal] = useState(false);
 
   const [selectedCountry, setSelectedCountry] = useState('RU');
   const [countryOpen, setCountryOpen] = useState(false);
-
   const [spinning, setSpinning] = useState(false);
   const [spinPreview, setSpinPreview] = useState('');
   const [spinResult, setSpinResult] = useState(null);
@@ -266,39 +200,22 @@ function App() {
   const [marketPrice, setMarketPrice] = useState('');
   const [marketHours, setMarketHours] = useState('24');
   const [marketBusy, setMarketBusy] = useState(false);
-
   const [notice, setNotice] = useState('');
 
   const { balance = 0, spins = 0, cars = [], plates = [] } = game;
 
-  const getCarName = car =>
-    car.name || `${car.brand || ''} ${car.model || ''}`.trim();
+  const getCarName = car => car.name || `${car.brand || ''} ${car.model || ''}`.trim();
+  const getCarForPlate = plateId => cars.find(car => String(car.plateId) === String(plateId));
+  const getPlateForCar = car => plates.find(plate => String(plate.id) === String(car.plateId));
 
-  const getCarForPlate = plateId =>
-    cars.find(car => String(car.plateId) === String(plateId));
-
-  const getPlateForCar = car =>
-    plates.find(plate => String(plate.id) === String(car.plateId));
-
-  const selectedPlate = plates.find(
-    plate => String(plate.id) === String(selectedPlateId)
-  );
-
-  const selectedCar = cars.find(
-    car => String(car.id) === String(selectedCarId)
-  );
-
-  const activeCountry =
-    COUNTRIES.find(country => country.code === selectedCountry) ||
-    COUNTRIES[1];
+  const selectedPlate = plates.find(plate => String(plate.id) === String(selectedPlateId));
+  const selectedCar = cars.find(car => String(car.id) === String(selectedCarId));
+  const activeCountry = COUNTRIES.find(country => country.code === selectedCountry) || COUNTRIES[1];
 
   const api = useCallback(async (path, options = {}) => {
     const initData = window.Telegram?.WebApp?.initData;
-
     if (!initData) {
-      throw new Error(
-        'Открой игру через Telegram-бота. Данные авторизации Telegram не найдены.'
-      );
+      throw new Error('Открой игру через Telegram-бота. Данные авторизации Telegram не найдены.');
     }
 
     const response = await fetch(path, {
@@ -311,35 +228,24 @@ function App() {
     });
 
     const data = await response.json().catch(() => ({}));
-
     if (!response.ok) {
       const detail = data.detail;
-      throw new Error(
-        typeof detail === 'string'
-          ? detail
-          : 'Ошибка запроса к серверу'
-      );
+      throw new Error(typeof detail === 'string' ? detail : 'Ошибка запроса к серверу');
     }
-
     return data;
   }, []);
 
   const refreshProfile = useCallback(async () => {
     const profile = await api('/api/player/me');
-    if (profile.game_state) {
-      setGame(profile.game_state);
-    }
+    if (profile.game_state) setGame(profile.game_state);
     return profile;
   }, [api]);
 
   const loadMarket = useCallback(async (type = marketCategory) => {
     setMarketLoading(true);
     setMarketError('');
-
     try {
-      const data = await api(
-        `/api/market/listings?item_type=${encodeURIComponent(type)}`
-      );
+      const data = await api(`/api/market/listings?item_type=${encodeURIComponent(type)}`);
       setMarketListings(Array.isArray(data) ? data : []);
     } catch (error) {
       setMarketError(error.message);
@@ -348,18 +254,14 @@ function App() {
     }
   }, [api, marketCategory]);
 
-  // Авторизация Telegram и загрузка игрового профиля
   useEffect(() => {
     let active = true;
 
     async function start() {
       try {
         const telegram = window.Telegram?.WebApp;
-
         if (!telegram?.initData) {
-          throw new Error(
-            'Игра доступна через Telegram. Запусти её кнопкой в боте.'
-          );
+          throw new Error('Игра доступна через Telegram. Запусти её кнопкой в боте.');
         }
 
         telegram.ready();
@@ -371,17 +273,10 @@ function App() {
         });
 
         if (!active) return;
-
         setTelegramId(auth.telegram_id);
 
-        // Однократный перенос старого сохранения администратора
         const oldSave = getSavedGame();
-
-        if (
-          String(auth.telegram_id) === ADMIN_ID &&
-          !auth.migration_done &&
-          oldSave
-        ) {
+        if (String(auth.telegram_id) === ADMIN_ID && !auth.migration_done && oldSave) {
           await api('/api/player/migrate', {
             method: 'POST',
             body: JSON.stringify({ game_state: oldSave })
@@ -389,13 +284,8 @@ function App() {
         }
 
         const profile = await api('/api/player/me');
-
         if (!active) return;
-
-        if (profile.game_state) {
-          setGame(profile.game_state);
-        }
-
+        if (profile.game_state) setGame(profile.game_state);
         setAuthError('');
       } catch (error) {
         if (active) setAuthError(error.message);
@@ -405,30 +295,21 @@ function App() {
     }
 
     start();
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [api]);
 
-  // Локальное сохранение используется только как резервная копия интерфейса
   useEffect(() => {
     if (!authLoading && !authError) {
       try {
-        localStorage.setItem(
-          'number_hunter_save_v3',
-          JSON.stringify(game)
-        );
+        localStorage.setItem('number_hunter_save_v3', JSON.stringify(game));
       } catch (error) {
         console.error('Ошибка локального сохранения:', error);
       }
     }
   }, [game, authLoading, authError]);
 
-  // Каталог автомобилей
   useEffect(() => {
     let active = true;
-
     fetch('/api/catalog/cars')
       .then(response => {
         if (!response.ok) throw new Error('Не удалось загрузить каталог');
@@ -440,55 +321,31 @@ function App() {
         setCatalog(data);
         setCatalogError('');
       })
-      .catch(error => {
-        if (active) setCatalogError(error.message);
-      })
-      .finally(() => {
-        if (active) setCatalogLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+      .catch(error => { if (active) setCatalogError(error.message); })
+      .finally(() => { if (active) setCatalogLoading(false); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (tab === 'market' && !authLoading && !authError) {
-      loadMarket(marketCategory);
-    }
+    if (tab === 'market' && !authLoading && !authError) loadMarket(marketCategory);
   }, [tab, marketCategory, authLoading, authError, loadMarket]);
 
-  const categories = [
-    'Все',
-    ...new Set(catalog.map(car => car.category).filter(Boolean))
-  ];
-
+  const categories = ['Все', ...new Set(catalog.map(car => car.category).filter(Boolean))];
   const filteredCatalog = catalog.filter(car => {
-    const matchesCategory =
-      category === 'Все' || car.category === category;
-    const matchesSearch = (car.name || '')
-      .toLowerCase()
-      .includes(search.toLowerCase());
-
+    const matchesCategory = category === 'Все' || car.category === category;
+    const matchesSearch = (car.name || '').toLowerCase().includes(search.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
   const getCountryName = countryCode =>
     COUNTRIES.find(country => country.code === countryCode)?.name || 'Россия';
 
-  const notifyError = error => {
-    alert(error?.message || 'Произошла ошибка');
-  };
+  const notifyError = error => alert(error?.message || 'Произошла ошибка');
 
   const spin = async () => {
     if (spinning || spinResult) return;
-
     if (balance < SPIN_COST) {
-      alert(
-        `Недостаточно денег для прокрутки!\n\n` +
-        `Стоимость: ${money(SPIN_COST)}\n` +
-        `Ваш баланс: ${money(balance)}`
-      );
+      alert(`Недостаточно денег для прокрутки!\n\nСтоимость: ${money(SPIN_COST)}\nВаш баланс: ${money(balance)}`);
       return;
     }
 
@@ -501,7 +358,6 @@ function App() {
         method: 'POST',
         body: JSON.stringify({ country: selectedCountry })
       });
-
       if (response.game_state) setGame(response.game_state);
 
       const result = response.plate;
@@ -514,7 +370,6 @@ function App() {
         const elapsed = Date.now() - start;
         const progress = Math.min(elapsed / duration, 1);
         const delay = 45 + Math.pow(progress, 3) * 230;
-
         setSpinPreview(generatePlateCode(selectedCountry));
         count++;
 
@@ -527,7 +382,6 @@ function App() {
           setShowWin(true);
         }
       };
-
       animate();
     } catch (error) {
       setSpinning(false);
@@ -535,7 +389,6 @@ function App() {
     }
   };
 
-  // Сервер уже списал стоимость и добавил выпавший номер.
   const keepWonPlate = () => {
     setSpinResult(null);
     setShowWin(false);
@@ -544,18 +397,12 @@ function App() {
 
   const sellWonPlate = async () => {
     if (!spinResult || spinning) return;
-
     try {
       const response = await api('/api/game/sell-item', {
         method: 'POST',
-        body: JSON.stringify({
-          item_type: 'plate',
-          item_id: String(spinResult.id)
-        })
+        body: JSON.stringify({ item_type: 'plate', item_id: String(spinResult.id) })
       });
-
       if (response.game_state) setGame(response.game_state);
-
       setSpinResult(null);
       setShowWin(false);
       setSpinPreview('');
@@ -565,38 +412,23 @@ function App() {
     }
   };
 
-  // Продажа номера государству: 100% его стоимости.
   const sellPlate = async plate => {
     const installedCar = getCarForPlate(plate.id);
-
     if (installedCar) {
-      alert(
-        'Сначала сними этот номер с автомобиля ' +
-        getCarName(installedCar) + '.'
-      );
+      alert('Сначала сними этот номер с автомобиля ' + getCarName(installedCar) + '.');
       return;
     }
 
     const payout = Number(plate.price) || 0;
-
-    if (!window.confirm(
-      `Продать номер ${plate.code} государству?\n\nВы получите: ${money(payout)}`
-    )) return;
+    if (!window.confirm(`Продать номер ${plate.code} государству?\n\nВы получите: ${money(payout)}`)) return;
 
     try {
       const response = await api('/api/game/sell-item', {
         method: 'POST',
-        body: JSON.stringify({
-          item_type: 'plate',
-          item_id: String(plate.id)
-        })
+        body: JSON.stringify({ item_type: 'plate', item_id: String(plate.id) })
       });
-
       if (response.game_state) setGame(response.game_state);
-
-      setSelectedPlateIds(prev =>
-        prev.filter(id => String(id) !== String(plate.id))
-      );
+      setSelectedPlateIds(prev => prev.filter(id => String(id) !== String(plate.id)));
       setPlateModal(false);
       setSelectedPlateId(null);
       setNotice(`Номер продан за ${money(response.payout)}.`);
@@ -605,28 +437,19 @@ function App() {
     }
   };
 
-  // Продажа автомобиля государству: 50% его стоимости.
   const sellCar = async car => {
     const carName = getCarName(car);
     const payout = Math.floor((car.price || 1000000) * 0.5);
-
     if (!window.confirm(
-      `Продать ${carName} государству?\n\n` +
-      `Вы получите: ${money(payout)}\n\n` +
-      `Установленный номер останется в вашем инвентаре.`
+      `Продать ${carName} государству?\n\nВы получите: ${money(payout)}\n\nУстановленный номер останется в вашем инвентаре.`
     )) return;
 
     try {
       const response = await api('/api/game/sell-item', {
         method: 'POST',
-        body: JSON.stringify({
-          item_type: 'car',
-          item_id: String(car.id)
-        })
+        body: JSON.stringify({ item_type: 'car', item_id: String(car.id) })
       });
-
       if (response.game_state) setGame(response.game_state);
-
       setCarModal(false);
       setSelectedCarId(null);
       setNotice(`${carName} продан за ${money(response.payout)}.`);
@@ -636,26 +459,17 @@ function App() {
   };
 
   const togglePlateSelection = plateId => {
-    const car = getCarForPlate(plateId);
-
-    if (car) {
+    if (getCarForPlate(plateId)) {
       alert('Сначала сними номер с автомобиля.');
       return;
     }
-
     setSelectedPlateIds(prev =>
-      prev.includes(plateId)
-        ? prev.filter(id => id !== plateId)
-        : [...prev, plateId]
+      prev.includes(plateId) ? prev.filter(id => id !== plateId) : [...prev, plateId]
     );
   };
 
-  // Продажа выбранных или всех номеров: 100% стоимости каждого.
   const sellMultiplePlates = async (sellAll = false) => {
-    const sellable = plates.filter(
-      plate => !getCarForPlate(plate.id)
-    );
-
+    const sellable = plates.filter(plate => !getCarForPlate(plate.id));
     const idsToSell = sellAll
       ? sellable.map(plate => plate.id)
       : selectedPlateIds.filter(id =>
@@ -669,8 +483,7 @@ function App() {
 
     const payout = sellable
       .filter(plate => idsToSell.some(id => String(id) === String(plate.id)))
-      .reduce((total, plate) =>
-        total + (Number(plate.price) || 0), 0);
+      .reduce((total, plate) => total + (Number(plate.price) || 0), 0);
 
     if (!window.confirm(
       `Продать ${idsToSell.length} номеров государству?\n\nВы получите: ${money(payout)}`
@@ -678,21 +491,14 @@ function App() {
 
     try {
       let latestState = null;
-
       for (const id of idsToSell) {
         const response = await api('/api/game/sell-item', {
           method: 'POST',
-          body: JSON.stringify({
-            item_type: 'plate',
-            item_id: String(id)
-          })
+          body: JSON.stringify({ item_type: 'plate', item_id: String(id) })
         });
-
         latestState = response.game_state;
       }
-
       if (latestState) setGame(latestState);
-
       setSelectedPlateIds([]);
       setPlateModal(false);
       setSelectedPlateId(null);
@@ -704,25 +510,18 @@ function App() {
   };
 
   const buyCar = async catalogCar => {
-    const alreadyOwned = cars.some(
-      car => String(car.catalogId) === String(catalogCar.id)
-    );
-
+    const alreadyOwned = cars.some(car => String(car.catalogId) === String(catalogCar.id));
     if (alreadyOwned) {
       alert('Этот автомобиль уже есть в твоём гараже.');
       return;
     }
-
-    if (!window.confirm(
-      `Купить ${catalogCar.name}?\n\nЦена: ${money(catalogCar.price)}`
-    )) return;
+    if (!window.confirm(`Купить ${catalogCar.name}?\n\nЦена: ${money(catalogCar.price)}`)) return;
 
     try {
       const response = await api('/api/game/buy-car', {
         method: 'POST',
         body: JSON.stringify({ catalog_id: String(catalogCar.id) })
       });
-
       if (response.game_state) setGame(response.game_state);
       setNotice(`${catalogCar.name} куплен и добавлен в гараж!`);
     } catch (error) {
@@ -740,7 +539,6 @@ function App() {
       installPlate(carId);
       return;
     }
-
     setSelectedCarId(carId);
     setCarModal(true);
   };
@@ -753,18 +551,12 @@ function App() {
 
   const installPlate = async carId => {
     if (pendingPlateId === null) return;
-
     try {
       const response = await api('/api/game/install-plate', {
         method: 'POST',
-        body: JSON.stringify({
-          car_id: String(carId),
-          plate_id: String(pendingPlateId)
-        })
+        body: JSON.stringify({ car_id: String(carId), plate_id: String(pendingPlateId) })
       });
-
       if (response.game_state) setGame(response.game_state);
-
       setPendingPlateId(null);
       setCarModal(false);
       setPlateModal(false);
@@ -779,7 +571,6 @@ function App() {
         method: 'POST',
         body: JSON.stringify({ car_id: String(carId) })
       });
-
       if (response.game_state) setGame(response.game_state);
       setCarModal(false);
     } catch (error) {
@@ -792,7 +583,6 @@ function App() {
     setCarModal(false);
   };
 
-  // Создание объявления на рынке
   const createListing = async () => {
     if (!marketItemId) {
       alert('Сначала выбери автомобиль или номер.');
@@ -801,25 +591,18 @@ function App() {
 
     const price = Number(marketPrice);
     const hours = Number(marketHours);
-
     if (!Number.isInteger(price) || price <= 0) {
       alert('Укажи корректную цену продажи.');
       return;
     }
-
     if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
       alert('Срок размещения должен быть от 1 до 720 часов.');
       return;
     }
 
     const fee = hours * LISTING_FEE;
-
     if (balance < fee) {
-      alert(
-        `Недостаточно денег для размещения.\n\n` +
-        `Стоимость: ${money(fee)}\n` +
-        `Баланс: ${money(balance)}`
-      );
+      alert(`Недостаточно денег для размещения.\n\nСтоимость: ${money(fee)}\nБаланс: ${money(balance)}`);
       return;
     }
 
@@ -833,14 +616,10 @@ function App() {
     }
 
     if (!window.confirm(
-      `Выставить ${marketCategory === 'car' ? getCarName(item) : item.code}?\n\n` +
-      `Цена продажи: ${money(price)}\n` +
-      `Срок: ${hours} ч.\n` +
-      `Комиссия: ${money(fee)}`
+      `Выставить ${marketCategory === 'car' ? getCarName(item) : item.code}?\n\nЦена продажи: ${money(price)}\nСрок: ${hours} ч.\nКомиссия: ${money(fee)}`
     )) return;
 
     setMarketBusy(true);
-
     try {
       const response = await api('/api/market/listings', {
         method: 'POST',
@@ -851,9 +630,7 @@ function App() {
           hours
         })
       });
-
       if (response.game_state) setGame(response.game_state);
-
       setMarketItemId('');
       setMarketPrice('');
       setNotice(`Объявление опубликовано. Комиссия: ${money(response.fee_paid)}.`);
@@ -871,19 +648,13 @@ function App() {
     )) return;
 
     setMarketBusy(true);
-
     try {
-      const response = await api(
-        `/api/market/listings/${listing.id}/cancel`,
-        { method: 'POST', body: JSON.stringify({}) }
-      );
-
+      const response = await api(`/api/market/listings/${listing.id}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
       if (response.game_state) setGame(response.game_state);
-
-      setNotice(
-        `Объявление снято. Возврат комиссии: ${money(response.refund)}.`
-      );
-
+      setNotice(`Объявление снято. Возврат комиссии: ${money(response.refund)}.`);
       await loadMarket(marketCategory);
     } catch (error) {
       notifyError(error);
@@ -897,20 +668,15 @@ function App() {
       ? getCarName(listing.item)
       : listing.item.code;
 
-    if (!window.confirm(
-      `Купить ${itemName}?\n\nЦена: ${money(listing.price)}`
-    )) return;
+    if (!window.confirm(`Купить ${itemName}?\n\nЦена: ${money(listing.price)}`)) return;
 
     setMarketBusy(true);
-
     try {
-      const response = await api(
-        `/api/market/listings/${listing.id}/buy`,
-        { method: 'POST', body: JSON.stringify({}) }
-      );
-
+      const response = await api(`/api/market/listings/${listing.id}/buy`, {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
       if (response.game_state) setGame(response.game_state);
-
       setNotice(`Покупка завершена: ${itemName}.`);
       await loadMarket(marketCategory);
     } catch (error) {
@@ -936,7 +702,6 @@ function App() {
     const seconds = Math.max(0, timestamp - Math.floor(Date.now() / 1000));
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
-
     return `${hours} ч. ${minutes} мин.`;
   };
 
@@ -946,10 +711,7 @@ function App() {
         <header>
           <div className="brand">
             <div className="brandmark">NH</div>
-            <div>
-              <b>NUMBER HUNTER</b>
-              <small>ПРЕМИАЛЬНАЯ АВТОИГРА</small>
-            </div>
+            <div><b>NUMBER HUNTER</b><small>ПРЕМИАЛЬНАЯ АВТОИГРА</small></div>
           </div>
         </header>
         <div className="empty">
@@ -967,20 +729,14 @@ function App() {
         <header>
           <div className="brand">
             <div className="brandmark">NH</div>
-            <div>
-              <b>NUMBER HUNTER</b>
-              <small>ПРЕМИАЛЬНАЯ АВТОИГРА</small>
-            </div>
+            <div><b>NUMBER HUNTER</b><small>ПРЕМИАЛЬНАЯ АВТОИГРА</small></div>
           </div>
         </header>
         <div className="empty">
           <Shield size={36} />
           <b>Не удалось подключиться</b>
           <p>{authError}</p>
-          <button
-            className="primary"
-            onClick={() => window.location.reload()}
-          >
+          <button className="primary" onClick={() => window.location.reload()}>
             <RefreshCw size={17} /> ПОВТОРИТЬ
           </button>
         </div>
@@ -993,27 +749,16 @@ function App() {
       <header>
         <div className="brand">
           <div className="brandmark">NH</div>
-          <div>
-            <b>NUMBER HUNTER</b>
-            <small>ПРЕМИАЛЬНАЯ АВТОИГРА</small>
-          </div>
+          <div><b>NUMBER HUNTER</b><small>ПРЕМИАЛЬНАЯ АВТОИГРА</small></div>
         </div>
-
-        <div className="wallet">
-          <Wallet size={16} />
-          {money(balance)}
-        </div>
+        <div className="wallet"><Wallet size={16} />{money(balance)}</div>
       </header>
 
       {notice && (
         <div className="starter-note">
           <CheckCircle size={17} />
           <span>{notice}</span>
-          <button
-            className="modal-close"
-            onClick={() => setNotice('')}
-            aria-label="Закрыть"
-          >
+          <button className="modal-close" onClick={() => setNotice('')} aria-label="Закрыть">
             <X size={16} />
           </button>
         </div>
@@ -1024,11 +769,7 @@ function App() {
           <section className="hero">
             <div className="eyebrow">SEASON 01 · THE HUNT</div>
             <h1>ТВОЯ ОХОТА<br />НАЧИНАЕТСЯ <em>ЗДЕСЬ</em></h1>
-            <p>
-              Собирай редкие номера. Создавай коллекцию.
-              Строй автомобильную империю.
-            </p>
-
+            <p>Собирай редкие номера. Создавай коллекцию. Строй автомобильную империю.</p>
             <div className="hero-stats">
               <div><small>УРОВЕНЬ</small><b>01</b></div>
               <div><small>ПРОКРУТКИ</small><b>{spins}</b></div>
@@ -1038,17 +779,10 @@ function App() {
 
           <section className="spin-card">
             <div className="section-head">
-              <div>
-                <small className="eyebrow">ГЛАВНАЯ МЕХАНИКА</small>
-                <h2>Охота за номером</h2>
-              </div>
+              <div><small className="eyebrow">ГЛАВНАЯ МЕХАНИКА</small><h2>Охота за номером</h2></div>
               <span className="tag">{money(SPIN_COST)} / ПРОКРУТКА</span>
             </div>
-
-            <p>
-              Испытай удачу — найди номер,
-              который станет украшением твоего гаража.
-            </p>
+            <p>Испытай удачу — найди номер, который станет украшением твоего гаража.</p>
 
             <div className="country-selector">
               <label>СТРАНА НОМЕРНОГО ЗНАКА</label>
@@ -1062,13 +796,9 @@ function App() {
                 >
                   <span className="country-picker-flag">{activeCountry.flag}</span>
                   <span className="country-picker-info">
-                    <b>{activeCountry.name}</b>
-                    <small>{activeCountry.format}</small>
+                    <b>{activeCountry.name}</b><small>{activeCountry.format}</small>
                   </span>
-                  <ChevronRight
-                    className={countryOpen ? 'country-picker-arrow open' : 'country-picker-arrow'}
-                    size={20}
-                  />
+                  <ChevronRight className={countryOpen ? 'country-picker-arrow open' : 'country-picker-arrow'} size={20} />
                 </button>
 
                 {countryOpen && (
@@ -1077,11 +807,7 @@ function App() {
                       <button
                         type="button"
                         key={country.code}
-                        className={
-                          selectedCountry === country.code
-                            ? 'country-picker-option selected'
-                            : 'country-picker-option'
-                        }
+                        className={selectedCountry === country.code ? 'country-picker-option selected' : 'country-picker-option'}
                         onClick={() => {
                           setSelectedCountry(country.code);
                           setCountryOpen(false);
@@ -1089,12 +815,9 @@ function App() {
                       >
                         <span className="country-picker-flag">{country.flag}</span>
                         <span className="country-picker-info">
-                          <b>{country.name}</b>
-                          <small>{country.format}</small>
+                          <b>{country.name}</b><small>{country.format}</small>
                         </span>
-                        {selectedCountry === country.code && (
-                          <CheckCircle size={18} className="country-picker-check" />
-                        )}
+                        {selectedCountry === country.code && <CheckCircle size={18} className="country-picker-check" />}
                       </button>
                     ))}
                   </div>
@@ -1104,94 +827,41 @@ function App() {
 
             <div className={`spin-machine ${spinning ? 'is-spinning' : ''}`}>
               <div className="spin-machine-label">
-                {spinning
-                  ? 'ПОИСК НОМЕРА...'
-                  : spinResult
-                    ? 'ВЫБЕРИ СУДЬБУ НОМЕРА'
-                    : 'ГОТОВ К ОХОТЕ'}
+                {spinning ? 'ПОИСК НОМЕРА...' : spinResult ? 'ВЫБЕРИ СУДЬБУ НОМЕРА' : 'ГОТОВ К ОХОТЕ'}
               </div>
-
               <div className="spin-machine-window">
-                <LicensePlate
-                  code={spinPreview || generatePlateCode(selectedCountry)}
-                  country={selectedCountry}
-                  large
-                />
+                <LicensePlate code={spinPreview || generatePlateCode(selectedCountry)} country={selectedCountry} large />
               </div>
-
-              {spinning && (
-                <div className="spin-machine-light">
-                  <Sparkles size={18} /> УДАЧА УЖЕ БЛИЗКО
-                </div>
-              )}
-
-              {showWin && spinResult && (
-                <div className="spin-win">
-                  <Sparkles size={18} />
-                  {spinResult.rarity} · {money(spinResult.price)}
-                </div>
-              )}
+              {spinning && <div className="spin-machine-light"><Sparkles size={18} /> УДАЧА УЖЕ БЛИЗКО</div>}
+              {showWin && spinResult && <div className="spin-win"><Sparkles size={18} />{spinResult.rarity} · {money(spinResult.price)}</div>}
             </div>
 
             {spinResult && !spinning ? (
               <div className="prize-choice">
                 <div className="prize-heading">
                   <Sparkles size={22} />
-                  <div>
-                    <div className="prize-overline">ТВОЯ НАГРАДА</div>
-                    <div className="prize-choice-title">НОМЕР ВЫПАЛ!</div>
-                  </div>
+                  <div><div className="prize-overline">ТВОЯ НАГРАДА</div><div className="prize-choice-title">НОМЕР ВЫПАЛ!</div></div>
                   <Sparkles size={22} />
                 </div>
-
                 <div className="prize-number-info">
                   <div className="prize-code">{spinResult.code}</div>
-                  <div className="prize-rarity">
-                    {spinResult.rarity.toUpperCase()}
-                  </div>
+                  <div className="prize-rarity">{spinResult.rarity.toUpperCase()}</div>
                   <small>{getCountryName(spinResult.country)}</small>
                 </div>
-
-                <div className="prize-choice-value">
-                  <span>ПОЛНАЯ СТОИМОСТЬ</span>
-                  <b>{money(spinResult.price)}</b>
-                </div>
-
-                <button className="primary" onClick={keepWonPlate}>
-                  <Ticket size={18} /> ОСТАВИТЬ В ИНВЕНТАРЕ
-                </button>
-
-                <button className="secondary" onClick={sellWonPlate}>
-                  <Coins size={18} />
-                  ПРОДАТЬ ГОСУДАРСТВУ · {money(spinResult.price)}
-                </button>
-
-                <small className="prize-choice-note">
-                  При продаже начисляется 100% стоимости номера.
-                </small>
+                <div className="prize-choice-value"><span>ПОЛНАЯ СТОИМОСТЬ</span><b>{money(spinResult.price)}</b></div>
+                <button className="primary" onClick={keepWonPlate}><Ticket size={18} /> ОСТАВИТЬ В ИНВЕНТАРЕ</button>
+                <button className="secondary" onClick={sellWonPlate}><Coins size={18} /> ПРОДАТЬ ГОСУДАРСТВУ · {money(spinResult.price)}</button>
+                <small className="prize-choice-note">При продаже начисляется 100% стоимости номера.</small>
               </div>
             ) : (
               <>
-                <button
-                  className="primary"
-                  onClick={spin}
-                  disabled={spinning || balance < SPIN_COST}
-                >
+                <button className="primary" onClick={spin} disabled={spinning || balance < SPIN_COST}>
                   <Ticket size={18} />
                   {spinning ? 'ИДЁТ ПРОКРУТКА...' : `ПРОКРУТИТЬ НОМЕР · ${money(SPIN_COST)}`}
                   <ChevronRight size={18} />
                 </button>
-
-                {balance < SPIN_COST && !spinning && (
-                  <small className="prize-choice-note">
-                    Недостаточно средств для прокрутки.
-                  </small>
-                )}
-
-                <small className="prize-choice-note">
-                  Стоимость одной прокрутки: {money(SPIN_COST)}.
-                  Деньги списываются сервером при запуске.
-                </small>
+                {balance < SPIN_COST && !spinning && <small className="prize-choice-note">Недостаточно средств для прокрутки.</small>}
+                <small className="prize-choice-note">Стоимость одной прокрутки: {money(SPIN_COST)}. Деньги списываются сервером при запуске.</small>
               </>
             )}
           </section>
@@ -1202,53 +872,22 @@ function App() {
         <section className="page">
           <div className="eyebrow">MY COLLECTION</div>
           <h1>Мой гараж</h1>
-
           <div className="garage-summary">
             <div><small>АВТОМОБИЛЕЙ</small><b>{cars.length}</b></div>
-            <div>
-              <small>С НОМЕРАМИ</small>
-              <b>{cars.filter(car => car.plateId).length}</b>
-            </div>
+            <div><small>С НОМЕРАМИ</small><b>{cars.filter(car => car.plateId).length}</b></div>
           </div>
-
-          {pendingPlateId !== null && (
-            <div className="starter-note">
-              <Ticket size={17} />
-              Выбери автомобиль для установки номера
-            </div>
-          )}
-
-          {cars.length === 0 && (
-            <div className="empty">
-              <Car size={36} />
-              <b>Гараж пуст</b>
-              <p>Отправляйся в автосалон за автомобилем.</p>
-            </div>
-          )}
-
+          {pendingPlateId !== null && <div className="starter-note"><Ticket size={17} />Выбери автомобиль для установки номера</div>}
+          {cars.length === 0 && <div className="empty"><Car size={36} /><b>Гараж пуст</b><p>Отправляйся в автосалон за автомобилем.</p></div>}
           {cars.map(car => {
             const carPlate = getPlateForCar(car);
-
             return (
-              <div
-                className="car-card"
-                key={car.id}
-                onClick={() => openCar(car.id)}
-                role="button"
-                tabIndex={0}
-              >
+              <div className="car-card" key={car.id} onClick={() => openCar(car.id)} role="button" tabIndex={0}>
                 <CarVisual car={car} plate={carPlate} />
                 <div className="car-card-info">
                   <div className="eyebrow">{car.category || car.brand}</div>
                   <h2>{getCarName(car)}</h2>
                   <p>{car.year} · {car.color}</p>
-                  {carPlate ? (
-                    <div className="car-plate">
-                      <CheckCircle size={14} /> {carPlate.code}
-                    </div>
-                  ) : (
-                    <div className="car-no-plate">Номер не установлен</div>
-                  )}
+                  {carPlate ? <div className="car-plate"><CheckCircle size={14} /> {carPlate.code}</div> : <div className="car-no-plate">Номер не установлен</div>}
                 </div>
                 <ChevronRight size={20} />
               </div>
@@ -1261,77 +900,42 @@ function App() {
         <section className="page">
           <div className="eyebrow">PLATE COLLECTION</div>
           <h1>Инвентарь номеров</h1>
-
           <div className="garage-summary">
             <div><small>ВСЕГО НОМЕРОВ</small><b>{plates.length}</b></div>
-            <div>
-              <small>УСТАНОВЛЕНО</small>
-              <b>{plates.filter(plate => getCarForPlate(plate.id)).length}</b>
-            </div>
+            <div><small>УСТАНОВЛЕНО</small><b>{plates.filter(plate => getCarForPlate(plate.id)).length}</b></div>
           </div>
-
           <div className="sell-all-panel">
-            <button
-              className="primary"
-              onClick={() => sellMultiplePlates(true)}
-              disabled={!plates.some(plate => !getCarForPlate(plate.id))}
-            >
+            <button className="primary" onClick={() => sellMultiplePlates(true)} disabled={!plates.some(plate => !getCarForPlate(plate.id))}>
               <Coins size={17} /> ПРОДАТЬ ВСЕ НОМЕРА
             </button>
-            <button
-              className="secondary"
-              onClick={() => sellMultiplePlates(false)}
-              disabled={selectedPlateIds.length === 0}
-            >
-              <CheckCircle size={17} />
-              ПРОДАТЬ ВЫБРАННЫЕ ({selectedPlateIds.length})
+            <button className="secondary" onClick={() => sellMultiplePlates(false)} disabled={selectedPlateIds.length === 0}>
+              <CheckCircle size={17} /> ПРОДАТЬ ВЫБРАННЫЕ ({selectedPlateIds.length})
             </button>
           </div>
 
           {plates.length === 0 ? (
-            <div className="empty">
-              <Ticket size={36} />
-              <b>Номеров пока нет</b>
-              <p>Отправляйся на охоту за первым номером.</p>
-            </div>
+            <div className="empty"><Ticket size={36} /><b>Номеров пока нет</b><p>Отправляйся на охоту за первым номером.</p></div>
           ) : (
             <div className="plate-list">
               {[...plates].reverse().map(plate => {
                 const car = getCarForPlate(plate.id);
                 const payout = Number(plate.price) || 0;
-
                 return (
                   <div className="inventory" key={plate.id}>
                     {!car && (
                       <label className="plate-select">
-                        <input
-                          type="checkbox"
-                          checked={selectedPlateIds.includes(plate.id)}
-                          onChange={() => togglePlateSelection(plate.id)}
-                          onClick={event => event.stopPropagation()}
-                        />
+                        <input type="checkbox" checked={selectedPlateIds.includes(plate.id)} onChange={() => togglePlateSelection(plate.id)} onClick={event => event.stopPropagation()} />
                         <span>Выбрать для продажи</span>
                       </label>
                     )}
-
                     <div onClick={() => openPlate(plate.id)}>
                       <LicensePlate code={plate.code} country={plate.country || 'RU'} />
                       <b>{getCountryName(plate.country || 'RU')} · {plate.rarity}</b>
-                      <p>
-                        {car ? `Установлен на ${getCarName(car)}` : 'В инвентаре'}
-                      </p>
-                      <div className="detail-row">
-                        <span>Стоимость</span><b>{money(plate.price)}</b>
-                      </div>
+                      <p>{car ? `Установлен на ${getCarName(car)}` : 'В инвентаре'}</p>
+                      <div className="detail-row"><span>Стоимость</span><b>{money(plate.price)}</b></div>
                     </div>
-
-                    <button
-                      className="secondary"
-                      disabled={!!car}
-                      onClick={() => sellPlate(plate)}
-                    >
-                      <Coins size={16} />
-                      {car ? 'СНАЧАЛА СНЯТЬ' : `ПРОДАТЬ ЗА ${money(payout)}`}
+                    <button className="secondary" disabled={!!car} onClick={() => sellPlate(plate)}>
+                      <Coins size={16} />{car ? 'СНАЧАЛА СНЯТЬ' : `ПРОДАТЬ ЗА ${money(payout)}`}
                     </button>
                   </div>
                 );
@@ -1345,178 +949,111 @@ function App() {
         <section className="page">
           <div className="eyebrow">OFFICIAL CAR DEALERSHIP</div>
           <h1>Автосалон</h1>
-
           <div className="garage-summary">
-            <div>
-              <small>АВТОМОБИЛЕЙ В КАТАЛОГЕ</small>
-              <b>{catalog.length || 100}</b>
-            </div>
+            <div><small>АВТОМОБИЛЕЙ В КАТАЛОГЕ</small><b>{catalog.length || 100}</b></div>
             <div><small>ТВОЙ ГАРАЖ</small><b>{cars.length}</b></div>
           </div>
-
           <div className="showroom-search">
             <Search size={18} />
-            <input
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              placeholder="Поиск автомобиля..."
-            />
+            <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Поиск автомобиля..." />
           </div>
-
           <div className="category-list">
             {categories.map(item => (
-              <button
-                key={item}
-                className={category === item ? 'category-active' : ''}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
+              <button key={item} className={category === item ? 'category-active' : ''} onClick={() => setCategory(item)}>{item}</button>
             ))}
           </div>
-
           {catalogLoading && <div className="empty">Загружаем автомобили...</div>}
-
           {!catalogLoading && catalogError && (
             <div className="empty">
-              <b>Не удалось загрузить автосалон</b>
-              <p>{catalogError}</p>
-              <button className="secondary" onClick={() => window.location.reload()}>
-                ПОВТОРИТЬ
-              </button>
+              <b>Не удалось загрузить автосалон</b><p>{catalogError}</p>
+              <button className="secondary" onClick={() => window.location.reload()}>ПОВТОРИТЬ</button>
             </div>
           )}
-
           {!catalogLoading && !catalogError && (
             <div className="showroom-list">
               {filteredCatalog.map(car => {
-                const owned = cars.some(
-                  item => String(item.catalogId) === String(car.id)
-                );
-
+                const owned = cars.some(item => String(item.catalogId) === String(car.id));
                 return (
                   <div className="showroom-card" key={car.id}>
-                    <div className="showroom-car-image">
-                      <CarVisual car={car} />
-                    </div>
+                    <div className="showroom-car-image"><CarVisual car={car} /></div>
                     <div className="showroom-car-info">
-                      <small>{car.category}</small>
-                      <h3>{car.name}</h3>
-                      <b>{money(car.price)}</b>
+                      <small>{car.category}</small><h3>{car.name}</h3><b>{money(car.price)}</b>
                       {owned ? (
-                        <button className="secondary" disabled>
-                          <CheckCircle size={15} /> УЖЕ КУПЛЕН
-                        </button>
+                        <button className="secondary" disabled><CheckCircle size={15} /> УЖЕ КУПЛЕН</button>
                       ) : (
-                        <button className="primary" onClick={() => buyCar(car)}>
-                          КУПИТЬ
-                        </button>
+                        <button className="primary" onClick={() => buyCar(car)}>КУПИТЬ</button>
                       )}
                     </div>
                   </div>
                 );
               })}
-              {filteredCatalog.length === 0 && (
-                <div className="empty">Автомобили не найдены.</div>
-              )}
+              {filteredCatalog.length === 0 && <div className="empty">Автомобили не найдены.</div>}
             </div>
           )}
         </section>
       )}
 
       {tab === 'market' && (
-        <section className="page">
-          <div className="eyebrow">PLAYER EXCHANGE</div>
-          <h1>Общий рынок</h1>
-
-          <div className="garage-summary">
-            <div>
-              <small>КОМИССИЯ ЗА ЧАС</small>
-              <b>{money(LISTING_FEE)}</b>
+        <section className="page market-page">
+          <div className="market-hero">
+            <div className="market-hero-top">
+              <div>
+                <div className="eyebrow">NUMBER HUNTER · EXCHANGE</div>
+                <h1>АВТО<span>МАРКЕТ</span></h1>
+                <p>Торговая площадка автомобилей и эксклюзивных госномеров.</p>
+              </div>
+              <div className="market-hero-symbol"><Store size={34} /></div>
             </div>
-            <div>
-              <small>ОБЪЯВЛЕНИЙ</small>
-              <b>{marketListings.length}</b>
+            <div className="market-stats">
+              <div><small>ВАШ БАЛАНС</small><b>{money(balance)}</b></div>
+              <div><small>ОБЪЯВЛЕНИЯ</small><b>{marketListings.length}</b></div>
+              <div><small>КОМИССИЯ / ЧАС</small><b>{money(LISTING_FEE)}</b></div>
             </div>
           </div>
 
-          <div className="category-list">
-            <button
-              className={marketCategory === 'car' ? 'category-active' : ''}
-              onClick={() => {
-                setMarketCategory('car');
-                setMarketItemId('');
-              }}
-            >
-              <Car size={15} /> Автомобили
+          <div className="market-tabs">
+            <button className={marketCategory === 'car' ? 'market-tab active' : 'market-tab'} onClick={() => { setMarketCategory('car'); setMarketItemId(''); }}>
+              <Car size={19} /><span>Автомобили</span>
             </button>
-            <button
-              className={marketCategory === 'plate' ? 'category-active' : ''}
-              onClick={() => {
-                setMarketCategory('plate');
-                setMarketItemId('');
-              }}
-            >
-              <Ticket size={15} /> Номера
+            <button className={marketCategory === 'plate' ? 'market-tab active' : 'market-tab'} onClick={() => { setMarketCategory('plate'); setMarketItemId(''); }}>
+              <Ticket size={19} /><span>Госномера</span>
             </button>
           </div>
 
-          <div className="feature">
-            <div className="eyebrow">РАЗМЕСТИТЬ ОБЪЯВЛЕНИЕ</div>
-            <h2>
-              {marketCategory === 'car'
-                ? 'Продать автомобиль'
-                : 'Продать номер'}
-            </h2>
-            <p>
-              Выбери предмет из своего инвентаря и установи цену.
-              Комиссия — 20 000 ₽ за каждый час размещения.
-            </p>
+          <div className="market-create-card">
+            <div className="market-card-heading">
+              <div className="market-heading-icon"><PlusCircle size={21} /></div>
+              <div><div className="eyebrow">ВАШЕ ПРЕДЛОЖЕНИЕ</div><h2>Выставить на продажу</h2></div>
+            </div>
+            <p className="market-description">Выбери предмет из своего инвентаря и назначь собственную цену.</p>
 
             {marketInventory.length === 0 ? (
-              <div className="empty">
-                <Store size={30} />
-                <b>Нет доступных предметов</b>
-                <p>
-                  {marketCategory === 'car'
-                    ? 'В гараже пока нет автомобилей.'
-                    : 'Нет свободных номеров для размещения.'}
-                </p>
+              <div className="market-empty">
+                <div className="market-empty-icon">{marketCategory === 'car' ? <Car size={29} /> : <Ticket size={29} />}</div>
+                <b>Пока нечего выставлять</b>
+                <span>{marketCategory === 'car' ? 'Твои автомобили появятся здесь.' : 'Свободные номера появятся здесь.'}</span>
               </div>
             ) : (
-              <>
-                <label className="market-field-label">ПРЕДМЕТ</label>
-                <select
-                  className="market-input"
-                  value={marketItemId}
-                  onChange={event => setMarketItemId(event.target.value)}
-                >
-                  <option value="">Выбери предмет...</option>
+              <div className="market-form">
+                <label className="market-label">ВЫБЕРИ ПРЕДМЕТ</label>
+                <select className="market-input" value={marketItemId} onChange={event => setMarketItemId(event.target.value)}>
+                  <option value="">Выбери из инвентаря...</option>
                   {marketInventory.map(item => (
                     <option key={item.id} value={item.id}>
-                      {marketCategory === 'car'
-                        ? getCarName(item)
-                        : `${item.code} · ${item.rarity}`}
+                      {marketCategory === 'car' ? getCarName(item) : `${item.code} · ${item.rarity}`}
                     </option>
                   ))}
                 </select>
 
-                <label className="market-field-label">ЦЕНА ПРОДАЖИ, ₽</label>
-                <input
-                  className="market-input"
-                  type="number"
-                  min="1"
-                  value={marketPrice}
-                  onChange={event => setMarketPrice(event.target.value)}
-                  placeholder="Например: 500000"
-                />
+                <label className="market-label">ТВОЯ ЦЕНА, ₽</label>
+                <div className="market-price-wrap">
+                  <Coins size={19} />
+                  <input className="market-input" type="number" min="1" value={marketPrice} onChange={event => setMarketPrice(event.target.value)} placeholder="Например: 500000" />
+                  <span>₽</span>
+                </div>
 
-                <label className="market-field-label">СРОК РАЗМЕЩЕНИЯ</label>
-                <select
-                  className="market-input"
-                  value={marketHours}
-                  onChange={event => setMarketHours(event.target.value)}
-                >
+                <label className="market-label">СРОК РАЗМЕЩЕНИЯ</label>
+                <select className="market-input" value={marketHours} onChange={event => setMarketHours(event.target.value)}>
                   <option value="1">1 час</option>
                   <option value="3">3 часа</option>
                   <option value="6">6 часов</option>
@@ -1529,93 +1066,66 @@ function App() {
                   <option value="720">30 дней</option>
                 </select>
 
-                <div className="detail-row">
-                  <span>Комиссия за размещение</span>
+                <div className="market-calculation">
+                  <div><span>Комиссия за размещение</span><small>{marketHours} ч. × {money(LISTING_FEE)}</small></div>
                   <b>{money(Number(marketHours) * LISTING_FEE)}</b>
                 </div>
-
-                <div className="detail-row">
-                  <span>Твой баланс</span>
+                <div className="market-calculation">
+                  <div><span>Доступный баланс</span><small>Твои средства</small></div>
                   <b>{money(balance)}</b>
                 </div>
 
-                <button
-                  className="primary"
-                  onClick={createListing}
-                  disabled={marketBusy}
-                >
-                  <PlusCircle size={17} />
-                  {marketBusy ? 'ОБРАБОТКА...' : 'ВЫСТАВИТЬ НА ПРОДАЖУ'}
+                <button className="market-publish-button" onClick={createListing} disabled={marketBusy}>
+                  <PlusCircle size={19} />
+                  {marketBusy ? 'ПУБЛИКАЦИЯ...' : 'ОПУБЛИКОВАТЬ ОБЪЯВЛЕНИЕ'}
+                  <ChevronRight size={19} />
                 </button>
-              </>
+                <div className="market-safe-note"><Shield size={14} /> Сделка проводится через игровой сервер.</div>
+              </div>
             )}
           </div>
 
-          <div className="section-head">
-            <div>
-              <div className="eyebrow">PLAYER MARKETPLACE</div>
-              <h2>Объявления игроков</h2>
-            </div>
-            <button
-              className="secondary"
-              onClick={() => loadMarket(marketCategory)}
-              disabled={marketLoading}
-              title="Обновить"
-            >
-              <RefreshCw size={16} />
+          <div className="market-listings-heading">
+            <div><div className="eyebrow">PLAYER MARKETPLACE</div><h2>Объявления игроков</h2></div>
+            <button className="market-refresh" onClick={() => loadMarket(marketCategory)} disabled={marketLoading} title="Обновить рынок">
+              <RefreshCw size={18} />
             </button>
           </div>
 
-          {marketLoading && (
-            <div className="empty">
-              <RefreshCw size={26} />
-              Загружаем объявления...
-            </div>
-          )}
+          {marketLoading && <div className="market-empty"><RefreshCw size={27} /><b>Загружаем рынок...</b><span>Ищем актуальные предложения игроков.</span></div>}
 
           {!marketLoading && marketError && (
-            <div className="empty">
-              <b>Не удалось загрузить рынок</b>
-              <p>{marketError}</p>
-              <button className="secondary" onClick={() => loadMarket(marketCategory)}>
-                ПОВТОРИТЬ
-              </button>
+            <div className="market-empty market-error">
+              <Shield size={28} /><b>Не удалось загрузить рынок</b><span>{marketError}</span>
+              <button className="market-publish-button" onClick={() => loadMarket(marketCategory)}>ПОВТОРИТЬ</button>
             </div>
           )}
 
           {!marketLoading && !marketError && marketListings.length === 0 && (
-            <div className="empty">
-              <Store size={36} />
-              <b>Объявлений пока нет</b>
-              <p>Стань первым игроком, который выставит предмет на продажу.</p>
+            <div className="market-empty">
+              <div className="market-empty-icon"><Store size={30} /></div>
+              <b>Пока нет объявлений</b><span>Будь первым — выстави свой предмет на продажу.</span>
             </div>
           )}
 
           {!marketLoading && !marketError && myListings.length > 0 && (
             <>
-              <div className="eyebrow">МОИ ОБЪЯВЛЕНИЯ</div>
-              <div className="showroom-list">
+              <div className="market-subheading"><span />МОИ ОБЪЯВЛЕНИЯ</div>
+              <div className="market-list">
                 {myListings.map(listing => (
-                  <div className="showroom-card" key={listing.id}>
-                    <div className="showroom-car-info">
+                  <div className="market-listing-card own" key={listing.id}>
+                    <div className="market-listing-visual">
+                      {listing.item_type === 'car'
+                        ? <CarVisual car={listing.item} />
+                        : <LicensePlate code={listing.item.code} country={listing.item.country || 'RU'} large />}
+                    </div>
+                    <div className="market-listing-info">
                       <small>ВАШЕ ОБЪЯВЛЕНИЕ</small>
-                      <h3>
-                        {listing.item_type === 'car'
-                          ? getCarName(listing.item)
-                          : listing.item.code}
-                      </h3>
-                      <b>{money(listing.price)}</b>
-                      <p>
-                        <Clock size={14} />
-                        Осталось: {formatRemaining(listing.expires_at)}
-                      </p>
-                      <button
-                        className="secondary"
-                        onClick={() => cancelListing(listing)}
-                        disabled={marketBusy}
-                      >
-                        СНЯТЬ С ПРОДАЖИ
-                      </button>
+                      <h3>{listing.item_type === 'car' ? getCarName(listing.item) : listing.item.code}</h3>
+                      {listing.item_type === 'plate' && <span className="market-rarity">{getCountryName(listing.item.country)} · {listing.item.rarity}</span>}
+                      <b className="market-listing-price">{money(listing.price)}</b>
+                      <span className="market-time"><Clock size={14} /> Осталось: {formatRemaining(listing.expires_at)}</span>
+                      <button className="market-cancel" onClick={() => cancelListing(listing)} disabled={marketBusy}>СНЯТЬ С ПРОДАЖИ</button>
                     </div>
                   </div>
                 ))}
@@ -1625,47 +1135,23 @@ function App() {
 
           {!marketLoading && !marketError && otherListings.length > 0 && (
             <>
-              <div className="eyebrow">ПРЕДЛОЖЕНИЯ ИГРОКОВ</div>
-              <div className="showroom-list">
+              <div className="market-subheading"><span />ПРЕДЛОЖЕНИЯ ИГРОКОВ</div>
+              <div className="market-list">
                 {otherListings.map(listing => (
-                  <div className="showroom-card" key={listing.id}>
-                    <div className="showroom-car-image">
-                      {listing.item_type === 'car' ? (
-                        <CarVisual car={listing.item} />
-                      ) : (
-                        <LicensePlate
-                          code={listing.item.code}
-                          country={listing.item.country || 'RU'}
-                          large
-                        />
-                      )}
+                  <div className="market-listing-card" key={listing.id}>
+                    <div className="market-listing-visual">
+                      {listing.item_type === 'car'
+                        ? <CarVisual car={listing.item} />
+                        : <LicensePlate code={listing.item.code} country={listing.item.country || 'RU'} large />}
                     </div>
-                    <div className="showroom-car-info">
-                      <small>
-                        {listing.item_type === 'car' ? 'АВТОМОБИЛЬ' : 'НОМЕР'}
-                      </small>
-                      <h3>
-                        {listing.item_type === 'car'
-                          ? getCarName(listing.item)
-                          : listing.item.code}
-                      </h3>
-                      {listing.item_type === 'plate' && (
-                        <p>
-                          {getCountryName(listing.item.country)} · {listing.item.rarity}
-                        </p>
-                      )}
-                      <b>{money(listing.price)}</b>
-                      <p>
-                        <Clock size={14} />
-                        Осталось: {formatRemaining(listing.expires_at)}
-                      </p>
-                      <button
-                        className="primary"
-                        onClick={() => buyListing(listing)}
-                        disabled={marketBusy || balance < listing.price}
-                      >
-                        <Coins size={16} />
-                        КУПИТЬ
+                    <div className="market-listing-info">
+                      <small>{listing.item_type === 'car' ? 'АВТОМОБИЛЬ' : 'ГОСУДАРСТВЕННЫЙ НОМЕР'}</small>
+                      <h3>{listing.item_type === 'car' ? getCarName(listing.item) : listing.item.code}</h3>
+                      {listing.item_type === 'plate' && <span className="market-rarity">{getCountryName(listing.item.country)} · {listing.item.rarity}</span>}
+                      <b className="market-listing-price">{money(listing.price)}</b>
+                      <span className="market-time"><Clock size={14} /> Осталось: {formatRemaining(listing.expires_at)}</span>
+                      <button className="market-buy" onClick={() => buyListing(listing)} disabled={marketBusy || balance < listing.price}>
+                        <Coins size={17} />{marketBusy ? 'ОБРАБОТКА...' : 'КУПИТЬ'}<span>{money(listing.price)}</span>
                       </button>
                     </div>
                   </div>
@@ -1678,15 +1164,10 @@ function App() {
 
       {tab === 'family' && (
         <section className="page">
-          <div className="eyebrow">CREW & CHAMPIONSHIP</div>
-          <h1>Семьи</h1>
+          <div className="eyebrow">CREW & CHAMPIONSHIP</div><h1>Семьи</h1>
           <div className="feature">
-            <Shield />
-            <b>Создай свою команду</b>
-            <p>
-              Семейные ранги, казна, улучшения
-              и еженедельные чемпионаты.
-            </p>
+            <Shield /><b>Создай свою команду</b>
+            <p>Семейные ранги, казна, улучшения и еженедельные чемпионаты.</p>
             <button className="secondary">СКОРО В ИГРЕ</button>
           </div>
         </section>
@@ -1694,11 +1175,9 @@ function App() {
 
       {tab === 'business' && (
         <section className="page">
-          <div className="eyebrow">BUSINESS EMPIRE</div>
-          <h1>Бизнесы</h1>
+          <div className="eyebrow">BUSINESS EMPIRE</div><h1>Бизнесы</h1>
           <div className="feature">
-            <Briefcase />
-            <b>25 предприятий</b>
+            <Briefcase /><b>25 предприятий</b>
             <p>Покупай бизнесы и получай пассивный доход.</p>
             <button className="secondary">СКОРО В ИГРЕ</button>
           </div>
@@ -1709,71 +1188,29 @@ function App() {
         <div className="plate-modal-overlay" onClick={closeModals}>
           <div className="plate-modal" onClick={event => event.stopPropagation()}>
             <div className="plate-modal-header">
-              <div>
-                <div className="eyebrow">PLATE DETAILS</div>
-                <h2>Подробности номера</h2>
-              </div>
-              <button className="modal-close" onClick={closeModals}>
-                <X size={20} />
-              </button>
+              <div><div className="eyebrow">PLATE DETAILS</div><h2>Подробности номера</h2></div>
+              <button className="modal-close" onClick={closeModals}><X size={20} /></button>
             </div>
-
             <div className="modal-plate">
-              <LicensePlate
-                code={selectedPlate.code}
-                country={selectedPlate.country || 'RU'}
-                large
-              />
+              <LicensePlate code={selectedPlate.code} country={selectedPlate.country || 'RU'} large />
             </div>
-
             <div className="plate-details">
-              <div className="detail-row">
-                <span>Страна</span>
-                <b>{getCountryName(selectedPlate.country || 'RU')}</b>
-              </div>
-              <div className="detail-row">
-                <span>Регион</span>
-                <b>
-                  {getPlateParts(
-                    selectedPlate.code,
-                    selectedPlate.country || 'RU'
-                  ).region || '—'}
-                </b>
-              </div>
-              <div className="detail-row">
-                <span>Редкость</span><b>{selectedPlate.rarity}</b>
-              </div>
-              <div className="detail-row">
-                <span>Стоимость</span><b>{money(selectedPlate.price)}</b>
-              </div>
-              <div className="detail-row">
-                <span>Продажа государству (100%)</span>
-                <b>{money(selectedPlate.price)}</b>
-              </div>
-              <div className="detail-row">
-                <span>Статус</span>
-                <b>{getCarForPlate(selectedPlate.id) ? 'Установлен' : 'В инвентаре'}</b>
-              </div>
+              <div className="detail-row"><span>Страна</span><b>{getCountryName(selectedPlate.country || 'RU')}</b></div>
+              <div className="detail-row"><span>Регион</span><b>{getPlateParts(selectedPlate.code, selectedPlate.country || 'RU').region || '—'}</b></div>
+              <div className="detail-row"><span>Редкость</span><b>{selectedPlate.rarity}</b></div>
+              <div className="detail-row"><span>Стоимость</span><b>{money(selectedPlate.price)}</b></div>
+              <div className="detail-row"><span>Продажа государству (100%)</span><b>{money(selectedPlate.price)}</b></div>
+              <div className="detail-row"><span>Статус</span><b>{getCarForPlate(selectedPlate.id) ? 'Установлен' : 'В инвентаре'}</b></div>
             </div>
-
             {!getCarForPlate(selectedPlate.id) && (
-              <button className="primary install-button" onClick={chooseCar}>
-                <Car size={18} /> ВЫБРАТЬ АВТОМОБИЛЬ
-              </button>
+              <button className="primary install-button" onClick={chooseCar}><Car size={18} /> ВЫБРАТЬ АВТОМОБИЛЬ</button>
             )}
-
             {!getCarForPlate(selectedPlate.id) && (
-              <button
-                className="secondary modal-secondary"
-                onClick={() => sellPlate(selectedPlate)}
-              >
+              <button className="secondary modal-secondary" onClick={() => sellPlate(selectedPlate)}>
                 <Coins size={16} /> ПРОДАТЬ ГОСУДАРСТВУ · {money(selectedPlate.price)}
               </button>
             )}
-
-            <button className="secondary modal-secondary" onClick={closeModals}>
-              ЗАКРЫТЬ
-            </button>
+            <button className="secondary modal-secondary" onClick={closeModals}>ЗАКРЫТЬ</button>
           </div>
         </div>
       )}
@@ -1782,74 +1219,27 @@ function App() {
         <div className="plate-modal-overlay" onClick={closeModals}>
           <div className="plate-modal car-modal" onClick={event => event.stopPropagation()}>
             <div className="plate-modal-header">
-              <div>
-                <div className="eyebrow">VEHICLE DETAILS</div>
-                <h2>{getCarName(selectedCar)}</h2>
-              </div>
-              <button className="modal-close" onClick={closeModals}>
-                <X size={20} />
-              </button>
+              <div><div className="eyebrow">VEHICLE DETAILS</div><h2>{getCarName(selectedCar)}</h2></div>
+              <button className="modal-close" onClick={closeModals}><X size={20} /></button>
             </div>
-
-            <CarVisual
-              car={selectedCar}
-              plate={getPlateForCar(selectedCar)}
-              large
-            />
-
+            <CarVisual car={selectedCar} plate={getPlateForCar(selectedCar)} large />
             <div className="plate-details">
-              <div className="detail-row">
-                <span>Автомобиль</span><b>{getCarName(selectedCar)}</b>
-              </div>
-              <div className="detail-row">
-                <span>Категория</span>
-                <b>{selectedCar.category || 'Стартовый'}</b>
-              </div>
-              <div className="detail-row">
-                <span>Год</span><b>{selectedCar.year}</b>
-              </div>
-              <div className="detail-row">
-                <span>Цвет</span><b>{selectedCar.color}</b>
-              </div>
-              <div className="detail-row">
-                <span>Мощность</span><b>{selectedCar.power || '—'} л.с.</b>
-              </div>
-              <div className="detail-row">
-                <span>Номер</span>
-                <b>{getPlateForCar(selectedCar)?.code || 'Не установлен'}</b>
-              </div>
-              <div className="detail-row">
-                <span>Стоимость</span>
-                <b>{money(selectedCar.price || 1000000)}</b>
-              </div>
-              <div className="detail-row">
-                <span>Продажа государству</span>
-                <b>{money(Math.floor((selectedCar.price || 1000000) * 0.5))}</b>
-              </div>
+              <div className="detail-row"><span>Автомобиль</span><b>{getCarName(selectedCar)}</b></div>
+              <div className="detail-row"><span>Категория</span><b>{selectedCar.category || 'Стартовый'}</b></div>
+              <div className="detail-row"><span>Год</span><b>{selectedCar.year}</b></div>
+              <div className="detail-row"><span>Цвет</span><b>{selectedCar.color}</b></div>
+              <div className="detail-row"><span>Мощность</span><b>{selectedCar.power || '—'} л.с.</b></div>
+              <div className="detail-row"><span>Номер</span><b>{getPlateForCar(selectedCar)?.code || 'Не установлен'}</b></div>
+              <div className="detail-row"><span>Стоимость</span><b>{money(selectedCar.price || 1000000)}</b></div>
+              <div className="detail-row"><span>Продажа государству</span><b>{money(Math.floor((selectedCar.price || 1000000) * 0.5))}</b></div>
             </div>
-
             {getPlateForCar(selectedCar) && (
-              <button
-                className="secondary"
-                onClick={() => removePlate(selectedCar.id)}
-              >
-                СНЯТЬ НОМЕР
-              </button>
+              <button className="secondary" onClick={() => removePlate(selectedCar.id)}>СНЯТЬ НОМЕР</button>
             )}
-
-            <button
-              className="secondary modal-secondary"
-              onClick={() => sellCar(selectedCar)}
-            >
-              <Coins size={17} />
-              ПРОДАТЬ ГОСУДАРСТВУ · {
-                money(Math.floor((selectedCar.price || 1000000) * 0.5))
-              }
+            <button className="secondary modal-secondary" onClick={() => sellCar(selectedCar)}>
+              <Coins size={17} /> ПРОДАТЬ ГОСУДАРСТВУ · {money(Math.floor((selectedCar.price || 1000000) * 0.5))}
             </button>
-
-            <button className="secondary modal-secondary" onClick={closeModals}>
-              ЗАКРЫТЬ
-            </button>
+            <button className="secondary modal-secondary" onClick={closeModals}>ЗАКРЫТЬ</button>
           </div>
         </div>
       )}
@@ -1858,29 +1248,20 @@ function App() {
         {tabs.map(([id, label]) => (
           <button
             className={tab === id ? 'active' : ''}
-            onClick={() => {
-              setTab(id);
-              setPendingPlateId(null);
-            }}
+            onClick={() => { setTab(id); setPendingPlateId(null); }}
             key={id}
           >
             {({
-              home: <Menu />,
-              garage: <Car />,
-              numbers: <Ticket />,
-              showroom: <Store />,
-              market: <Store />,
-              family: <Users />,
-              business: <Briefcase />
+              home: <Menu />, garage: <Car />, numbers: <Ticket />,
+              showroom: <Store />, market: <Store />,
+              family: <Users />, business: <Briefcase />
             })[id]}
             <span>{label}</span>
           </button>
         ))}
       </nav>
 
-      <footer>
-        NUMBER HUNTER <span>· TELEGRAM BUILD 0.8</span>
-      </footer>
+      <footer>NUMBER HUNTER <span>· TELEGRAM BUILD 0.8</span></footer>
     </div>
   );
 }
