@@ -2123,6 +2123,7 @@ useEffect(() => {
               <img src={`/businesses/${selectedBusiness.image}`} alt=""/><div className="eyebrow">BUSINESS №{selectedBusiness.id}</div><h2>{selectedBusiness.name}</h2>
               <div className="business-detail-row"><span>Стоимость</span><b>{money(selectedBusiness.price)}</b></div>
               <div className="business-detail-row"><span>Дневной доход</span><b>{money(selectedBusiness.income)}</b></div>
+              {selectedBusiness.owned && <div className="business-wallet"><div className="business-wallet-top"><span className="business-wallet-icon">₽</span><span className="business-wallet-label">СЧЁТ ПРЕДПРИЯТИЯ</span><span className="business-wallet-status">АКТИВЕН</span></div><strong>{money(selectedBusiness.owned.business_balance || 0)}</strong><small>Накопленный доход этого бизнеса</small></div>}
               {selectedBusiness.owned ? <>
                 <div className="business-task"><b>Задания на сегодня · {selectedBusiness.owned.completed_count}/3</b><p>Выполни все три до конца дня. Иначе государство заберёт бизнес без возврата денег.</p></div>
                 <div className="business-owned-tasks">{selectedBusiness.owned.tasks.map(task=><div className="business-task-row" key={task.id}>
