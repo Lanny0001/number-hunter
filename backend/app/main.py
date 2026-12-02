@@ -360,13 +360,15 @@ def generate_plate(country, rarity_level=0, spin_cost=None):
     base_maximum = max(minimum, selected_cost)
     price = random.randint(minimum, base_maximum)
 
-    # Надбавки не суммируются: применяется одна категория по приоритету.
+    # Все надбавки суммируются независимо друг от друга.
+    if repeated_digits:
+        price += random.randint(2_000_000, 3_000_000)
+    if repeated_letters:
+        price += random.randint(2_000_000, 3_000_000)
+    if repeated_digits and repeated_letters:
+        price += random.randint(7_000_000, 13_000_000)
     if repeated_digits and repeated_letters and region_match:
         price += random.randint(40_000_000, 70_000_000)
-    elif repeated_digits and repeated_letters:
-        price += random.randint(7_000_000, 13_000_000)
-    elif repeated_digits or repeated_letters:
-        price += random.randint(2_000_000, 3_000_000)
 
     return {
         "id": make_id(),
