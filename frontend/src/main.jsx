@@ -281,8 +281,9 @@ function App() {
   const [grantBusy, setGrantBusy] = useState(false);
   const [grantMessage, setGrantMessage] = useState('');
   const [workChallenge, setWorkChallenge] = useState(null);
-  const [workSequenceVisible, setWorkSequenceVisible] = useState(false);
-  const [workSelection, setWorkSelection] = useState([]);
+  const [workElapsedMs, setWorkElapsedMs] = useState(0);
+  const [workTimeLeft, setWorkTimeLeft] = useState(10);
+  const [workHitIds, setWorkHitIds] = useState([]);
   const [workBusy, setWorkBusy] = useState(false);
   const [workMessage, setWorkMessage] = useState('');
   const [shopBusy, setShopBusy] = useState('');
@@ -352,57 +353,75 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     if (workBusy) return;
     setWorkBusy(true);
     setWorkMessage('');
-    setWorkSelection([]);
+    setWorkHitIds([]);
+    setWorkElapsedMs(0);
+    setWorkTimeLeft(10);
     try {
       const result = await api('/api/work/challenge');
       if (!result.ok) {
         setWorkChallenge(null);
-        setWorkMessage(`Следующее задание через ${result.available_in} сек.`);
+        setWorkMessage(`Следующая игра через ${result.available_in} сек.`);
       } else {
         setWorkChallenge(result);
       }
     } catch (error) {
-      setWorkMessage(error.message || 'Не удалось получить задание');
+      setWorkMessage(error.message || 'Не удалось начать игру');
     } finally {
       setWorkBusy(false);
     }
   };
 
   useEffect(() => {
-    if (!workChallenge) {
-      setWorkSequenceVisible(false);
-      return;
-    }
-    setWorkSequenceVisible(true);
-    const hideSequence = setTimeout(() => setWorkSequenceVisible(false), 2500);
-    return () => clearTimeout(hideSequence);
+    if (!workChallenge) return;
+    const updateClock = () => {
+      const elapsed = Math.max(0, Date.now() - Number(workChallenge.started_at) * 1000);
+      setWorkElapsedMs(Math.min(10000, elapsed));
+      setWorkTimeLeft(Math.max(0, Math.ceil((10000 - elapsed) / 1000)));
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 50);
+    return () => clearInterval(timer);
   }, [workChallenge]);
 
-  const chooseWorkOption = index => {
-    if (!workChallenge || workBusy || workSelection.length >= 3 || workSelection.includes(index)) return;
-    setWorkSelection(prev => [...prev, index]);
+  const hitWorkTarget = async targetId => {
+    if (!workChallenge || workElapsedMs >= 10000 || workHitIds.includes(targetId)) return;
+    setWorkHitIds(prev => prev.includes(targetId) ? prev : [...prev, targetId]);
+    try {
+      const result = await api('/api/work/hit', {
+        method: 'POST',
+        body: JSON.stringify({ challenge_id: workChallenge.challenge_id, target_id: targetId })
+      });
+      setWorkHitIds(result.hits || []);
+    } catch (error) {
+      setWorkHitIds(prev => prev.filter(id => id !== targetId));
+      setWorkMessage(error.message || 'Не удалось засчитать попадание');
+    }
   };
 
   const submitWorkAnswer = async () => {
-    if (!workChallenge || workSelection.length !== 3 || workBusy) return;
+    if (!workChallenge || workBusy) return;
     setWorkBusy(true);
     try {
       const result = await api('/api/work/claim', {
         method: 'POST',
-        body: JSON.stringify({ challenge_id: workChallenge.challenge_id, answer: workSelection })
+        body: JSON.stringify({ challenge_id: workChallenge.challenge_id })
       });
       if (result.game_state) setGame(result.game_state);
-      setWorkMessage(`Получено ${money(result.reward)}. Следующее задание через ${result.cooldown} сек.`);
+      setWorkMessage(`Попаданий: ${result.hits}/10. Получено ${money(result.reward)}. Следующая игра через ${result.cooldown} сек.`);
       setWorkChallenge(null);
-      setWorkSelection([]);
+      setWorkHitIds([]);
     } catch (error) {
       setWorkMessage(error.message || 'Не удалось получить награду');
       setWorkChallenge(null);
-      setWorkSelection([]);
+      setWorkHitIds([]);
     } finally {
       setWorkBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (workChallenge && workTimeLeft === 0 && !workBusy) submitWorkAnswer();
+  }, [workChallenge, workTimeLeft, workBusy]);
 
   const buyShopProduct = async productId => {
     if (shopBusy) return;
@@ -1382,44 +1401,35 @@ useEffect(() => {
      {tab === 'work' && (
         <main className="work-screen">
           <section className="work-hero">
-            <div className="work-hero-icon">💼</div>
+            <div className="work-hero-icon">⚡</div>
             <small>ПОДРАБОТКА · NUMBER HUNTER</small>
-            <h1>РАБОТА</h1>
-            <p>Запомни порядок деталей и собери последовательность. За успешное задание — {currentWorkReward.toLocaleString('ru-RU')} ₽.</p>
-            <div className="work-reward"><b>+{currentWorkReward.toLocaleString('ru-RU')} ₽</b><span>за действие</span></div>
+            <h1>РЕАКЦИЯ</h1>
+            <p>Лови появляющиеся цели за 10 секунд. Чем больше попаданий — тем выше заработок.</p>
+            <div className="work-reward"><b>до +{currentWorkReward.toLocaleString('ru-RU')} ₽</b><span>за раунд</span></div>
           </section>
           <section className="work-game-card">
-            <div className="work-game-heading"><b>🔧 СБОРКА ПО ПАМЯТИ</b><span>3 шага</span></div>
+            <div className="work-game-heading"><b>🎯 ПРОВЕРЬ СВОЮ РЕАКЦИЮ</b><span>{workChallenge ? `${workTimeLeft} сек.` : '10 секунд'}</span></div>
             {workChallenge ? (
               <>
-                <p className="work-instruction">Нажми символы в том же порядке, в котором они показаны:</p>
-                {workSequenceVisible ? (
-                  <div className="work-sequence">
-                    {workChallenge.sequence.map((symbol,index) => <span key={index}>{symbol}</span>)}
-                  </div>
-                ) : (
-                  <div className="work-sequence work-sequence-hidden"><span>?</span><span>?</span><span>?</span></div>
-                )}
-                <div className="work-progress">Выбрано: {workSelection.length} / 3</div>
-                <div className="work-options">
-                  {workChallenge.options.map((symbol,index) => (
-                    <button key={index} disabled={workBusy || workSelection.length>=3 || workSelection.includes(index)}
-                      className={workSelection.includes(index)?'chosen':''} onClick={()=>chooseWorkOption(index)}>
-                      {symbol}
-                    </button>
-                  ))}
+                <div className="reaction-score">
+                  <span>ПОПАДАНИЯ</span><b>{workHitIds.length} / 10</b>
                 </div>
-                <button className="work-primary" disabled={workBusy || workSelection.length!==3} onClick={submitWorkAnswer}>
-                  {workBusy ? 'ПРОВЕРКА…' : `ПРОВЕРИТЬ И ПОЛУЧИТЬ ${currentWorkReward.toLocaleString('ru-RU')} ₽`}
-                </button>
-                <button className="work-secondary" disabled={workBusy} onClick={()=>{setWorkChallenge(null);setWorkSelection([]);}}>Отменить задание</button>
+                <div className="reaction-arena">
+                  {workChallenge.targets.map(target => (
+                    workElapsedMs >= target.spawn_ms && workElapsedMs <= target.expires_ms && !workHitIds.includes(target.id) &&
+                    <button key={target.id} className="reaction-target" style={{left:`${target.x}%`,top:`${target.y}%`}}
+                      aria-label="Попасть по цели" onClick={() => hitWorkTarget(target.id)}>✦</button>
+                  ))}
+                  <div className="reaction-arena-hint">{workElapsedMs < 300 ? 'Приготовься!' : 'Жми на цели!'}</div>
+                </div>
+                <p className="work-instruction">Нажимай на каждую светящуюся цель, пока она не исчезла. Раунд завершится автоматически.</p>
               </>
             ) : (
               <>
-                <div className="work-empty-symbol">🧩</div>
-                <p className="work-instruction">Каждое задание уникальное. На ответ даётся 40 секунд.</p>
+                <div className="work-empty-symbol">🎯</div>
+                <p className="work-instruction">За 10 секунд появятся 10 целей. Попади по максимальному количеству, чтобы получить награду.</p>
                 <button className="work-primary" disabled={workBusy} onClick={startWorkChallenge}>
-                  {workBusy?'ЗАГРУЗКА…':'НАЧАТЬ РАБОТУ'}
+                  {workBusy?'ЗАГРУЗКА…':'НАЧАТЬ ИГРУ'}
                 </button>
               </>
             )}
@@ -1427,9 +1437,9 @@ useEffect(() => {
           </section>
           <section className="work-stats">
             <div><small>ЗАРАБОТАНО НА РАБОТЕ</small><b>{money(game.work_earned || 0)}</b></div>
-            <div><small>ВЫПОЛНЕНО ЗАДАНИЙ</small><b>{Number(game.work_actions || 0).toLocaleString('ru-RU')}</b></div>
+            <div><small>ВЫПОЛНЕНО РАУНДОВ</small><b>{Number(game.work_actions || 0).toLocaleString('ru-RU')}</b></div>
           </section>
-          <p className="work-security">Защита: случайные последовательности, одноразовые задания, серверная проверка ответа, срок действия и задержка между наградами.</p>
+          <p className="work-security">Попадания проверяются сервером. Один раунд длится ровно 10 секунд; повторно засчитать одну цель нельзя.</p>
         </main>
       )}
 
