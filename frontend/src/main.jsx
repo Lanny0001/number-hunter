@@ -1866,10 +1866,13 @@ useEffect(() => {
     )}
   </section>
 )}
+      {tab === 'business' && (
         <section className="page">
-          <div className="eyebrow">BUSINESS EMPIRE</div><h1>Бизнесы</h1>
+          <div className="eyebrow">BUSINESS EMPIRE</div>
+          <h1>Бизнесы</h1>
           <div className="feature">
-            <Briefcase /><b>25 предприятий</b>
+            <Briefcase />
+            <b>25 предприятий</b>
             <p>Покупай бизнесы и получай пассивный доход.</p>
             <button className="secondary">СКОРО В ИГРЕ</button>
           </div>
