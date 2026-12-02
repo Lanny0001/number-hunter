@@ -357,86 +357,49 @@ def generate_plate(country, rarity_level=0, spin_cost=None):
     # Цены привязаны к цене прокрутки: большинство результатов дешевле неё.
     selected_cost = int(spin_cost or SPIN_RARITY_COSTS[level])
     maximum = max(minimum + 1, min(maximum_prices[tier], int(selected_cost * 1.35)))
-    # Небольшой бонус к шансу красивой комбинации: примерно 12%.
-    # Редкость результата при этом не меняется.
+    # Немного повышаем шанс красивой комбинации, не меняя выпавшую редкость.
     code_tier = min(5, tier + 1) if random.random() < 0.12 else tier
     code = generate_plate_code(country, code_tier)
 
-    # Оцениваем красоту комбинации: повторы, пары, зеркальность и последовательности.
     import re
     digit_groups = re.findall(r"\\d+", code)
     letter_groups = re.findall(r"[A-ZА-ЯЁ]+", code.upper())
     digit_chars = "".join(digit_groups)
     letter_chars = "".join(letter_groups)
 
-    def repetition_score(value):
-        if not value:
-            return 0.0
-        counts = [value.count(ch) for ch in set(value)]
-        return max(counts) / len(value)
+    # Берём именно основной цифровой блок, без кода региона/категории.
+    if country == "RU":
+        main_digits = digit_groups[0] if digit_groups else ""
+    elif country == "KZ":
+        main_digits = digit_groups[0] if digit_groups else ""
+    elif country == "AE":
+        main_digits = digit_groups[-1] if digit_groups else ""
+    else:
+        main_digits = digit_groups[0] if digit_groups else ""
 
-    digit_score = repetition_score(digit_chars)
-    letter_score = repetition_score(letter_chars)
-    repeated_digits = len(digit_chars) >= 2 and len(set(digit_chars)) == 1
+    repeated_digits = len(main_digits) >= 2 and len(set(main_digits)) == 1
     repeated_letters = len(letter_chars) >= 2 and len(set(letter_chars)) == 1
 
-    def has_sequence(value):
-        nums = [int(ch) for ch in value if ch.isdigit()]
-        if len(nums) < 3:
-            return False
-        return all(nums[i + 1] == (nums[i] + 1) % 10 for i in range(len(nums)-1)) or all(
-            nums[i + 1] == (nums[i] - 1) % 10 for i in range(len(nums)-1)
-        )
-
-    digit_pairs = sum(1 for ch in set(digit_chars) if digit_chars.count(ch) >= 2)
-    letter_pairs = sum(1 for ch in set(letter_chars) if letter_chars.count(ch) >= 2)
-    palindrome = len(digit_chars) >= 3 and digit_chars == digit_chars[::-1]
-    sequence = has_sequence(digit_chars)
-
-    # Региональный код усиливает стоимость, если повторяет основную комбинацию.
+    # Регион считается подходящим, если его цифра присутствует в основной комбинации.
     region_match = False
-    if country == "RU":
-        parts = code.split()
-        if len(parts) >= 3:
-            region, main_digits = parts[-1], parts[1]
-            region_match = bool(region and main_digits and region[0] in main_digits and
-                                (len(set(region)) == 1 or len(set(main_digits)) == 1))
-    elif country == "KZ":
-        parts = code.split()
-        if len(parts) >= 2:
-            main_digits, region = parts[0], parts[-1]
-            region_match = bool(region and main_digits and region[-1] in main_digits and
-                                (len(set(region)) == 1 or len(set(main_digits)) == 1))
-    elif country == "AE":
-        parts = code.split()
-        if len(parts) >= 2:
-            emirate, plate_digits = parts[0], parts[-1]
-            region_match = bool(plate_digits and emirate == plate_digits[0] and len(set(plate_digits)) >= 1)
+    if country == "RU" and len(digit_groups) >= 2:
+        region_match = any(ch in main_digits for ch in digit_groups[-1])
+    elif country == "KZ" and len(digit_groups) >= 2:
+        region_match = any(ch in main_digits for ch in digit_groups[-1])
+    elif country == "AE" and len(digit_groups) >= 2:
+        region_match = digit_groups[0] in main_digits
 
-    perfect_combo = repeated_digits and repeated_letters and region_match
-    if perfect_combo:
-        # Исключительно редкая идеальная комбинация — свыше 80 млн.
-        price = random.randint(max(minimum, 80_000_001), max(maximum, 100_000_000))
-    else:
-        # Существенная, но случайная надбавка за красивые сочетания.
-        beauty = digit_score * 0.55 + letter_score * 0.45
-        pattern_points = digit_pairs * 0.26 + letter_pairs * 0.30
-        if repeated_digits:
-            pattern_points += 1.00
-        if repeated_letters:
-            pattern_points += 0.90
-        if palindrome:
-            pattern_points += 0.60
-        if sequence:
-            pattern_points += 0.45
-        if region_match:
-            pattern_points += 0.35
-        multiplier = 1.0 + beauty * 0.85 + pattern_points
-        low = max(minimum, int(minimum * multiplier))
-        # Красивые номера могут стоить заметно выше цены прокрутки,
-        # но случайные обычные комбинации чаще остаются дешевле неё.
-        high = max(maximum, int(selected_cost * min(4.0, multiplier + 0.9)), low + 1)
-        price = int(random.triangular(low, high, low))
+    # Обычный номер стоит от минимальной цены своей редкости до цены прокрутки.
+    base_maximum = max(minimum, selected_cost)
+    price = random.randint(minimum, base_maximum)
+
+    # Надбавки не суммируются: применяется одна категория по приоритету.
+    if repeated_digits and repeated_letters and region_match:
+        price += random.randint(40_000_000, 70_000_000)
+    elif repeated_digits and repeated_letters:
+        price += random.randint(7_000_000, 13_000_000)
+    elif repeated_digits or repeated_letters:
+        price += random.randint(2_000_000, 3_000_000)
 
     return {
         "id": make_id(),
