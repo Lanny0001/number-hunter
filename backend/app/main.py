@@ -2471,8 +2471,8 @@ def create_shop_invoice(request: ShopInvoiceRequest, telegram_id: int = Depends(
         player = ensure_player(db,telegram_id)
         state = read_state(player)
         shop = state.setdefault("shop",{})
-        if product["kind"] == "tool" and int(shop.get("tool_level",0)) >= int(product["level"]):
-            raise HTTPException(status_code=400,detail="Этот инструмент уже куплен или улучшен")
+        if product["kind"] == "tool" and int(product["level"]) != int(shop.get("tool_level",0)) + 1:
+            raise HTTPException(status_code=400,detail="Инструменты покупаются по порядку: сначала предыдущий уровень")
         order_id = secrets.token_urlsafe(24)
         db.execute(
             "INSERT INTO shop_orders(order_id,telegram_id,product_id,stars,status,created_at) VALUES(?,?,?,?,?,?)",
