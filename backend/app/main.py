@@ -357,7 +357,10 @@ def generate_plate(country, rarity_level=0, spin_cost=None):
     # Цены привязаны к цене прокрутки: большинство результатов дешевле неё.
     selected_cost = int(spin_cost or SPIN_RARITY_COSTS[level])
     maximum = max(minimum + 1, min(maximum_prices[tier], int(selected_cost * 1.35)))
-    code = generate_plate_code(country, tier)
+    # Небольшой бонус к шансу красивой комбинации: примерно 12%.
+    # Редкость результата при этом не меняется.
+    code_tier = min(5, tier + 1) if random.random() < 0.12 else tier
+    code = generate_plate_code(country, code_tier)
 
     # Оцениваем красоту комбинации: повторы, пары, зеркальность и последовательности.
     import re
@@ -417,22 +420,22 @@ def generate_plate(country, rarity_level=0, spin_cost=None):
     else:
         # Существенная, но случайная надбавка за красивые сочетания.
         beauty = digit_score * 0.55 + letter_score * 0.45
-        pattern_points = digit_pairs * 0.18 + letter_pairs * 0.22
+        pattern_points = digit_pairs * 0.26 + letter_pairs * 0.30
         if repeated_digits:
-            pattern_points += 0.75
+            pattern_points += 1.00
         if repeated_letters:
-            pattern_points += 0.65
+            pattern_points += 0.90
         if palindrome:
-            pattern_points += 0.45
+            pattern_points += 0.60
         if sequence:
-            pattern_points += 0.35
+            pattern_points += 0.45
         if region_match:
             pattern_points += 0.35
-        multiplier = 1.0 + beauty * 0.65 + pattern_points
+        multiplier = 1.0 + beauty * 0.85 + pattern_points
         low = max(minimum, int(minimum * multiplier))
         # Красивые номера могут стоить заметно выше цены прокрутки,
         # но случайные обычные комбинации чаще остаются дешевле неё.
-        high = max(maximum, int(selected_cost * min(3.0, multiplier + 0.6)), low + 1)
+        high = max(maximum, int(selected_cost * min(4.0, multiplier + 0.9)), low + 1)
         price = int(random.triangular(low, high, low))
 
     return {
