@@ -2450,7 +2450,7 @@ def create_work_challenge(telegram_id: int = Depends(get_current_player)):
         wait = max(wait, challenge_wait)
         if wait:
             db.commit()
-            return {"ok":False,"available_in":wait,"tool_level":level}
+            return {"ok":False,"available_in":wait,"retry_after":wait,"tool_level":level,"message":f"Следующая игра будет доступна через {wait} сек."}
         recent = db.execute(
             "SELECT created_at FROM work_challenges WHERE telegram_id=? ORDER BY created_at DESC LIMIT 1",
             (telegram_id,)
