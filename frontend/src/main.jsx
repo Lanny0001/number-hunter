@@ -1400,8 +1400,8 @@ useEffect(() => {
             {[
               {id:'tool_1',icon:'🔧',name:'Инструмент I — новичок',desc:'2 000 ₽ за задание · интервал 26 сек.',price:50},
               {id:'tool_2',icon:'🛠️',name:'Инструмент II — мастер',desc:'3 000 ₽ за задание · интервал 22 сек.',price:100},
-              {id:'tool_3',icon:'⚙️',name:'Инструмент III — профи',desc:'4 000 ₽ за задание · интервал 18 сек.',price:100},
-              {id:'tool_4',icon:'🏆',name:'Инструмент IV — эксперт',desc:'5 000 ₽ за задание · интервал 14 сек.',price:100}
+              {id:'tool_3',icon:'⚙️',name:'Инструмент III — профи',desc:'4 000 ₽ за задание · интервал 18 сек.',price:150},
+              {id:'tool_4',icon:'🏆',name:'Инструмент IV — эксперт',desc:'5 000 ₽ за задание · интервал 14 сек.',price:250}
             ].map(item=>(
               <div className="shop-product" key={item.id}>
                 <div className="shop-product-icon">{item.icon}</div>
@@ -1413,8 +1413,8 @@ useEffect(() => {
             ))}
             <h2>Зелья и усиления</h2>
             {[
-              {id:'luck_2',icon:'🍀',name:'Зелье удачи ×2',desc:'Удваивает шансы редких номеров на 1 час',price:50},
-              {id:'luck_3',icon:'🌟',name:'Зелье удачи ×3',desc:'Утраивает шансы редких номеров на 1 час',price:100},
+              {id:'luck_2',icon:'🍀',name:'Зелье удачи ×2',desc:'Удваивает шансы редких номеров на 1 час',price:100},
+              {id:'luck_3',icon:'🌟',name:'Зелье удачи ×3',desc:'Утраивает шансы редких номеров на 1 час',price:150},
               {id:'mining_2',icon:'⛏️',name:'Зелье добычи ×2',desc:'Удваивает награду за работу на 1 час',price:250}
             ].map(item=>(
               <div className="shop-product" key={item.id}>
