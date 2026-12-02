@@ -275,13 +275,16 @@ def generate_plate_code(country, tier=0):
         return "".join(str(random.randint(0, 9)) for _ in range(count))
 
     if country == "UA":
+        # Современный украинский формат: две буквы, 4 цифры, две буквы.
+        ua_letters = "ABCEHIKMOPTX"
         return (
-            f"{random_letters(2, tier=tier)} "
+            f"{random_letters(2, alphabet=ua_letters, tier=tier)} "
             f"{digits(4)} "
-            f"{random_letters(2, tier=tier)}"
+            f"{random_letters(2, alphabet=ua_letters, tier=tier)}"
         )
 
     if country == "RU":
+        # Российский формат: буква, три цифры, две буквы, код региона.
         return (
             f"{random.choice(PLATE_LETTERS)} {digits(3)} "
             f"{random_letters(2, alphabet='АВЕКМНОРСТУХ', tier=tier)} "
@@ -289,20 +292,24 @@ def generate_plate_code(country, tier=0):
         )
 
     if country == "AE":
+        # Формат Абу-Даби: код категории и пять цифр.
         return f"{random.randint(1, 7)} {digits(5)}"
 
     if country == "GE":
+        # Современный грузинский формат: две буквы-три цифры-две буквы.
         return (
-            f"{random_letters(2, tier=tier)} "
-            f"{digits(3)} "
+            f"{random_letters(2, tier=tier)}-"
+            f"{digits(3)}-"
             f"{random_letters(2, tier=tier)}"
         )
 
     if country == "KZ":
+        # Казахстан: три цифры, три буквы и двухзначный код региона.
+        region_codes = [f"{number:02d}" for number in range(1, 21)]
         return (
             f"{digits(3)} "
             f"{random_letters(3, tier=tier)} "
-            f"{str(random.randint(1, 20)).zfill(2)}"
+            f"{random.choice(region_codes)}"
         )
 
     return generate_plate_code("RU", tier)
