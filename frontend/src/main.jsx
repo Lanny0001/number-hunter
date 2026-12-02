@@ -223,6 +223,11 @@ function App() {
   const [leaderboardError, setLeaderboardError] = useState('');
 
   const [notice, setNotice] = useState('');
+  const [grantUsername, setGrantUsername] = useState('');
+  const [grantAmount, setGrantAmount] = useState('1000000000');
+  const [grantBusy, setGrantBusy] = useState(false);
+  const [grantMessage, setGrantMessage] = useState('');
+
 
 // FAMILY SYSTEM
 const [family, setFamily] = useState(null);
@@ -268,6 +273,29 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     }
     return data;
   }, []);
+
+  const grantMoney = async () => {
+    const username = grantUsername.trim().replace(/^@/, '');
+    const amount = Number(grantAmount);
+    if (!username || !Number.isSafeInteger(amount) || amount <= 0) {
+      setGrantMessage('Проверь username и сумму');
+      return;
+    }
+    setGrantBusy(true);
+    setGrantMessage('');
+    try {
+      const result = await api('/api/admin/grant', {
+        method: 'POST',
+        body: JSON.stringify({ username, amount })
+      });
+      setGrantMessage(`Начислено ${money(result.added)} игроку @${result.username}. Новый баланс: ${money(result.balance)}`);
+      setGrantUsername('');
+    } catch (error) {
+      setGrantMessage(error.message || 'Не удалось начислить деньги');
+    } finally {
+      setGrantBusy(false);
+    }
+  };
 
   const refreshProfile = useCallback(async () => {
     const profile = await api('/api/player/me');
@@ -981,6 +1009,31 @@ useEffect(() => {
             <X size={16} />
           </button>
         </div>
+      )}
+
+      {String(telegramId) === ADMIN_ID && (
+        <section className="spin-card" style={{ margin: '16px' }}>
+          <div className="section-head">
+            <div><small className="eyebrow">АДМИНИСТРАТОР</small><h2>Начисление денег</h2></div>
+            <Shield size={20} />
+          </div>
+          <input
+            value={grantUsername}
+            onChange={event => setGrantUsername(event.target.value)}
+            placeholder="Username игрока, например bavvarets"
+            autoComplete="off"
+          />
+          <input
+            value={grantAmount}
+            onChange={event => setGrantAmount(event.target.value)}
+            placeholder="Сумма"
+            inputMode="numeric"
+          />
+          <button type="button" onClick={grantMoney} disabled={grantBusy}>
+            {grantBusy ? 'Начисляю…' : 'Начислить деньги'}
+          </button>
+          {grantMessage && <p>{grantMessage}</p>}
+        </section>
       )}
 
       {tab === 'home' && (
