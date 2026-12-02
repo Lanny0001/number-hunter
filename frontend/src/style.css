@@ -3819,3 +3819,22 @@ footer span {
 .business-task p { margin:6px 0 0; font-size:13px; }
 .business-soon-note { color:#8f9cad; font-size:11px; line-height:1.45; }
 @media (max-width:360px) { .business-grid { gap:7px; } .business-card { padding:8px; } }
+
+/* KARTA: BUSINESS MAP WITH CLICKABLE LOCATIONS */
+.business-map-heading{display:flex;flex-direction:column;gap:5px;margin:17px 0 10px}
+.business-map-heading b{font-size:12px;letter-spacing:1.2px;color:#e9c77d}
+.business-map-heading span{font-size:11px;color:#9eacbd;line-height:1.4}
+.business-map{position:relative;width:100%;aspect-ratio:1.48/1;overflow:hidden;border:1px solid rgba(226,190,111,.35);border-radius:17px;background:#172a2c;isolation:isolate}
+.business-map-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.business-map-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(3,10,15,.08),rgba(3,10,15,.25));z-index:1}
+.business-map-pin{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;max-width:76px;padding:3px;border:1px solid rgba(231,189,105,.72);border-radius:10px;background:rgba(13,22,29,.94);box-shadow:0 3px 12px rgba(0,0,0,.55);color:#fff;cursor:pointer}
+.business-map-pin.owned{border-color:#65d99a;background:rgba(9,43,32,.96);box-shadow:0 0 0 2px rgba(101,217,154,.18),0 3px 12px rgba(0,0,0,.55)}
+.business-map-pin-icon{width:28px;height:26px;display:grid;place-items:center}
+.business-map-pin-icon img{max-width:25px;max-height:24px;object-fit:contain}
+.business-map-pin-label{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:7px;line-height:1.15;font-weight:800}
+.business-map-pin-owned{font-size:6px;line-height:1;color:#79e6a9;font-weight:900;letter-spacing:.6px}
+.business-map-legend{display:flex;flex-wrap:wrap;gap:13px;margin:9px 2px 16px;color:#aab4c4;font-size:10px}
+.business-map-legend span{display:flex;align-items:center;gap:6px}
+.business-map-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;background:#e7bd69}
+.business-map-legend .map-legend-owned{background:#65d99a}
+@media(max-width:390px){.business-map{aspect-ratio:1.12/1}.business-map-pin{max-width:62px;padding:2px}.business-map-pin-icon{width:24px;height:22px}.business-map-pin-icon img{max-width:21px;max-height:20px}.business-map-pin-label{max-width:57px;font-size:6px}}
