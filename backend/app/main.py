@@ -62,6 +62,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
 
 SPIN_COST = 50000
+SPIN_RARITY_COSTS = [50000, 100000, 150000, 200000, 250000, 300000]
 LISTING_FEE_PER_HOUR = 0
 MAX_LISTING_HOURS = 720
 TELEGRAM_AUTH_MAX_AGE = 86400
@@ -307,27 +308,38 @@ def generate_plate_code(country, tier=0):
     return generate_plate_code("RU", tier)
 
 
-def generate_plate(country):
-    roll = random.randint(1, 10000)
+def generate_plate(country, rarity_level=0):
+    # Базовые вероятности редкости: 40%, 25%, 17%, 10%, 6%, 2%.
+    weights = [4000, 2500, 1700, 1000, 600, 200]
+    level = max(0, min(int(rarity_level), 5))
 
-    if roll <= 4000:
-        tier = 0
-    elif roll <= 6500:
-        tier = 1
-    elif roll <= 8200:
-        tier = 2
-    elif roll <= 9200:
-        tier = 3
-    elif roll <= 9800:
-        tier = 4
-    else:
-        tier = 5
+    # Каждый следующий режим добавляет лишь 0.5 п.п. к шансу
+    # выбранной редкости и всех более высоких, забирая долю у низших.
+    boost = level * 50
+    if level > 0:
+        lower_total = sum(weights[:level])
+        higher_total = sum(weights[level:])
+        if lower_total and higher_total:
+            weights = [
+                max(0, weight - round(boost * weight / lower_total))
+                if index < level else
+                weight + round(boost * weight / higher_total)
+                for index, weight in enumerate(weights)
+            ]
+
+    roll = random.randint(1, sum(weights))
+    cumulative = 0
+    tier = 0
+    for index, weight in enumerate(weights):
+        cumulative += weight
+        if roll <= cumulative:
+            tier = index
+            break
 
     rarities = [
         "Обычный", "Необычный", "Редкий",
         "Эпический", "Легендарный", "Мифический"
     ]
-
     price_ranges = [
         (10000, 30000),
         (50000, 100000),
@@ -338,7 +350,6 @@ def generate_plate(country):
     ]
 
     minimum, maximum = price_ranges[tier]
-
     return {
         "id": make_id(),
         "code": generate_plate_code(country, tier),
@@ -925,6 +936,7 @@ def migrate_old_save(
 
 class SpinRequest(BaseModel):
     country: str = "RU"
+    rarity_level: int = Field(default=0, ge=0, le=5)
 
 
 @app.post("/api/game/spin")
@@ -940,14 +952,15 @@ def spin_game(
         player = ensure_player(db, telegram_id)
         state = read_state(player)
 
-        if int(state["balance"]) < SPIN_COST:
+        spin_cost = SPIN_RARITY_COSTS[request.rarity_level]
+        if int(state["balance"]) < spin_cost:
             raise HTTPException(status_code=400, detail="Not enough money")
 
-        plate = generate_plate(request.country)
-        state["balance"] -= SPIN_COST
+        plate = generate_plate(request.country, request.rarity_level)
+        state["balance"] -= spin_cost
         state["spins"] = int(state.get("spins", 0)) + 1
         state["xp"] = int(state.get("xp", 0)) + 100
-        state["spin_money_spent"] = int(state.get("spin_money_spent", 0)) + SPIN_COST
+        state["spin_money_spent"] = int(state.get("spin_money_spent", 0)) + spin_cost
         previous_best = state.get("best_plate")
         if not previous_best or int(plate.get("price", 0)) > int(previous_best.get("price", 0)):
             state["best_plate"] = {"id":plate.get("id"),"code":plate.get("code"),"price":int(plate.get("price",0)),"rarity":plate.get("rarity","")}
