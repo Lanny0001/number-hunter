@@ -166,6 +166,22 @@ function CarVisual({ car, plate, large = false }) {
   );
 }
 
+// Имя продавца приходит с backend.
+// Если у игрока нет публичного username, backend передаст имя и фамилию.
+function getListingSellerName(listing) {
+  const sellerName = String(
+    listing?.seller_name ||
+    listing?.seller_username ||
+    ''
+  ).trim();
+
+  if (sellerName) {
+    return sellerName.startsWith('@') ? sellerName : sellerName;
+  }
+
+  return 'Игрок';
+}
+
 function App() {
   const [game, setGame] = useState(getSavedGame() || INITIAL_GAME);
   const [tab, setTab] = useState('home');
@@ -1148,6 +1164,7 @@ function App() {
                     <div className="market-listing-info">
                       <small>ВАШЕ ОБЪЯВЛЕНИЕ</small>
                       <h3>{listing.item_type === 'car' ? getCarName(listing.item) : listing.item.code}</h3>
+                      <span className="market-seller-name">Продавец: {getListingSellerName(listing)}</span>
                       {listing.item_type === 'plate' && <span className="market-rarity">{getCountryName(listing.item.country)} · {listing.item.rarity}</span>}
                       <b className="market-listing-price">{money(listing.price)}</b>
                       <span className="market-time"><Clock size={14} /> Осталось: {formatRemaining(listing.expires_at)}</span>
@@ -1173,6 +1190,7 @@ function App() {
                     <div className="market-listing-info">
                       <small>{listing.item_type === 'car' ? 'АВТОМОБИЛЬ' : 'ГОСУДАРСТВЕННЫЙ НОМЕР'}</small>
                       <h3>{listing.item_type === 'car' ? getCarName(listing.item) : listing.item.code}</h3>
+                      <span className="market-seller-name">Продавец: {getListingSellerName(listing)}</span>
                       {listing.item_type === 'plate' && <span className="market-rarity">{getCountryName(listing.item.country)} · {listing.item.rarity}</span>}
                       <b className="market-listing-price">{money(listing.price)}</b>
                       <span className="market-time"><Clock size={14} /> Осталось: {formatRemaining(listing.expires_at)}</span>
