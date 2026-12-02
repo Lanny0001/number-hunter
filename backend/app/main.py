@@ -2340,7 +2340,7 @@ def upgrade_business(request: BusinessUpgradeRequest, player_id: int = Depends(g
 # --------------------------------------------------
 
 SHOP_PRODUCTS = {
-    "tool_1": {"title":"Инструмент I — новичок","description":"Постоянный доход 2 000 ₽ за задание. Интервал 26 секунд.","stars":25,"kind":"tool","level":1},
+    "tool_1": {"title":"Инструмент I — новичок","description":"Постоянный доход 2 000 ₽ за задание. Интервал 26 секунд.","stars":15,"kind":"tool","level":1},
     "tool_2": {"title":"Инструмент II — мастер","description":"Постоянный доход 3 000 ₽ за задание. Интервал 22 секунды.","stars":50,"kind":"tool","level":2},
     "tool_3": {"title":"Инструмент III — профи","description":"Постоянный доход 4 000 ₽ за задание. Интервал 18 секунд.","stars":100,"kind":"tool","level":3},
     "tool_4": {"title":"Инструмент IV — эксперт","description":"Постоянный доход 5 000 ₽ за задание. Интервал 14 секунд.","stars":100,"kind":"tool","level":4},
