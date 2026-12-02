@@ -2160,7 +2160,7 @@ def purchase_business(request: BusinessBuyRequest, player_id: int = Depends(get_
         state["balance"] = int(state.get("balance",0))-item["price"]
         today = business_day()
         owned.append({"id":item["id"],"name":item["name"],"price":item["price"],
-          "income":item["income"],"image":item["image"],"purchased_at":int(time.time()),
+          "income":item["income"],"business_balance":0,"image":item["image"],"purchased_at":int(time.time()),
           "day":today,"income_paid":False,"tasks":make_business_tasks(player_id,item["id"],today)})
         save_state(db,player_id,state)
         db.commit()
@@ -2183,7 +2183,7 @@ def finish_business_task(request: BusinessTaskRequest, player_id: int = Depends(
         reward = 0
         if all(x.get("completed") for x in item["tasks"]) and not item.get("income_paid"):
             reward = int(item["income"])
-            state["balance"] = int(state.get("balance",0))+reward
+            item["business_balance"] = int(item.get("business_balance",0))+reward
             item["income_paid"] = True
         save_state(db,player_id,state)
         db.commit()
