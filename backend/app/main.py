@@ -750,6 +750,54 @@ def save_my_game(
 
 
 # --------------------------------------------------
+# АДМИН: НАЧИСЛЕНИЕ ДЕНЕГ
+# --------------------------------------------------
+
+class AdminGrantRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    amount: int = Field(gt=0, le=10**12)
+
+
+@app.post("/api/admin/grant")
+def admin_grant_money(
+    request: AdminGrantRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    if not ADMIN_TELEGRAM_ID or str(telegram_id) != ADMIN_TELEGRAM_ID:
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    username = request.username.strip().lstrip("@").lower()
+    if not username:
+        raise HTTPException(status_code=400, detail="Username is required")
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = db.execute(
+            "SELECT * FROM players WHERE LOWER(username) = ?",
+            (username,)
+        ).fetchone()
+
+        if player is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Player not found. Ask the player to open the game first."
+            )
+
+        state = read_state(player)
+        state["balance"] = int(state.get("balance", 0)) + request.amount
+        save_state(db, int(player["telegram_id"]), state)
+        db.commit()
+
+        return {
+            "ok": True,
+            "username": username,
+            "telegram_id": int(player["telegram_id"]),
+            "added": request.amount,
+            "balance": int(state["balance"])
+        }
+
+
+# --------------------------------------------------
 # МИГРАЦИЯ
 # --------------------------------------------------
 
