@@ -222,61 +222,33 @@ def make_id():
 
 
 def random_letters(length, alphabet=LATIN_LETTERS, tier=0):
-    if tier >= 4:
+    # Повторяющиеся буквы остаются редкими даже в дорогих режимах.
+    repeat_chance = {0: 0.0, 1: 0.04, 2: 0.08, 3: 0.14, 4: 0.22, 5: 0.30}.get(tier, 0.0)
+    if length >= 2 and random.random() < repeat_chance:
         letter = random.choice(alphabet)
-        return letter * length
-
-    if tier >= 3 and length == 2:
-        letter = random.choice(alphabet)
-        return letter * 2
-
-    if tier >= 2 and length == 3:
-        letter = random.choice(alphabet)
+        if length == 2:
+            return letter * 2
         other = random.choice(alphabet)
-        return random.choice([
-            letter * 2 + other,
-            letter + other + letter,
-            other + letter * 2
-        ])
-
+        return letter * 2 + other
     return "".join(random.choice(alphabet) for _ in range(length))
-
 
 def generate_plate_code(country, tier=0):
     def digits(count):
-        if tier == 0:
-            return "".join(str(random.randint(0, 9)) for _ in range(count))
-
-        if count == 3:
+        # Шанс получить повторяющийся/узорный цифровой блок.
+        pattern_chance = {0: 0.0, 1: 0.06, 2: 0.12, 3: 0.20, 4: 0.28, 5: 0.36}.get(tier, 0.0)
+        if count >= 2 and random.random() < pattern_chance:
             patterns = {
-                1: ["112", "121", "211", "007", "100", "200"],
-                2: ["007", "101", "202", "303", "505", "707",
-                    "808", "909", "123", "321"],
-                3: ["111", "222", "333", "444", "555", "666",
-                    "777", "888", "999"],
-                4: ["777", "888", "999", "111", "222", "001"],
-                5: ["777", "888", "999", "111", "222"]
+                2: ["11", "22", "77", "88", "99"],
+                3: ["112", "121", "211", "007", "100", "200", "777", "888", "999"],
+                4: ["1100", "1122", "1212", "1001", "1111", "7777", "8888", "9999"],
+                5: ["11223", "12121", "77777", "88888", "99999"]
             }
-            return random.choice(patterns.get(tier, patterns[1]))
-
-        if count == 4:
-            patterns = {
-                1: ["1100", "1122", "1212", "1001"],
-                2: ["1001", "1221", "2002", "2020", "1234", "4321"],
-                3: ["1111", "2222", "7777", "8888", "9999"],
-                4: ["7777", "8888", "9999", "1111"],
-                5: ["7777", "8888", "9999"]
-            }
-            return random.choice(patterns.get(tier, patterns[1]))
-
-        if count == 2 and tier >= 3:
-            digit = random.choice("1789")
-            return digit * 2
-
+            choices = patterns.get(count)
+            if choices:
+                return random.choice(choices)
         return "".join(str(random.randint(0, 9)) for _ in range(count))
 
     if country == "UA":
-        # Современный украинский формат: две буквы, 4 цифры, две буквы.
         ua_letters = "ABCEHIKMOPTX"
         return (
             f"{random_letters(2, alphabet=ua_letters, tier=tier)} "
@@ -285,7 +257,6 @@ def generate_plate_code(country, tier=0):
         )
 
     if country == "RU":
-        # Российский формат: буква, три цифры, две буквы, код региона.
         return (
             f"{random.choice(PLATE_LETTERS)} {digits(3)} "
             f"{random_letters(2, alphabet='АВЕКМНОРСТУХ', tier=tier)} "
@@ -293,11 +264,9 @@ def generate_plate_code(country, tier=0):
         )
 
     if country == "AE":
-        # Формат Абу-Даби: код категории и пять цифр.
         return f"{random.randint(1, 7)} {digits(5)}"
 
     if country == "GE":
-        # Современный грузинский формат: две буквы-три цифры-две буквы.
         return (
             f"{random_letters(2, tier=tier)}-"
             f"{digits(3)}-"
@@ -305,7 +274,6 @@ def generate_plate_code(country, tier=0):
         )
 
     if country == "KZ":
-        # Казахстан: три цифры, три буквы и двухзначный код региона.
         region_codes = [f"{number:02d}" for number in range(1, 21)]
         return (
             f"{digits(3)} "
@@ -314,7 +282,6 @@ def generate_plate_code(country, tier=0):
         )
 
     return generate_plate_code("RU", tier)
-
 
 def generate_plate(country, rarity_level=0, spin_cost=None):
     # Базовые вероятности редкости: 40%, 25%, 17%, 10%, 6%, 2%.
@@ -358,7 +325,7 @@ def generate_plate(country, rarity_level=0, spin_cost=None):
     selected_cost = int(spin_cost or SPIN_RARITY_COSTS[level])
     maximum = max(minimum + 1, min(maximum_prices[tier], int(selected_cost * 1.35)))
     # Немного повышаем шанс красивой комбинации, не меняя выпавшую редкость.
-    code_tier = min(5, tier + 1) if random.random() < 0.12 else tier
+    code_tier = min(5, tier + 1) if random.random() < 0.04 else tier
     code = generate_plate_code(country, code_tier)
 
     import re
