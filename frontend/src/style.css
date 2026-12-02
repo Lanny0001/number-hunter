@@ -3838,3 +3838,36 @@ footer span {
 .business-map-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;background:#e7bd69}
 .business-map-legend .map-legend-owned{background:#65d99a}
 @media(max-width:390px){.business-map{aspect-ratio:1.12/1}.business-map-pin{max-width:62px;padding:2px}.business-map-pin-icon{width:24px;height:22px}.business-map-pin-icon img{max-width:21px;max-height:20px}.business-map-pin-label{max-width:57px;font-size:6px}}
+
+
+/* BUSINESS MAP: half-screen pannable city canvas */
+.business-map-viewport {
+  width: 100%;
+  height: clamp(300px, 50vh, 520px);
+  overflow: auto;
+  position: relative;
+  border-radius: 17px;
+  border: 1px solid rgba(226,190,111,.35);
+  background: #101923;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+  cursor: grab;
+}
+.business-map-viewport::-webkit-scrollbar { display: none; }
+.business-map-viewport:active { cursor: grabbing; }
+.business-map-viewport .business-map {
+  width: 180%;
+  min-width: 680px;
+  aspect-ratio: 1.35 / 1;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+.business-map-viewport .business-map-image { user-select: none; -webkit-user-drag: none; }
+.business-map-viewport .business-map-pin { touch-action: manipulation; }
+@media (max-width: 600px) {
+  .business-map-viewport { height: 50vh; min-height: 300px; max-height: 430px; }
+  .business-map-viewport .business-map { width: 180%; min-width: 660px; aspect-ratio: 1.3 / 1; }
+}
