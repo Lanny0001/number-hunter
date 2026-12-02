@@ -2096,18 +2096,20 @@ useEffect(() => {
           <div className="eyebrow">NUMBER HUNTER · BUSINESS EMPIRE</div><h1>Автомобильный бизнес</h1>
           <p className="business-intro">Покупай предприятия, проходи 3 ежедневные мини-игры и получай доход.</p>
           <div className="business-map-heading"><b>КАРТА ГОРОДА · KARTA</b><span>Нажми на значок предприятия, чтобы открыть его карточку</span></div>
-          <div className="business-map">
-            <img className="business-map-image" src="/businesses/karta.jpeg" alt="Карта города KARTA"/>
-            <div className="business-map-vignette"/>
-            {BUSINESS_ITEMS.map(item => {
-              const owned=businessData.owned.find(x=>x.id===item.id);
-              const [x,y]=BUSINESS_MAP_POSITIONS[item.id-1];
-              return <button key={item.id} className={`business-map-pin ${owned?'owned':''}`} style={{left:x+'%',top:y+'%'}} title={item.name} aria-label={item.name} onClick={()=>setSelectedBusiness({...item,owned})}>
-                <span className="business-map-pin-icon"><img src={`/businesses/${item.image}`} alt=""/></span>
-                <span className="business-map-pin-label">{item.name}</span>
-                {owned && <span className="business-map-pin-owned">ТВОЙ</span>}
-              </button>;
-            })}
+          <div className="business-map-viewport" aria-label="Прокручиваемая карта города">
+            <div className="business-map">
+              <img className="business-map-image" src="/businesses/karta.jpeg" alt="Карта города KARTA"/>
+              <div className="business-map-vignette"/>
+              {BUSINESS_ITEMS.map(item => {
+                const owned=businessData.owned.find(x=>x.id===item.id);
+                const [x,y]=BUSINESS_MAP_POSITIONS[item.id-1];
+                return <button key={item.id} className={`business-map-pin ${owned?'owned':''}`} style={{left:x+'%',top:y+'%'}} title={item.name} aria-label={item.name} onClick={()=>setSelectedBusiness({...item,owned})}>
+                  <span className="business-map-pin-icon"><img src={`/businesses/${item.image}`} alt=""/></span>
+                  <span className="business-map-pin-label">{item.name}</span>
+                  {owned && <span className="business-map-pin-owned">ТВОЙ</span>}
+                </button>;
+              })}
+            </div>
           </div>
           <div className="business-map-legend"><span><i className="map-legend-state"/> Государственные</span><span><i className="map-legend-owned"/> Твои предприятия</span></div>
           {businessError && <div className="starter-note">{businessError}</div>}
