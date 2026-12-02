@@ -388,8 +388,11 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
       const data = await api('/api/businesses/task',{method:'POST',body:JSON.stringify({
         business_id:activeBusinessTask.businessId,task_id:activeBusinessTask.task.id,answer:businessTaskAnswer
       })});
-      setGame(data.game_state); setBusinessData(data); setActiveBusinessTask(null); setBusinessTaskAnswer([]);
-      setNotice(data.reward ? `Все задания пройдены! Дневной доход: ${money(data.reward)}.` : 'Мини-задание выполнено!');
+      setGame(data.game_state); setBusinessData(data);
+      const refreshedOwned = (data.owned || []).find(x => x.id === activeBusinessTask.businessId);
+      if (refreshedOwned) setSelectedBusiness(current => current && current.id === activeBusinessTask.businessId ? {...current,owned:refreshedOwned} : current);
+      setActiveBusinessTask(null); setBusinessTaskAnswer([]);
+      setNotice(data.reward ? `Все задания пройдены! ${money(data.reward)} зачислено на счёт бизнеса.` : 'Мини-задание выполнено!');
     } catch(error) { setBusinessError(error.message || 'Неверное решение'); }
     finally { setBusinessBusy(false); }
   };
