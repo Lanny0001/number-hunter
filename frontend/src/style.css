@@ -1251,55 +1251,65 @@ header {
 
 /* NAVIGATION */
 
-nav {
+nav.bottom-tab-scroller {
   position: fixed;
   z-index: 30;
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
   display: flex;
-  justify-content: space-around;
-  align-items: center;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 7px;
   width: 100%;
   max-width: 760px;
-  padding: 10px 5px calc(10px + env(safe-area-inset-bottom));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  padding: 9px 12px calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid rgba(255,255,255,.09);
-  background: rgba(8, 12, 18, .94);
+  background: rgba(8, 12, 18, .96);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   box-shadow: 0 -10px 35px rgba(0,0,0,.2);
 }
-
-nav button {
+nav.bottom-tab-scroller::-webkit-scrollbar { display:none; }
+nav.bottom-tab-scroller button {
+  flex: 0 0 68px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-width: 0;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: 10px;
+  min-width: 68px;
+  min-height: 58px;
+  padding: 6px 5px;
+  border: 1px solid transparent;
+  border-radius: 13px;
   background: transparent;
-  color: #768292;
+  color: #8290a2;
   font-size: 9px;
-  font-weight: 700;
-  transition: color .2s ease, transform .2s ease;
+  font-weight: 750;
+  white-space: nowrap;
+  transition: color .2s ease, transform .2s ease, background .2s ease;
 }
-
-nav button svg {
-  width: 19px;
-  height: 19px;
+nav.bottom-tab-scroller button svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.1;
   transition: transform .2s ease;
 }
-
-nav button.active {
+nav.bottom-tab-scroller button.active {
   color: var(--gold-light);
+  border-color: rgba(215,179,106,.2);
+  background: linear-gradient(145deg,rgba(215,179,106,.13),rgba(215,179,106,.035));
 }
-
-nav button.active svg {
+nav.bottom-tab-scroller button.active svg {
   filter: drop-shadow(0 0 7px #d7b36a88);
-  transform: translateY(-2px);
+  transform: translateY(-1px) scale(1.06);
 }
 
 /* FOOTER */
