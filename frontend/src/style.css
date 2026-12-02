@@ -4312,3 +4312,10 @@ footer span {
 .profile-donation-card small{color:#d9bd82;font-size:9px;font-weight:900;letter-spacing:1px}
 .profile-donation-card strong{color:#ffe0a0;font-size:22px}
 .profile-donation-card em{color:#9eafc2;font-size:9px;font-style:normal}
+
+.admin-assets-panel{margin-top:20px;padding:16px;border:1px solid rgba(226,190,112,.2);border-radius:16px;background:rgba(222,178,92,.045)}
+.admin-assets-heading{display:flex;align-items:center;gap:9px;margin-bottom:15px;color:#e9cc91;font-size:10px;letter-spacing:1px}
+.admin-asset-button{width:100%;margin:8px 0 15px;min-height:42px}
+.admin-assets-panel .admin-field-label{display:block;margin-top:12px}
+.admin-assets-panel select.admin-input{appearance:auto;color:#eef3fb}
+.admin-assets-panel select.admin-input option{color:#172235;background:#fff}
