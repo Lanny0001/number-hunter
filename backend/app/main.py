@@ -2398,7 +2398,10 @@ SHOP_PRODUCTS = {
 
 class WorkAnswerRequest(BaseModel):
     challenge_id: str = Field(min_length=10, max_length=80)
-    answer: list[int] = Field(min_length=3, max_length=3)
+
+class WorkHitRequest(BaseModel):
+    challenge_id: str = Field(min_length=10, max_length=80)
+    target_id: str = Field(min_length=1, max_length=20)
 
 class ShopInvoiceRequest(BaseModel):
     product_id: str = Field(min_length=1, max_length=30)
@@ -2434,7 +2437,7 @@ def register_stars_webhook():
 
 @app.post("/api/work/challenge")
 def create_work_challenge(telegram_id: int = Depends(get_current_player)):
-    now = int(time.time())
+    now = time.time()
     with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
         player = ensure_player(db, telegram_id)
@@ -2442,8 +2445,8 @@ def create_work_challenge(telegram_id: int = Depends(get_current_player)):
         shop = state.setdefault("shop", {})
         cooldowns = [30, 26, 22, 18, 14]
         level = max(0, min(int(shop.get("tool_level", 0)), 4))
-        wait = max(0, int(state.get("work_next_at", 0)) - now)
-        challenge_wait = max(0, int(state.get("work_challenge_next_at", 0)) - now)
+        wait = max(0, int(state.get("work_next_at", 0)) - int(now))
+        challenge_wait = max(0, int(state.get("work_challenge_next_at", 0)) - int(now))
         wait = max(wait, challenge_wait)
         if wait:
             db.commit()
@@ -2452,29 +2455,61 @@ def create_work_challenge(telegram_id: int = Depends(get_current_player)):
             "SELECT created_at FROM work_challenges WHERE telegram_id=? ORDER BY created_at DESC LIMIT 1",
             (telegram_id,)
         ).fetchone()
-        if recent and now - int(recent["created_at"]) < 2:
-            raise HTTPException(status_code=429, detail="Подожди пару секунд перед новым заданием")
-        symbols = ["🔧","⚙️","🔩","🧰","🪛","🔋","🛞","🚗"]
-        sequence = random.sample(symbols, 3)
-        options = random.sample(symbols, 6)
-        answer = [options.index(symbol) for symbol in sequence]
+        if recent and now - float(recent["created_at"]) < 2:
+            raise HTTPException(status_code=429, detail="Подожди пару секунд перед новой игрой")
+        targets = [
+            {"id":str(i),"x":random.randint(12,88),"y":random.randint(18,78),
+             "spawn_ms":i*1000,"expires_ms":i*1000+900}
+            for i in range(10)
+        ]
         challenge_id = secrets.token_urlsafe(24)
-        challenge = {"sequence":sequence,"options":options,"answer":answer}
+        challenge = {"targets":targets,"hits":[]}
         db.execute(
             "INSERT INTO work_challenges(challenge_id,telegram_id,challenge_json,created_at,expires_at) VALUES(?,?,?,?,?)",
-            (challenge_id,telegram_id,json.dumps(challenge,ensure_ascii=False),now,now+40)
+            (challenge_id,telegram_id,json.dumps(challenge,ensure_ascii=False),now,now+20)
         )
-        state["work_challenge_next_at"] = now + max(8, cooldowns[level] // 2)
+        state["work_challenge_next_at"] = int(now) + max(8, cooldowns[level] // 2)
         save_state(db,telegram_id,state)
         db.execute("DELETE FROM work_challenges WHERE expires_at < ?", (now-3600,))
         db.commit()
-        return {"ok":True,"challenge_id":challenge_id,"sequence":sequence,"options":options,
-                "expires_in":40,"cooldown":cooldowns[level],"tool_level":level}
+        return {"ok":True,"challenge_id":challenge_id,"targets":targets,
+                "started_at":now,"duration_ms":10000,"cooldown":cooldowns[level],"tool_level":level}
+
+
+@app.post("/api/work/hit")
+def hit_work_target(request: WorkHitRequest, telegram_id: int = Depends(get_current_player)):
+    now = time.time()
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute(
+            "SELECT * FROM work_challenges WHERE challenge_id=? AND telegram_id=?",
+            (request.challenge_id,telegram_id)
+        ).fetchone()
+        if not row or int(row["used"]):
+            raise HTTPException(status_code=400,detail="Раунд уже завершён")
+        elapsed_ms = int((now - float(row["created_at"])) * 1000)
+        if elapsed_ms < 0 or elapsed_ms >= 10000:
+            raise HTTPException(status_code=400,detail="Время раунда закончилось")
+        challenge = json.loads(row["challenge_json"])
+        target = next((item for item in challenge["targets"] if item["id"] == request.target_id), None)
+        if not target:
+            raise HTTPException(status_code=400,detail="Цель не найдена")
+        if elapsed_ms < target["spawn_ms"] or elapsed_ms > target["expires_ms"]:
+            raise HTTPException(status_code=400,detail="Цель уже исчезла")
+        if request.target_id in challenge["hits"]:
+            raise HTTPException(status_code=400,detail="Эта цель уже засчитана")
+        challenge["hits"].append(request.target_id)
+        db.execute(
+            "UPDATE work_challenges SET challenge_json=? WHERE challenge_id=?",
+            (json.dumps(challenge,ensure_ascii=False),request.challenge_id)
+        )
+        db.commit()
+        return {"ok":True,"hits":challenge["hits"],"score":len(challenge["hits"])}
 
 
 @app.post("/api/work/claim")
 def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get_current_player)):
-    now = int(time.time())
+    now = time.time()
     with closing(get_db()) as db:
         db.execute("BEGIN IMMEDIATE")
         challenge_row = db.execute(
@@ -2482,35 +2517,36 @@ def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get
             (request.challenge_id,telegram_id)
         ).fetchone()
         if not challenge_row or int(challenge_row["used"]):
-            raise HTTPException(status_code=400,detail="Задание уже использовано или не найдено")
+            raise HTTPException(status_code=400,detail="Раунд уже завершён или не найден")
+        elapsed = now - float(challenge_row["created_at"])
+        if elapsed < 10:
+            raise HTTPException(status_code=400,detail="Раунд ещё не завершён")
+        if elapsed > 20:
+            db.execute("UPDATE work_challenges SET used=1 WHERE challenge_id=?",(request.challenge_id,))
+            db.commit()
+            raise HTTPException(status_code=400,detail="Время раунда истекло")
         db.execute("UPDATE work_challenges SET used=1 WHERE challenge_id=?",(request.challenge_id,))
         challenge = json.loads(challenge_row["challenge_json"])
-        elapsed = now - int(challenge_row["created_at"])
-        if now > int(challenge_row["expires_at"]) or elapsed < 2 or elapsed > 40:
-            db.commit()
-            raise HTTPException(status_code=400,detail="Время задания истекло или ответ отправлен слишком быстро")
-        if request.answer != challenge["answer"]:
-            db.commit()
-            raise HTTPException(status_code=400,detail="Неверная последовательность. Получи новое задание.")
+        hits = min(10, len(set(challenge.get("hits",[]))))
         player = ensure_player(db,telegram_id)
         state = read_state(player)
-        wait = max(0,int(state.get("work_next_at",0))-now)
+        wait = max(0,int(state.get("work_next_at",0))-int(now))
         if wait:
             db.commit()
-            raise HTTPException(status_code=429,detail=f"Следующее задание будет доступно через {wait} сек.")
+            raise HTTPException(status_code=429,detail=f"Следующая игра будет доступна через {wait} сек.")
         shop = state.setdefault("shop",{})
         level = max(0,min(int(shop.get("tool_level",0)),4))
         cooldowns = [30,26,22,18,14]
-        mining_active = int(shop.get("mining_until",0)) > now
+        mining_active = int(shop.get("mining_until",0)) > int(now)
         base_rewards = [1000, 2000, 3000, 4000, 5000]
-        reward = base_rewards[level] * (2 if mining_active else 1)
+        reward = (base_rewards[level] * hits // 10) * (2 if mining_active else 1)
         state["balance"] = int(state.get("balance",0)) + reward
-        state["work_next_at"] = now + cooldowns[level]
+        state["work_next_at"] = int(now) + cooldowns[level]
         state["work_actions"] = int(state.get("work_actions",0)) + 1
         state["work_earned"] = int(state.get("work_earned",0)) + reward
         save_state(db,telegram_id,state)
         db.commit()
-        return {"ok":True,"reward":reward,"cooldown":cooldowns[level],"game_state":state,
+        return {"ok":True,"reward":reward,"hits":hits,"cooldown":cooldowns[level],"game_state":state,
                 "mining_active":mining_active}
 
 
