@@ -287,8 +287,8 @@ def generate_plate_code(country, tier=0):
             f"{random.choice(REGIONS)}"
         )
 
-    if country == "SE":
-        return f"{random_letters(3, tier=tier)} {digits(3)}"
+    if country == "AE":
+        return f"{random.randint(1, 7)} {digits(5)}"
 
     if country == "GE":
         return (
@@ -303,9 +303,6 @@ def generate_plate_code(country, tier=0):
             f"{random_letters(3, tier=tier)} "
             f"{str(random.randint(1, 20)).zfill(2)}"
         )
-
-    if country == "AM":
-        return f"AM {digits(3)} {random_letters(2, tier=tier)}"
 
     return generate_plate_code("RU", tier)
 
@@ -935,7 +932,7 @@ def spin_game(
     request: SpinRequest,
     telegram_id: int = Depends(get_current_player)
 ):
-    if request.country not in {"UA", "RU", "SE", "GE", "KZ", "AM"}:
+    if request.country not in {"UA", "RU", "AE", "GE", "KZ"}:
         raise HTTPException(status_code=400, detail="Invalid country")
 
     with closing(get_db()) as db:
