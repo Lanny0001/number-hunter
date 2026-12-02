@@ -797,6 +797,57 @@ def admin_grant_money(
         }
 
 
+class AdminWithdrawRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    amount: int = Field(gt=0, le=10**12)
+
+
+@app.post("/api/admin/withdraw")
+def admin_withdraw_money(
+    request: AdminWithdrawRequest,
+    telegram_id: int = Depends(get_current_player)
+):
+    if not ADMIN_TELEGRAM_ID or str(telegram_id) != ADMIN_TELEGRAM_ID:
+        raise HTTPException(status_code=403, detail="Admin access required")
+
+    username = request.username.strip().lstrip("@").lower()
+    if not username:
+        raise HTTPException(status_code=400, detail="Username is required")
+
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = db.execute(
+            "SELECT * FROM players WHERE LOWER(username) = ?",
+            (username,)
+        ).fetchone()
+
+        if player is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Player not found. Ask the player to open the game first."
+            )
+
+        state = read_state(player)
+        current_balance = int(state.get("balance", 0))
+        if current_balance < request.amount:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Insufficient balance. Current balance: {current_balance}"
+            )
+
+        state["balance"] = current_balance - request.amount
+        save_state(db, int(player["telegram_id"]), state)
+        db.commit()
+
+        return {
+            "ok": True,
+            "username": username,
+            "telegram_id": int(player["telegram_id"]),
+            "removed": request.amount,
+            "balance": int(state["balance"])
+        }
+
+
 # --------------------------------------------------
 # МИГРАЦИЯ
 # --------------------------------------------------
