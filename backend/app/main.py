@@ -2089,6 +2089,13 @@ class BusinessTaskRequest(BaseModel):
     task_id: str = Field(min_length=1, max_length=10)
     answer: list[int] = Field(min_length=1, max_length=4)
 
+class BusinessAccountRequest(BaseModel):
+    business_id: int = Field(ge=1, le=25)
+    amount: int = Field(gt=0, le=1000000000000000)
+
+class BusinessUpgradeRequest(BaseModel):
+    business_id: int = Field(ge=1, le=25)
+
 def business_day(ts=None):
     return time.strftime("%Y-%m-%d", time.gmtime(ts or time.time()))
 
@@ -2128,6 +2135,11 @@ def business_response(state, confiscated=None):
         public = {k:v for k,v in item.items() if k != "tasks"}
         public["tasks"] = [{k:v for k,v in t.items() if k != "answer"} for t in item.get("tasks",[])]
         public["completed_count"] = sum(1 for t in item.get("tasks",[]) if t.get("completed"))
+        level = int(item.get("upgrade_level",0))
+        public["upgrade_level"] = level
+        public["bonus_percent"] = [0,10,25,40][min(level,3)]
+        public["next_upgrade_cost"] = int(item.get("price",0) * [0.10,0.20,0.30][level]) if level < 3 else 0
+        public["next_upgrade_bonus"] = [10,15,15][level] if level < 3 else 0
         owned.append(public)
     return {"catalog":[{**x,"owned":x["id"] in ids} for x in BUSINESS_CATALOG],
       "owned":owned,"confiscated":confiscated or []}
@@ -2182,13 +2194,66 @@ def finish_business_task(request: BusinessTaskRequest, player_id: int = Depends(
         task["completed"] = True
         reward = 0
         if all(x.get("completed") for x in item["tasks"]) and not item.get("income_paid"):
-            reward = int(item["income"])
+            base_income = int(item["income"])
+            bonus_percent = [0,10,25,40][min(int(item.get("upgrade_level",0)),3)]
+            reward = base_income * (100 + bonus_percent) // 100
             item["business_balance"] = int(item.get("business_balance",0))+reward
             item["income_paid"] = True
         save_state(db,player_id,state)
         db.commit()
         return {"ok":True,"reward":reward,"game_state":state,**business_response(state,confiscated)}
 
+
+@app.post("/api/businesses/account/deposit")
+def deposit_business_account(request: BusinessAccountRequest, player_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db,player_id)
+        state = read_state(player)
+        item = next((x for x in state.get("owned_businesses",[]) if x["id"] == request.business_id),None)
+        if not item: raise HTTPException(status_code=404,detail="Бизнес не найден")
+        if int(state.get("balance",0)) < request.amount:
+            raise HTTPException(status_code=400,detail="Недостаточно денег на основном счёте")
+        state["balance"] = int(state.get("balance",0)) - request.amount
+        item["business_balance"] = int(item.get("business_balance",0)) + request.amount
+        save_state(db,player_id,state)
+        db.commit()
+        return {"ok":True,"game_state":state,**business_response(state)}
+
+@app.post("/api/businesses/account/withdraw")
+def withdraw_business_account(request: BusinessAccountRequest, player_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db,player_id)
+        state = read_state(player)
+        item = next((x for x in state.get("owned_businesses",[]) if x["id"] == request.business_id),None)
+        if not item: raise HTTPException(status_code=404,detail="Бизнес не найден")
+        if int(item.get("business_balance",0)) < request.amount:
+            raise HTTPException(status_code=400,detail="Недостаточно денег на счёте бизнеса")
+        item["business_balance"] = int(item.get("business_balance",0)) - request.amount
+        state["balance"] = int(state.get("balance",0)) + request.amount
+        save_state(db,player_id,state)
+        db.commit()
+        return {"ok":True,"game_state":state,**business_response(state)}
+
+@app.post("/api/businesses/upgrade")
+def upgrade_business(request: BusinessUpgradeRequest, player_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db,player_id)
+        state = read_state(player)
+        item = next((x for x in state.get("owned_businesses",[]) if x["id"] == request.business_id),None)
+        if not item: raise HTTPException(status_code=404,detail="Бизнес не найден")
+        level = int(item.get("upgrade_level",0))
+        if level >= 3: raise HTTPException(status_code=400,detail="Все улучшения уже установлены")
+        cost = int(item.get("price",0) * [0.10,0.20,0.30][level])
+        if int(item.get("business_balance",0)) < cost:
+            raise HTTPException(status_code=400,detail="Недостаточно средств на счёте бизнеса для улучшения")
+        item["business_balance"] = int(item.get("business_balance",0)) - cost
+        item["upgrade_level"] = level + 1
+        save_state(db,player_id,state)
+        db.commit()
+        return {"ok":True,"game_state":state,**business_response(state)}
 
 # --------------------------------------------------
 # КАТАЛОГИ
