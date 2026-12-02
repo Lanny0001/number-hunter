@@ -354,15 +354,58 @@ def generate_plate(country, rarity_level=0):
     # Нижняя граница зависит от выпавшей редкости и выбранного режима.
     # Дорогой режим прокрутки не выдаёт номер дешевле своего минимума.
     minimum = max(MIN_PLATE_PRICES[tier], MIN_PLATE_PRICES[level])
-    # Сохраняем случайный разброс даже когда минимум выбранного режима
-    # выше обычного потолка цены выпавшей редкости.
+    # Случайная базовая цена с нижней границей выбранного режима.
     maximum = max(maximum_prices[tier], minimum * 2)
+    code = generate_plate_code(country, tier)
+
+    # Оцениваем красивые комбинации: повторы цифр и букв повышают цену.
+    compact = "".join(ch for ch in code.upper() if ch.isalnum())
+    digit_groups = [group for group in __import__("re").findall(r"\d+", code)]
+    letter_groups = [group for group in __import__("re").findall(r"[A-ZА-ЯЁ]+", code.upper())]
+    digit_chars = "".join(digit_groups)
+    letter_chars = "".join(letter_groups)
+
+    def repetition_score(value):
+        if not value:
+            return 0.0
+        counts = [value.count(ch) for ch in set(value)]
+        return max(counts) / len(value)
+
+    digit_score = repetition_score(digit_chars)
+    letter_score = repetition_score(letter_chars)
+    repeated_digits = len(digit_chars) >= 2 and len(set(digit_chars)) == 1
+    repeated_letters = len(letter_chars) >= 2 and len(set(letter_chars)) == 1
+
+    # Регион считается подходящим, если его код повторяет цифры номера
+    # или состоит из той же повторяющейся цифры (RU/KZ; для AE — код эмирата).
+    region_match = False
+    if country == "RU":
+        region = code.split()[-1]
+        main_digits = code.split()[1]
+        region_match = len(set(region)) == 1 and region[0] in main_digits and len(set(main_digits)) == 1
+    elif country == "KZ":
+        region = code.split()[-1]
+        main_digits = code.split()[0]
+        region_match = len(set(region)) == 1 and region[0] in main_digits and len(set(main_digits)) == 1
+    elif country == "AE":
+        emirate, plate_digits = code.split()
+        region_match = len(set(plate_digits)) == 1 and emirate == plate_digits[0]
+
+    perfect_combo = repeated_digits and repeated_letters and region_match
+    if perfect_combo:
+        price = random.randint(max(minimum, 80_000_001), max(maximum, 100_000_000))
+    else:
+        pattern_bonus = int((digit_score + letter_score) * 2_000_000)
+        low = minimum + pattern_bonus
+        high = max(maximum, low + 1)
+        price = random.randint(low, high)
+
     return {
         "id": make_id(),
-        "code": generate_plate_code(country, tier),
+        "code": code,
         "country": country,
         "rarity": rarities[tier],
-        "price": random.randint(minimum, maximum)
+        "price": price
     }
 
 
