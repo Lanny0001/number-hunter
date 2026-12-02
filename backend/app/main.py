@@ -63,6 +63,7 @@ ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
 
 SPIN_COST = 50000
 SPIN_RARITY_COSTS = [50000, 100000, 200000, 350000, 600000, 1000000]
+MIN_PLATE_PRICES = [10000, 30000, 70000, 150000, 300000, 600000]
 LISTING_FEE_PER_HOUR = 0
 MAX_LISTING_HOURS = 720
 TELEGRAM_AUTH_MAX_AGE = 86400
@@ -349,16 +350,9 @@ def generate_plate(country, rarity_level=0):
     ]
     # Минимальная стоимость номера по его фактической редкости.
     # Значения проверяются на сервере, а не только в интерфейсе.
-    price_ranges = [
-        (10000, 30000),
-        (30000, 100000),
-        (70000, 500000),
-        (150000, 3000000),
-        (300000, 15000000),
-        (600000, 100000000)
-    ]
-
-    minimum, maximum = price_ranges[tier]
+    maximum_prices = [30000, 100000, 500000, 3000000, 15000000, 100000000]
+    minimum = MIN_PLATE_PRICES[tier]
+    maximum = maximum_prices[tier]
     return {
         "id": make_id(),
         "code": generate_plate_code(country, tier),
