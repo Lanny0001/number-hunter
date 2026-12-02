@@ -2491,20 +2491,18 @@ def hit_work_target(request: WorkHitRequest, telegram_id: int = Depends(get_curr
         if elapsed_ms < 0 or elapsed_ms >= 10000:
             raise HTTPException(status_code=400,detail="Время раунда закончилось")
         challenge = json.loads(row["challenge_json"])
-        target = next((item for item in challenge["targets"] if item["id"] == request.target_id), None)
-        if not target:
-            raise HTTPException(status_code=400,detail="Цель не найдена")
-        if elapsed_ms < target["spawn_ms"] or elapsed_ms > target["expires_ms"]:
-            raise HTTPException(status_code=400,detail="Цель уже исчезла")
-        if request.target_id in challenge["hits"]:
-            raise HTTPException(status_code=400,detail="Эта цель уже засчитана")
-        challenge["hits"].append(request.target_id)
+        clicks = challenge.setdefault("hits", [])
+        if request.target_id in clicks:
+            raise HTTPException(status_code=400,detail="Этот клик уже засчитан")
+        if len(clicks) >= 100:
+            raise HTTPException(status_code=429,detail="Достигнут лимит кликов за раунд")
+        clicks.append(request.target_id)
         db.execute(
             "UPDATE work_challenges SET challenge_json=? WHERE challenge_id=?",
             (json.dumps(challenge,ensure_ascii=False),request.challenge_id)
         )
         db.commit()
-        return {"ok":True,"hits":challenge["hits"],"score":len(challenge["hits"])}
+        return {"ok":True,"hits":clicks,"score":len(clicks)}
 
 
 @app.post("/api/work/claim")
@@ -2527,7 +2525,7 @@ def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get
             raise HTTPException(status_code=400,detail="Время раунда истекло")
         db.execute("UPDATE work_challenges SET used=1 WHERE challenge_id=?",(request.challenge_id,))
         challenge = json.loads(challenge_row["challenge_json"])
-        hits = min(10, len(set(challenge.get("hits",[]))))
+        hits = min(100, len(set(challenge.get("hits",[]))))
         player = ensure_player(db,telegram_id)
         state = read_state(player)
         wait = max(0,int(state.get("work_next_at",0))-int(now))
@@ -2539,7 +2537,7 @@ def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get
         cooldowns = [30,26,22,18,14]
         mining_active = int(shop.get("mining_until",0)) > int(now)
         base_rewards = [1000, 2000, 3000, 4000, 5000]
-        reward = (base_rewards[level] * hits // 10) * (2 if mining_active else 1)
+        reward = hits * 1000
         state["balance"] = int(state.get("balance",0)) + reward
         state["work_next_at"] = int(now) + cooldowns[level]
         state["work_actions"] = int(state.get("work_actions",0)) + 1
