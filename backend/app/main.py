@@ -18,7 +18,7 @@ import uvicorn
 from urllib.parse import parse_qsl
 
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.9.5")
+app = FastAPI(title="NUMBER HUNTER API", version="0.9.6")
 
 app.add_middleware(
     CORSMiddleware,
@@ -68,9 +68,7 @@ ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
 
 SPIN_COST = 50000
 
-# Комиссия за выставление объявлений отключена
 LISTING_FEE_PER_HOUR = 0
-
 MAX_LISTING_HOURS = 720
 TELEGRAM_AUTH_MAX_AGE = 86400
 
@@ -118,8 +116,6 @@ def init_db():
             )
         """)
 
-        # Поля Telegram-профиля.
-        # Добавляются автоматически в существующую базу.
         columns = {
             row["name"]
             for row in db.execute(
@@ -266,14 +262,6 @@ def generate_plate_code(country, tier=0):
 
 
 def generate_plate(country):
-    # ШАНСЫ:
-    # Обычный       — 40%
-    # Необычный     — 25%
-    # Редкий        — 17%
-    # Эпический     — 10%
-    # Легендарный   — 6%
-    # Мифический    — 2%
-
     roll = random.randint(1, 10000)
 
     if roll <= 4000:
@@ -593,7 +581,7 @@ def get_my_profile(telegram_id: int = Depends(get_current_player)):
 
 
 # --------------------------------------------------
-# ЛИДЕРБОРД — ОБЩИЙ РЕЙТИНГ ИГРОКОВ
+# ЛИДЕРБОРД
 # --------------------------------------------------
 
 @app.get("/api/leaderboard")
@@ -655,11 +643,12 @@ def get_leaderboard(
             elif first_name or last_name:
                 player_label = f"{first_name} {last_name}".strip()
             else:
-                player_label = f"Игрок #{str(player_id)[-4:]}"
+                player_label = "Игрок"
 
             leaderboard.append({
                 "rank": position,
                 "player": player_label,
+                "username": username,
                 "balance": int(row["balance"]),
                 "cars_count": len(cars),
                 "plates_count": len(plates),
@@ -961,8 +950,6 @@ def sell_game_item(
         if request.item_type == "car":
             item["plateId"] = None
 
-        # Номер продаётся за 100% стоимости.
-        # Автомобиль продаётся за 50%.
         if request.item_type == "plate":
             payout = int(item.get("price", 0))
         else:
@@ -1091,9 +1078,22 @@ class CreateListingRequest(BaseModel):
 
 
 def listing_to_dict(row):
+    username = (row["seller_username"] or "").strip()
+    first_name = (row["seller_first_name"] or "").strip()
+    last_name = (row["seller_last_name"] or "").strip()
+
+    if username:
+        seller_name = f"@{username}"
+    elif first_name or last_name:
+        seller_name = f"{first_name} {last_name}".strip()
+    else:
+        seller_name = "Игрок"
+
     return {
         "id": row["id"],
         "seller_id": row["seller_id"],
+        "seller_name": seller_name,
+        "seller_username": username,
         "item_type": row["item_type"],
         "item": json.loads(row["item_json"]),
         "price": row["price"],
@@ -1117,15 +1117,30 @@ def get_market_listings(
 
         if item_type:
             rows = db.execute("""
-                SELECT * FROM listings
-                WHERE active = 1 AND expires_at > ? AND item_type = ?
-                ORDER BY created_at DESC
+                SELECT listings.*,
+                       players.username AS seller_username,
+                       players.first_name AS seller_first_name,
+                       players.last_name AS seller_last_name
+                FROM listings
+                LEFT JOIN players
+                    ON players.telegram_id = listings.seller_id
+                WHERE listings.active = 1
+                  AND listings.expires_at > ?
+                  AND listings.item_type = ?
+                ORDER BY listings.created_at DESC
             """, (int(time.time()), item_type)).fetchall()
         else:
             rows = db.execute("""
-                SELECT * FROM listings
-                WHERE active = 1 AND expires_at > ?
-                ORDER BY created_at DESC
+                SELECT listings.*,
+                       players.username AS seller_username,
+                       players.first_name AS seller_first_name,
+                       players.last_name AS seller_last_name
+                FROM listings
+                LEFT JOIN players
+                    ON players.telegram_id = listings.seller_id
+                WHERE listings.active = 1
+                  AND listings.expires_at > ?
+                ORDER BY listings.created_at DESC
             """, (int(time.time()),)).fetchall()
 
         db.commit()
@@ -1371,7 +1386,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.9.5",
+        "version": "0.9.6",
         "database": "sqlite"
     }
 
