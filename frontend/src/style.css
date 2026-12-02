@@ -3791,3 +3791,31 @@ footer span {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* BUSINESS EMPIRE */
+.business-page { padding-bottom: 30px; }
+.business-intro { color: #aab4c4; margin: -4px 0 16px; }
+.business-map-card { position:relative; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:18px; margin:14px 0 18px; background:#101923; }
+.business-map-card img { width:100%; max-height:190px; object-fit:cover; display:block; opacity:.82; }
+.business-map-card div { padding:11px 14px; display:flex; flex-direction:column; gap:3px; }
+.business-map-card span { color:#9aa8b8; font-size:12px; }
+.business-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.business-card { min-width:0; text-align:left; color:inherit; border:1px solid rgba(255,255,255,.1); background:linear-gradient(145deg,#172331,#0d141e); border-radius:15px; padding:11px; display:flex; flex-direction:column; gap:7px; cursor:pointer; }
+.business-card-image { height:76px; display:grid; place-items:center; background:rgba(255,255,255,.045); border-radius:10px; }
+.business-card-image img { max-width:68px; max-height:68px; object-fit:contain; }
+.business-card-number { color:#91a1b5; font-size:9px; letter-spacing:1px; }
+.business-card b { font-size:13px; line-height:1.25; min-height:32px; }
+.business-card-income { color:#72d69a; font-size:11px; font-weight:700; }
+.business-card-open { display:flex; align-items:center; color:#e7bd69; font-size:9px; letter-spacing:.6px; font-weight:800; }
+.business-detail-overlay { position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.78); display:flex; align-items:center; justify-content:center; padding:18px; }
+.business-detail { position:relative; width:min(100%,420px); max-height:88vh; overflow:auto; background:#121d2a; border:1px solid rgba(255,255,255,.14); border-radius:20px; padding:22px; color:#fff; }
+.business-detail>img { display:block; width:90px; height:90px; object-fit:contain; margin:8px auto 15px; }
+.business-detail h2 { margin:6px 0 18px; }
+.business-detail-row { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,.09); font-size:13px; }
+.business-detail-row span { color:#aab4c4; }
+.business-detail-row b { text-align:right; }
+.business-task { background:rgba(225,177,82,.1); border:1px solid rgba(225,177,82,.22); border-radius:12px; padding:13px; margin:16px 0; }
+.business-task p { margin:6px 0 0; font-size:13px; }
+.business-soon-note { color:#8f9cad; font-size:11px; line-height:1.45; }
+@media (max-width:360px) { .business-grid { gap:7px; } .business-card { padding:8px; } }
