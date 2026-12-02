@@ -50,6 +50,34 @@ const INITIAL_GAME = {
   }]
 };
 
+const BUSINESS_ITEMS = [
+  { id:1, name:'Автосалон Premium', price:100000000, income:1800000, image:'icons8-автосалон-50.png', task:'Продай 3 автомобиля клиентам.' },
+  { id:2, name:'Империя подержанных авто', price:180000000, income:2900000, image:'icons8-продажа-машины-50.png', task:'Оформи 5 сделок по обмену авто.' },
+  { id:3, name:'Суперкар-центр', price:450000000, income:6200000, image:'icons8-tesla-model-x-50.png', task:'Подготовь 2 премиальных автомобиля.' },
+  { id:4, name:'Автосервис Pro', price:250000000, income:3900000, image:'icons8-автосервис-80.png', task:'Выполни 4 ремонта.' },
+  { id:5, name:'Тюнинг-ателье', price:320000000, income:4800000, image:'icons8-автосервис-50.png', task:'Установи 3 улучшения на автомобили.' },
+  { id:6, name:'Автомойка Deluxe', price:100000000, income:1700000, image:'icons8-автомойка-50.png', task:'Обслужи 10 автомобилей.' },
+  { id:7, name:'Шиномонтаж 24/7', price:130000000, income:2100000, image:'icons8-колесо-50.png', task:'Замени комплект колёс 5 клиентам.' },
+  { id:8, name:'Магазин автозапчастей', price:210000000, income:3300000, image:'icons8-малый-бизнес-50.png', task:'Продай 8 комплектов запчастей.' },
+  { id:9, name:'Автопрокат', price:280000000, income:4200000, image:'icons8-прокат-автомобилей-64.png', task:'Сдай автомобили в аренду 5 раз.' },
+  { id:10, name:'Таксопарк', price:160000000, income:2600000, image:'icons8-такси-50.png', task:'Выполни 10 поездок.' },
+  { id:11, name:'Гоночная команда', price:900000000, income:11500000, image:'icons8-tesla-model-x-50.png', task:'Заверши 3 гоночных заезда.' },
+  { id:12, name:'Детейлинг-центр', price:350000000, income:5100000, image:'детейлинг.png', task:'Проведи полную полировку 3 авто.' },
+  { id:13, name:'Кузовная мастерская', price:420000000, income:5900000, image:'icons8-авария-50.png', task:'Восстанови 3 повреждённых кузова.' },
+  { id:14, name:'Малярный цех', price:380000000, income:5400000, image:'icons8-автосервис-80.png', task:'Покрась 4 автомобиля.' },
+  { id:15, name:'Эвакуаторная служба', price:190000000, income:3000000, image:'icons8-эвакуатор-50.png', task:'Выполни 6 вызовов эвакуатора.' },
+  { id:16, name:'Автоскупка', price:550000000, income:7200000, image:'icons8-продажа-машины-50.png', task:'Выкупи 3 автомобиля.' },
+  { id:17, name:'Центр автострахования', price:650000000, income:8300000, image:'icons8-страховка-автомобиля-50.png', task:'Оформи 7 страховых полисов.' },
+  { id:18, name:'Мотосалон', price:750000000, income:9400000, image:'icons8-продажа-машины-50.png', task:'Продай 3 мотоцикла.' },
+  { id:19, name:'Грузовой автопарк', price:1200000000, income:14500000, image:'icons8-грузовик-погрузчик-50.png', task:'Выполни 5 грузовых рейсов.' },
+  { id:20, name:'Империя электромобилей', price:1800000000, income:21000000, image:'icons8-tesla-model-x-50.png', task:'Продай 4 электромобиля.' },
+  { id:21, name:'Автокинотеатр', price:2400000000, income:27000000, image:'icons8-малый-бизнес-50.png', task:'Проведи 3 вечерних сеанса.' },
+  { id:22, name:'Топливная сеть', price:3800000000, income:42000000, image:'icons8-автор-50.png', task:'Обслужи 20 заправок автомобилей.' },
+  { id:23, name:'Производство шин', price:5200000000, income:57000000, image:'icons8-колесо-50.png', task:'Выпусти 10 партий шин.' },
+  { id:24, name:'Автологистика', price:12000000000, income:125000000, image:'icons8-грузовик-погрузчик-50.png', task:'Заверши 8 доставок автомобилей.' },
+  { id:25, name:'Мегаавтокомплекс', price:50000000000, income:480000000, image:'icons8-бизнес-структура-50.png', task:'Выполни 5 любых заданий комплекса.' }
+];
+
 const PLATE_LETTERS = ['А', 'В', 'Е', 'К', 'М', 'Н', 'О', 'Р', 'С', 'Т', 'У', 'Х'];
 
 const REGIONS = [
@@ -224,6 +252,7 @@ function App() {
   const [leaderboardError, setLeaderboardError] = useState('');
 
   const [notice, setNotice] = useState('');
+  const [selectedBusiness, setSelectedBusiness] = useState(null);
   const [grantUsername, setGrantUsername] = useState('');
   const [grantAmount, setGrantAmount] = useState('1000000000');
   const [grantBusy, setGrantBusy] = useState(false);
@@ -2018,15 +2047,40 @@ useEffect(() => {
 </div>
       )}
       {tab === 'business' && (
-        <section className="page">
-          <div className="eyebrow">BUSINESS EMPIRE</div>
-          <h1>Бизнесы</h1>
-          <div className="feature">
-            <Briefcase />
-            <b>25 предприятий</b>
-            <p>Покупай бизнесы и получай пассивный доход.</p>
-            <button className="secondary">СКОРО В ИГРЕ</button>
+        <section className="page business-page">
+          <div className="eyebrow">NUMBER HUNTER · BUSINESS EMPIRE</div>
+          <h1>Автомобильный бизнес</h1>
+          <p className="business-intro">25 предприятий города. Выбери бизнес, чтобы посмотреть стоимость, доход и задание.</p>
+          <div className="business-map-card">
+            <img src="/businesses/karta.jpeg" alt="Карта города бизнеса" />
+            <div><b>Карта города · KARTA</b><span>Территория автомобильной империи</span></div>
           </div>
+          <div className="business-grid">
+            {BUSINESS_ITEMS.map(item => (
+              <button className="business-card" key={item.id} onClick={() => setSelectedBusiness(item)}>
+                <span className="business-card-image"><img src={`/businesses/${item.image}`} alt="" /></span>
+                <span className="business-card-number">БИЗНЕС №{item.id}</span>
+                <b>{item.name}</b>
+                <span className="business-card-income">+{money(item.income)} / день</span>
+                <span className="business-card-open">ОТКРЫТЬ БИЗНЕС <ChevronRight size={14} /></span>
+              </button>
+            ))}
+          </div>
+          {selectedBusiness && (
+            <div className="business-detail-overlay" onClick={() => setSelectedBusiness(null)}>
+              <div className="business-detail" onClick={event => event.stopPropagation()}>
+                <button className="modal-close" onClick={() => setSelectedBusiness(null)}><X size={20} /></button>
+                <img src={`/businesses/${selectedBusiness.image}`} alt="" />
+                <div className="eyebrow">BUSINESS №{selectedBusiness.id}</div>
+                <h2>{selectedBusiness.name}</h2>
+                <div className="business-detail-row"><span>Стоимость покупки</span><b>{money(selectedBusiness.price)}</b></div>
+                <div className="business-detail-row"><span>Доход за день</span><b>{money(selectedBusiness.income)}</b></div>
+                <div className="business-task"><b>Мини-задание</b><p>{selectedBusiness.task}</p></div>
+                <p className="business-soon-note">Карточки и изображения подключены. Покупка, начисление дохода и выполнение заданий потребуют отдельного подключения к игровому серверу.</p>
+                <button className="secondary" onClick={() => setSelectedBusiness(null)}>ЗАКРЫТЬ</button>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
