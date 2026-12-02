@@ -2477,6 +2477,12 @@ def create_shop_invoice(request: ShopInvoiceRequest, telegram_id: int = Depends(
         shop = state.setdefault("shop",{})
         if product["kind"] == "tool" and int(product["level"]) != int(shop.get("tool_level",0)) + 1:
             raise HTTPException(status_code=400,detail="Инструменты покупаются по порядку: сначала предыдущий уровень")
+        pending = db.execute(
+            "SELECT 1 FROM shop_orders WHERE telegram_id=? AND product_id=? AND status='pending' AND created_at>?",
+            (telegram_id,request.product_id,int(time.time())-900)
+        ).fetchone()
+        if pending:
+            raise HTTPException(status_code=400,detail="У тебя уже есть неоплаченный счёт на этот товар. Подожди 15 минут или оплати его.")
         order_id = secrets.token_urlsafe(24)
         db.execute(
             "INSERT INTO shop_orders(order_id,telegram_id,product_id,stars,status,created_at) VALUES(?,?,?,?,?,?)",
@@ -2523,6 +2529,7 @@ async def telegram_stars_webhook(request: Request):
         with closing(get_db()) as db:
             order = db.execute("SELECT * FROM shop_orders WHERE order_id=?",(payload,)).fetchone()
         valid = bool(order and order["status"]=="pending"
+                     and int(order["created_at"]) >= int(time.time())-900
                      and int(order["telegram_id"])==int(pre_checkout.get("from",{}).get("id",0))
                      and pre_checkout.get("currency")=="XTR"
                      and int(pre_checkout.get("total_amount",0))==int(order["stars"]))
