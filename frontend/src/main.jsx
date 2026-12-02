@@ -10,7 +10,7 @@ import {
 import './style.css';
 
 const SPIN_COST = 50000;
-const SPIN_RARITY_COSTS = [50000, 100000, 150000, 200000, 250000, 300000];
+const SPIN_RARITY_COSTS = [50000, 100000, 200000, 350000, 600000, 1000000];
 const SPIN_RARITIES = [
   {name:'Обычный',desc:'Стандартные шансы',chance:'+0 п.п.',icon:'⚪'},
   {name:'Необычный',desc:'Небольшой бонус редким',chance:'+0,5 п.п.',icon:'🟢'},
