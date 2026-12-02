@@ -244,6 +244,7 @@ function App() {
   const [selectedCountry, setSelectedCountry] = useState('RU');
   const [selectedRarityLevel, setSelectedRarityLevel] = useState(0);
   const [countryOpen, setCountryOpen] = useState(false);
+  const [rarityOpen, setRarityOpen] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [spinPreview, setSpinPreview] = useState('');
   const [spinResult, setSpinResult] = useState(null);
@@ -1296,19 +1297,45 @@ useEffect(() => {
             </div>
 
             <div className="rarity-selector">
-              <label>УРОВЕНЬ РЕДКОСТИ ПРОКРУТКИ</label>
-              <div className="rarity-options">
-                {SPIN_RARITIES.map((rarity,index) => (
-                  <button type="button" key={rarity.name}
-                    className={selectedRarityLevel===index?'rarity-option selected':'rarity-option'}
-                    onClick={()=>setSelectedRarityLevel(index)}
-                    disabled={spinning || !!spinResult}>
-                    <span className="rarity-option-icon">{rarity.icon}</span>
-                    <span className="rarity-option-name">{rarity.name}</span>
-                    <span className="rarity-option-cost">{money(SPIN_RARITY_COSTS[index])}</span>
-                    <span className="rarity-option-bonus">{rarity.chance}</span>
-                  </button>
-                ))}
+              <label>РЕДКОСТЬ НОМЕРА</label>
+              <div className="country-picker rarity-picker">
+                <button
+                  type="button"
+                  className="country-picker-trigger"
+                  onClick={() => setRarityOpen(prev => !prev)}
+                  disabled={spinning || !!spinResult}
+                  aria-expanded={rarityOpen}
+                >
+                  <span className="country-picker-flag">{SPIN_RARITIES[selectedRarityLevel].icon}</span>
+                  <span className="country-picker-info">
+                    <b>{SPIN_RARITIES[selectedRarityLevel].name}</b>
+                    <small>{money(SPIN_RARITY_COSTS[selectedRarityLevel])} · {SPIN_RARITIES[selectedRarityLevel].chance}</small>
+                  </span>
+                  <ChevronRight className={rarityOpen ? 'country-picker-arrow open' : 'country-picker-arrow'} size={20} />
+                </button>
+
+                {rarityOpen && (
+                  <div className="country-picker-list">
+                    {SPIN_RARITIES.map((rarity,index) => (
+                      <button
+                        type="button"
+                        key={rarity.name}
+                        className={selectedRarityLevel === index ? 'country-picker-option selected' : 'country-picker-option'}
+                        onClick={() => {
+                          setSelectedRarityLevel(index);
+                          setRarityOpen(false);
+                        }}
+                      >
+                        <span className="country-picker-flag">{rarity.icon}</span>
+                        <span className="country-picker-info">
+                          <b>{rarity.name}</b>
+                          <small>{money(SPIN_RARITY_COSTS[index])} · {rarity.chance}</small>
+                        </span>
+                        {selectedRarityLevel === index && <CheckCircle size={18} className="country-picker-check" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <small className="rarity-hint">{SPIN_RARITIES[selectedRarityLevel].desc}. Повышение шанса небольшое; стоимость указана за одну прокрутку.</small>
             </div>
