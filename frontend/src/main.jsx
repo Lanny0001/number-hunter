@@ -741,9 +741,10 @@ useEffect(() => {
   const notifyError = error => alert(error?.message || 'Произошла ошибка');
 
   const spin = async () => {
+    const spinCost = SPIN_RARITY_COSTS[selectedRarityLevel];
     if (spinning || spinResult) return;
-    if (balance < SPIN_COST) {
-      alert(`Недостаточно денег для прокрутки!\n\nСтоимость: ${money(SPIN_COST)}\nВаш баланс: ${money(balance)}`);
+    if (balance < spinCost) {
+      alert(`Недостаточно денег для прокрутки!\\n\\nСтоимость: ${money(spinCost)}\\nВаш баланс: ${money(balance)}`);
       return;
     }
 
