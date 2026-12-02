@@ -357,7 +357,7 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     setWorkElapsedMs(0);
     setWorkTimeLeft(10);
     try {
-      const result = await api('/api/work/challenge');
+      const result = await api('/api/work/challenge', { method: 'POST' });
       if (!result || result.ok !== true || !result.challenge_id || !Array.isArray(result.targets)) {
         setWorkChallenge(null);
         const wait = Number(result?.available_in ?? result?.retry_after ?? 0);
@@ -388,7 +388,7 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
 
   const hitWorkTarget = async () => {
     if (!workChallenge || workElapsedMs >= 10000 || workBusy) return;
-    const clickId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const clickId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     setWorkHitIds(prev => [...prev, clickId]);
     try {
       const result = await api('/api/work/hit', {
