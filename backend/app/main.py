@@ -18,7 +18,7 @@ import uvicorn
 from urllib.parse import parse_qsl
 
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.9.0")
+app = FastAPI(title="NUMBER HUNTER API", version="0.9.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -242,17 +242,25 @@ def generate_plate_code(country, tier=0):
 
 
 def generate_plate(country):
+    # ШАНСЫ ВЫПАДЕНИЯ:
+    # Обычный       — 40%
+    # Необычный     — 25%
+    # Редкий        — 17%
+    # Эпический     — 10%
+    # Легендарный   — 6%
+    # Мифический    — 2%
+
     roll = random.randint(1, 10000)
 
-    if roll <= 6500:
+    if roll <= 4000:
         tier = 0
-    elif roll <= 8700:
+    elif roll <= 6500:
         tier = 1
-    elif roll <= 9600:
+    elif roll <= 8200:
         tier = 2
-    elif roll <= 9900:
+    elif roll <= 9200:
         tier = 3
-    elif roll <= 9990:
+    elif roll <= 9800:
         tier = 4
     else:
         tier = 5
@@ -1224,7 +1232,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.9.0",
+        "version": "0.9.1",
         "database": "sqlite"
     }
 
