@@ -261,6 +261,7 @@ function App() {
   const [activeBusinessTask, setActiveBusinessTask] = useState(null);
   const [businessTaskAnswer, setBusinessTaskAnswer] = useState([]);
   const [businessBusy, setBusinessBusy] = useState(false);
+  const [businessAccountAmount, setBusinessAccountAmount] = useState('1000000');
   const [grantUsername, setGrantUsername] = useState('');
   const [grantAmount, setGrantAmount] = useState('1000000000');
   const [grantBusy, setGrantBusy] = useState(false);
@@ -390,6 +391,34 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
       setGame(data.game_state); setBusinessData(data); setActiveBusinessTask(null); setBusinessTaskAnswer([]);
       setNotice(data.reward ? `Все задания пройдены! Дневной доход: ${money(data.reward)}.` : 'Мини-задание выполнено!');
     } catch(error) { setBusinessError(error.message || 'Неверное решение'); }
+    finally { setBusinessBusy(false); }
+  };
+
+  const runBusinessFinance = async (action) => {
+    if (!selectedBusiness?.owned) return;
+    const amount = Math.floor(Number(businessAccountAmount));
+    if (!Number.isSafeInteger(amount) || amount <= 0) { setBusinessError('Укажи корректную сумму больше нуля'); return; }
+    setBusinessBusy(true); setBusinessError('');
+    try {
+      const data = await api('/api/businesses/account/' + action, {method:'POST',body:JSON.stringify({business_id:selectedBusiness.id,amount})});
+      setGame(data.game_state); setBusinessData(data);
+      const updated = (data.owned || []).find(x => x.id === selectedBusiness.id);
+      if (updated) setSelectedBusiness(current => current ? {...current,owned:updated} : current);
+      setNotice(action === 'deposit' ? 'Деньги переведены на счёт бизнеса.' : 'Деньги сняты со счёта бизнеса.');
+    } catch(error) { setBusinessError(error.message || 'Не удалось выполнить перевод'); }
+    finally { setBusinessBusy(false); }
+  };
+
+  const upgradeBusiness = async () => {
+    if (!selectedBusiness?.owned) return;
+    setBusinessBusy(true); setBusinessError('');
+    try {
+      const data = await api('/api/businesses/upgrade',{method:'POST',body:JSON.stringify({business_id:selectedBusiness.id})});
+      setGame(data.game_state); setBusinessData(data);
+      const updated = (data.owned || []).find(x => x.id === selectedBusiness.id);
+      if (updated) setSelectedBusiness(current => current ? {...current,owned:updated} : current);
+      setNotice('Улучшение установлено! Доход предприятия увеличен.');
+    } catch(error) { setBusinessError(error.message || 'Не удалось улучшить бизнес'); }
     finally { setBusinessBusy(false); }
   };
 
@@ -2123,7 +2152,26 @@ useEffect(() => {
               <img src={`/businesses/${selectedBusiness.image}`} alt=""/><div className="eyebrow">BUSINESS №{selectedBusiness.id}</div><h2>{selectedBusiness.name}</h2>
               <div className="business-detail-row"><span>Стоимость</span><b>{money(selectedBusiness.price)}</b></div>
               <div className="business-detail-row"><span>Дневной доход</span><b>{money(selectedBusiness.income)}</b></div>
-              {selectedBusiness.owned && <div className="business-wallet"><div className="business-wallet-top"><span className="business-wallet-icon">₽</span><span className="business-wallet-label">СЧЁТ ПРЕДПРИЯТИЯ</span><span className="business-wallet-status">АКТИВЕН</span></div><strong>{money(selectedBusiness.owned.business_balance || 0)}</strong><small>Накопленный доход этого бизнеса</small></div>}
+              {selectedBusiness.owned && <>
+                <div className="business-wallet"><div className="business-wallet-top"><span className="business-wallet-icon">₽</span><span className="business-wallet-label">СЧЁТ ПРЕДПРИЯТИЯ</span><span className="business-wallet-status">АКТИВЕН</span></div><strong>{money(selectedBusiness.owned.business_balance || 0)}</strong><small>Накопленный доход этого бизнеса</small></div>
+                <div className="business-finance-panel">
+                  <b>Перевод средств</b>
+                  <input type="number" min="1" value={businessAccountAmount} onChange={e=>setBusinessAccountAmount(e.target.value)} placeholder="Сумма перевода"/>
+                  <div className="business-finance-actions">
+                    <button disabled={businessBusy} onClick={()=>runBusinessFinance('deposit')}>＋ Пополнить</button>
+                    <button disabled={businessBusy} onClick={()=>runBusinessFinance('withdraw')}>↗ Снять</button>
+                  </div>
+                  <small>Пополнение — с основного счёта. Снятие — на основной счёт.</small>
+                </div>
+                <div className="business-upgrade-panel">
+                  <div className="business-upgrade-heading"><b>УЛУЧШЕНИЯ ПРЕДПРИЯТИЯ</b><span>{selectedBusiness.owned.upgrade_level || 0}/3</span></div>
+                  <div className="business-upgrade-meter"><i style={{width:((selectedBusiness.owned.bonus_percent || 0)/40*100)+'%'}}/></div>
+                  <div className="business-upgrade-bonus">+{selectedBusiness.owned.bonus_percent || 0}% к ежедневному доходу</div>
+                  {['I. Развитие','II. Модернизация','III. Премиум-уровень'].map((name,index)=><div className="business-upgrade-row" key={name}><span>{name}</span><b>{index < (selectedBusiness.owned.upgrade_level || 0) ? 'УСТАНОВЛЕНО' : index === (selectedBusiness.owned.upgrade_level || 0) ? money(selectedBusiness.owned.next_upgrade_cost || 0) : 'ЗАКРЫТО'}</b></div>)}
+                  {(selectedBusiness.owned.upgrade_level || 0) < 3 ? <button className="business-upgrade-button" disabled={businessBusy || (selectedBusiness.owned.business_balance || 0) < (selectedBusiness.owned.next_upgrade_cost || 0)} onClick={upgradeBusiness}>{businessBusy?'ОБРАБОТКА...':'УЛУЧШИТЬ · +'.concat(selectedBusiness.owned.next_upgrade_bonus,'%')}</button> : <div className="business-upgrade-max">МАКСИМАЛЬНЫЙ УРОВЕНЬ · +40%</div>}
+                  <small>Улучшения оплачиваются со счёта бизнеса. Максимум 3 уровня и +40% к доходу.</small>
+                </div>
+              </>}
               {selectedBusiness.owned ? <>
                 <div className="business-task"><b>Задания на сегодня · {selectedBusiness.owned.completed_count}/3</b><p>Выполни все три до конца дня. Иначе государство заберёт бизнес без возврата денег.</p></div>
                 <div className="business-owned-tasks">{selectedBusiness.owned.tasks.map(task=><div className="business-task-row" key={task.id}>
