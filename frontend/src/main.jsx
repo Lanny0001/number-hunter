@@ -50,6 +50,8 @@ const INITIAL_GAME = {
   }]
 };
 
+const BUSINESS_MAP_POSITIONS = [[13,19],[29,14],[49,17],[69,13],[86,21],[18,39],[37,34],[58,39],[78,36],[10,59],[29,56],[49,57],[68,57],[88,61],[18,79],[38,76],[58,79],[78,81],[94,43],[43,91],[7,84],[63,25],[91,89],[31,91],[73,94]];
+
 const BUSINESS_ITEMS = [
   { id:1, name:'Автосалон Premium', price:100000000, income:1800000, image:'icons8-автосалон-50.png', task:'Продай 3 автомобиля клиентам.' },
   { id:2, name:'Империя подержанных авто', price:180000000, income:2900000, image:'icons8-продажа-машины-50.png', task:'Оформи 5 сделок по обмену авто.' },
@@ -2093,19 +2095,25 @@ useEffect(() => {
         <section className="page business-page">
           <div className="eyebrow">NUMBER HUNTER · BUSINESS EMPIRE</div><h1>Автомобильный бизнес</h1>
           <p className="business-intro">Покупай предприятия, проходи 3 ежедневные мини-игры и получай доход.</p>
-          <div className="business-map-card"><img src="/businesses/karta.jpeg" alt="Карта KARTA"/><div><b>Карта города · KARTA</b><span>Государственные предприятия и твоя империя</span></div></div>
+          <div className="business-map-heading"><b>КАРТА ГОРОДА · KARTA</b><span>Нажми на значок предприятия, чтобы открыть его карточку</span></div>
+          <div className="business-map">
+            <img className="business-map-image" src="/businesses/karta.jpeg" alt="Карта города KARTA"/>
+            <div className="business-map-vignette"/>
+            {BUSINESS_ITEMS.map(item => {
+              const owned=businessData.owned.find(x=>x.id===item.id);
+              const [x,y]=BUSINESS_MAP_POSITIONS[item.id-1];
+              return <button key={item.id} className={`business-map-pin ${owned?'owned':''}`} style={{left:x+'%',top:y+'%'}} title={item.name} aria-label={item.name} onClick={()=>setSelectedBusiness({...item,owned})}>
+                <span className="business-map-pin-icon"><img src={`/businesses/${item.image}`} alt=""/></span>
+                <span className="business-map-pin-label">{item.name}</span>
+                {owned && <span className="business-map-pin-owned">ТВОЙ</span>}
+              </button>;
+            })}
+          </div>
+          <div className="business-map-legend"><span><i className="map-legend-state"/> Государственные</span><span><i className="map-legend-owned"/> Твои предприятия</span></div>
           {businessError && <div className="starter-note">{businessError}</div>}
           {businessLoading ? <div className="empty"><RefreshCw/><b>Загружаем бизнесы...</b></div> : <>
             <div className="business-summary"><b>Твои предприятия: {businessData.owned.length}</b><span>Каждый день нужно выполнить все 3 задания для каждого бизнеса.</span></div>
-            <div className="business-grid">{BUSINESS_ITEMS.map(item => {
-              const owned=businessData.owned.find(x=>x.id===item.id);
-              return <button className={`business-card ${owned?'business-card-owned':''}`} key={item.id} onClick={()=>setSelectedBusiness({...item,owned})}>
-                <span className="business-card-image"><img src={`/businesses/${item.image}`} alt=""/></span>
-                <span className="business-card-number">{owned?'ТВОЙ БИЗНЕС':'ГОСУДАРСТВЕННЫЙ БИЗНЕС'}</span><b>{item.name}</b>
-                {owned?<span className="business-card-income">{owned.completed_count}/3 заданий · +{money(item.income)} в день</span>:<span className="business-card-price">{money(item.price)}</span>}
-                <span className="business-card-open">{owned?'УПРАВЛЯТЬ':'КУПИТЬ / ПОДРОБНЕЕ'} <ChevronRight size={14}/></span>
-              </button>;
-            })}</div>
+
           </>}
           {selectedBusiness && <div className="business-detail-overlay" onClick={()=>setSelectedBusiness(null)}>
             <div className="business-detail" onClick={e=>e.stopPropagation()}>
