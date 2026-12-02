@@ -26,6 +26,7 @@ const LATIN_LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 
 const tabs = [
   ['home', 'Главная'],
+  ['profile', 'Профиль'],
   ['garage', 'Гараж'],
   ['numbers', 'Номера'],
   ['showroom', 'Автосалон'],
@@ -281,6 +282,18 @@ const [familyMyRank, setFamilyMyRank] = useState(null);
 const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
 
   const { balance = 0, spins = 0, cars = [], plates = [] } = game;
+
+  const totalXp = Number(game.xp || 0);
+  let profileLevel = 1;
+  let xpForNextLevel = 100;
+  let xpIntoLevel = totalXp;
+  while (profileLevel < 1000 && xpIntoLevel >= xpForNextLevel) {
+    xpIntoLevel -= xpForNextLevel;
+    profileLevel += 1;
+    xpForNextLevel = profileLevel * 100;
+  }
+  if (profileLevel === 1000) { xpIntoLevel = 0; xpForNextLevel = 0; }
+  const bestPlate = game.best_plate || [...plates].sort((a,b) => Number(b.price || 0)-Number(a.price || 0))[0] || null;
 
   const getCarName = car => car.name || `${car.brand || ''} ${car.model || ''}`.trim();
   const getCarForPlate = plateId => cars.find(car => String(car.plateId) === String(plateId));
@@ -1197,6 +1210,26 @@ useEffect(() => {
         </main>
       )}
 
+     {tab === 'profile' && (
+        <section className="profile-screen">
+          <div className="profile-hero">
+            <div className="profile-avatar"><Users size={30}/></div>
+            <div className="eyebrow">PLAYER PROFILE</div>
+            <h1>ТВОЙ ПРОФИЛЬ</h1>
+            <div className="profile-level-line"><span>УРОВЕНЬ {profileLevel}</span><b>{totalXp.toLocaleString('ru-RU')} XP</b></div>
+            <div className="profile-xp-track"><i style={{width:(profileLevel===1000?100:Math.min(100,xpIntoLevel/xpForNextLevel*100))+'%'}}/></div>
+            <small>{profileLevel===1000?'МАКСИМАЛЬНЫЙ УРОВЕНЬ':(xpIntoLevel.toLocaleString('ru-RU')+' / '+xpForNextLevel.toLocaleString('ru-RU')+' XP до следующего уровня')}</small>
+          </div>
+          <div className="profile-stat-grid">
+            <div className="profile-stat"><span>🎰</span><small>ПРОКРУЧЕНО НОМЕРОВ</small><strong>{spins.toLocaleString('ru-RU')}</strong></div>
+            <div className="profile-stat"><span>🏆</span><small>ЛУЧШИЙ НОМЕР</small><strong className="profile-best">{bestPlate?.code || '—'}</strong><em>{bestPlate?money(bestPlate.price || 0):'Пока нет'}</em></div>
+            <div className="profile-stat"><span>🎟️</span><small>КОЛЛЕКЦИЯ НОМЕРОВ</small><strong>{plates.length.toLocaleString('ru-RU')}</strong></div>
+            <div className="profile-stat"><span>🚘</span><small>АВТОМОБИЛИ</small><strong>{cars.length.toLocaleString('ru-RU')}</strong></div>
+            <div className="profile-stat profile-stat-wide"><span>💸</span><small>ПОТРАЧЕНО НА ПРОКРУТКИ</small><strong>{money(game.spin_money_spent || spins * SPIN_COST)}</strong></div>
+          </div>
+          <div className="profile-xp-note">За каждую прокрутку номера начисляется <b>100 XP</b>. Всего доступно 1000 уровней.</div>
+        </section>
+      )}
      {tab === 'home' && (
         <>
           <section className="hero">
@@ -2275,6 +2308,7 @@ useEffect(() => {
           >
             {({
               home: <Menu />,
+              profile: <Users />,
               garage: <Car />,
               numbers: <Ticket />,
               showroom: <Store />,
