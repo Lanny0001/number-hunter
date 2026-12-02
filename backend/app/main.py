@@ -329,7 +329,7 @@ def generate_plate(country, rarity_level=0, spin_cost=None):
     code = generate_plate_code(country, code_tier)
 
     import re
-    digit_groups = re.findall(r"\\d+", code)
+    digit_groups = re.findall(r"\d+", code)
     letter_groups = re.findall(r"[A-ZА-ЯЁ]+", code.upper())
     digit_chars = "".join(digit_groups)
     letter_chars = "".join(letter_groups)
