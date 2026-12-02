@@ -253,6 +253,12 @@ function App() {
 
   const [notice, setNotice] = useState('');
   const [selectedBusiness, setSelectedBusiness] = useState(null);
+  const [businessData, setBusinessData] = useState({ catalog: [], owned: [], confiscated: [] });
+  const [businessLoading, setBusinessLoading] = useState(false);
+  const [businessError, setBusinessError] = useState('');
+  const [activeBusinessTask, setActiveBusinessTask] = useState(null);
+  const [businessTaskAnswer, setBusinessTaskAnswer] = useState([]);
+  const [businessBusy, setBusinessBusy] = useState(false);
   const [grantUsername, setGrantUsername] = useState('');
   const [grantAmount, setGrantAmount] = useState('1000000000');
   const [grantBusy, setGrantBusy] = useState(false);
@@ -348,6 +354,41 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     } finally {
       setGrantBusy(false);
     }
+  };
+
+
+  const loadBusinesses = useCallback(async () => {
+    setBusinessLoading(true); setBusinessError('');
+    try {
+      const data = await api('/api/businesses');
+      setBusinessData(data);
+      if (data.confiscated?.length) setNotice('Государство забрало бизнес: ' + data.confiscated.join(', ') + '. Не выполнены 3 задания за день.');
+    } catch (error) { setBusinessError(error.message || 'Ошибка загрузки бизнесов'); }
+    finally { setBusinessLoading(false); }
+  }, [api]);
+
+  const buyBusiness = async item => {
+    if (!window.confirm(`Купить «${item.name}» за ${money(item.price)}?`)) return;
+    setBusinessBusy(true); setBusinessError('');
+    try {
+      const data = await api('/api/businesses/buy',{method:'POST',body:JSON.stringify({business_id:item.id})});
+      setGame(data.game_state); setBusinessData(data); setSelectedBusiness(null);
+      setNotice('Бизнес куплен! Сегодня нужно выполнить все 3 задания.');
+    } catch(error) { setBusinessError(error.message || 'Не удалось купить бизнес'); }
+    finally { setBusinessBusy(false); }
+  };
+
+  const completeBusinessTask = async () => {
+    if (!activeBusinessTask || businessTaskAnswer.length !== activeBusinessTask.task.answer_count) return;
+    setBusinessBusy(true); setBusinessError('');
+    try {
+      const data = await api('/api/businesses/task',{method:'POST',body:JSON.stringify({
+        business_id:activeBusinessTask.businessId,task_id:activeBusinessTask.task.id,answer:businessTaskAnswer
+      })});
+      setGame(data.game_state); setBusinessData(data); setActiveBusinessTask(null); setBusinessTaskAnswer([]);
+      setNotice(data.reward ? `Все задания пройдены! Дневной доход: ${money(data.reward)}.` : 'Мини-задание выполнено!');
+    } catch(error) { setBusinessError(error.message || 'Неверное решение'); }
+    finally { setBusinessBusy(false); }
   };
 
   const refreshProfile = useCallback(async () => {
@@ -510,6 +551,8 @@ const disbandFamily = async () => {
 
   await runFamilyAction('/api/family/disband');
 };
+
+useEffect(() => { if (tab === 'business' && !authLoading && !authError) loadBusinesses(); }, [tab, authLoading, authError, loadBusinesses]);
 
 // Загружаем семью при открытии вкладки
 useEffect(() => {
@@ -2048,42 +2091,59 @@ useEffect(() => {
       )}
       {tab === 'business' && (
         <section className="page business-page">
-          <div className="eyebrow">NUMBER HUNTER · BUSINESS EMPIRE</div>
-          <h1>Автомобильный бизнес</h1>
-          <p className="business-intro">25 предприятий города. Выбери бизнес, чтобы посмотреть стоимость, доход и задание.</p>
-          <div className="business-map-card">
-            <img src="/businesses/karta.jpeg" alt="Карта города бизнеса" />
-            <div><b>Карта города · KARTA</b><span>Территория автомобильной империи</span></div>
-          </div>
-          <div className="business-grid">
-            {BUSINESS_ITEMS.map(item => (
-              <button className="business-card" key={item.id} onClick={() => setSelectedBusiness(item)}>
-                <span className="business-card-image"><img src={`/businesses/${item.image}`} alt="" /></span>
-                <span className="business-card-number">БИЗНЕС №{item.id}</span>
-                <b>{item.name}</b>
-                <span className="business-card-income">+{money(item.income)} / день</span>
-                <span className="business-card-open">ОТКРЫТЬ БИЗНЕС <ChevronRight size={14} /></span>
-              </button>
-            ))}
-          </div>
-          {selectedBusiness && (
-            <div className="business-detail-overlay" onClick={() => setSelectedBusiness(null)}>
-              <div className="business-detail" onClick={event => event.stopPropagation()}>
-                <button className="modal-close" onClick={() => setSelectedBusiness(null)}><X size={20} /></button>
-                <img src={`/businesses/${selectedBusiness.image}`} alt="" />
-                <div className="eyebrow">BUSINESS №{selectedBusiness.id}</div>
-                <h2>{selectedBusiness.name}</h2>
-                <div className="business-detail-row"><span>Стоимость покупки</span><b>{money(selectedBusiness.price)}</b></div>
-                <div className="business-detail-row"><span>Доход за день</span><b>{money(selectedBusiness.income)}</b></div>
-                <div className="business-task"><b>Мини-задание</b><p>{selectedBusiness.task}</p></div>
-                <p className="business-soon-note">Карточки и изображения подключены. Покупка, начисление дохода и выполнение заданий потребуют отдельного подключения к игровому серверу.</p>
-                <button className="secondary" onClick={() => setSelectedBusiness(null)}>ЗАКРЫТЬ</button>
-              </div>
+          <div className="eyebrow">NUMBER HUNTER · BUSINESS EMPIRE</div><h1>Автомобильный бизнес</h1>
+          <p className="business-intro">Покупай предприятия, проходи 3 ежедневные мини-игры и получай доход.</p>
+          <div className="business-map-card"><img src="/businesses/karta.jpeg" alt="Карта KARTA"/><div><b>Карта города · KARTA</b><span>Государственные предприятия и твоя империя</span></div></div>
+          {businessError && <div className="starter-note">{businessError}</div>}
+          {businessLoading ? <div className="empty"><RefreshCw/><b>Загружаем бизнесы...</b></div> : <>
+            <div className="business-summary"><b>Твои предприятия: {businessData.owned.length}</b><span>Каждый день нужно выполнить все 3 задания для каждого бизнеса.</span></div>
+            <div className="business-grid">{BUSINESS_ITEMS.map(item => {
+              const owned=businessData.owned.find(x=>x.id===item.id);
+              return <button className={`business-card ${owned?'business-card-owned':''}`} key={item.id} onClick={()=>setSelectedBusiness({...item,owned})}>
+                <span className="business-card-image"><img src={`/businesses/${item.image}`} alt=""/></span>
+                <span className="business-card-number">{owned?'ТВОЙ БИЗНЕС':'ГОСУДАРСТВЕННЫЙ БИЗНЕС'}</span><b>{item.name}</b>
+                {owned?<span className="business-card-income">{owned.completed_count}/3 заданий · +{money(item.income)} в день</span>:<span className="business-card-price">{money(item.price)}</span>}
+                <span className="business-card-open">{owned?'УПРАВЛЯТЬ':'КУПИТЬ / ПОДРОБНЕЕ'} <ChevronRight size={14}/></span>
+              </button>;
+            })}</div>
+          </>}
+          {selectedBusiness && <div className="business-detail-overlay" onClick={()=>setSelectedBusiness(null)}>
+            <div className="business-detail" onClick={e=>e.stopPropagation()}>
+              <button className="modal-close" onClick={()=>setSelectedBusiness(null)}><X size={20}/></button>
+              <img src={`/businesses/${selectedBusiness.image}`} alt=""/><div className="eyebrow">BUSINESS №{selectedBusiness.id}</div><h2>{selectedBusiness.name}</h2>
+              <div className="business-detail-row"><span>Стоимость</span><b>{money(selectedBusiness.price)}</b></div>
+              <div className="business-detail-row"><span>Дневной доход</span><b>{money(selectedBusiness.income)}</b></div>
+              {selectedBusiness.owned ? <>
+                <div className="business-task"><b>Задания на сегодня · {selectedBusiness.owned.completed_count}/3</b><p>Выполни все три до конца дня. Иначе государство заберёт бизнес без возврата денег.</p></div>
+                <div className="business-owned-tasks">{selectedBusiness.owned.tasks.map(task=><div className="business-task-row" key={task.id}>
+                  <div><b>{task.title}</b><small>{task.completed?'Выполнено':task.description}</small></div>
+                  {task.completed?<span className="business-done">ГОТОВО</span>:<button className="secondary" onClick={()=>{setActiveBusinessTask({businessId:selectedBusiness.id,task});setBusinessTaskAnswer([]);}}>ИГРАТЬ</button>}
+                </div>)}</div>
+              </>:<>
+                <div className="business-task"><b>Правила владения</b><p>После покупки каждый день проходи 3 мини-игры. Если пропустить задания до смены дня, бизнес вернётся государству, а стоимость не возвращается.</p></div>
+                <button className="primary business-buy-button" disabled={businessBusy||balance<selectedBusiness.price} onClick={()=>buyBusiness(selectedBusiness)}>{businessBusy?'ПОКУПКА...':balance<selectedBusiness.price?'НЕДОСТАТОЧНО СРЕДСТВ':`КУПИТЬ ЗА ${money(selectedBusiness.price)}`}</button>
+              </>}
+              <button className="secondary modal-secondary" onClick={()=>setSelectedBusiness(null)}>ЗАКРЫТЬ</button>
             </div>
-          )}
+          </div>}
+          {activeBusinessTask && <div className="business-detail-overlay" onClick={()=>{setActiveBusinessTask(null);setBusinessTaskAnswer([]);}}>
+            <div className="business-detail business-game-modal" onClick={e=>e.stopPropagation()}>
+              <button className="modal-close" onClick={()=>{setActiveBusinessTask(null);setBusinessTaskAnswer([]);}}><X size={20}/></button>
+              <div className="eyebrow">DAILY MINI GAME</div><h2>{activeBusinessTask.task.title}</h2><p>{activeBusinessTask.task.description}</p>
+              <div className="business-game-progress">Выбрано: {businessTaskAnswer.length}/{activeBusinessTask.task.answer_count}</div>
+              <div className="business-game-options">{activeBusinessTask.task.options.map((option,index)=><button key={index} className={businessTaskAnswer.includes(index)?'business-game-option selected':'business-game-option'} onClick={()=>setBusinessTaskAnswer(current=>{
+                if(activeBusinessTask.task.answer_count===1)return [index];
+                if(current.includes(index))return current.filter(x=>x!==index);
+                if(current.length>=activeBusinessTask.task.answer_count)return current;
+                return [...current,index];
+              })}><span>{index+1}</span>{option}</button>)}</div>
+              <p className="business-game-hint">{activeBusinessTask.task.answer_count>1?'Нажимай элементы в правильной последовательности.':'Выбери один подходящий инструмент.'}</p>
+              <button className="primary" disabled={businessBusy||businessTaskAnswer.length!==activeBusinessTask.task.answer_count} onClick={completeBusinessTask}>{businessBusy?'ПРОВЕРКА...':'ПРОВЕРИТЬ РЕШЕНИЕ'}</button>
+              <button className="secondary modal-secondary" onClick={()=>setBusinessTaskAnswer([])}>СБРОСИТЬ ВЫБОР</button>
+            </div>
+          </div>}
         </section>
       )}
-
       {plateModal && selectedPlate && (
         <div className="plate-modal-overlay" onClick={closeModals}>
           <div className="plate-modal" onClick={event => event.stopPropagation()}>
