@@ -395,7 +395,7 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
         method: 'POST',
         body: JSON.stringify({ challenge_id: workChallenge.challenge_id, target_id: clickId })
       });
-      setWorkHitIds(Array.from({ length: Number(result.score || 0) }, (_, index) => String(index)));
+      setWorkHitIds(prev => Array.from({ length: Math.max(prev.length, Number(result.score || 0)) }, (_, index) => String(index)));
     } catch (error) {
       setWorkHitIds(prev => prev.filter(id => id !== clickId));
       setWorkMessage(error.message || 'Не удалось засчитать клик');
