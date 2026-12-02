@@ -32,7 +32,8 @@ const tabs = [
   ['market', 'Рынок'],
   ['leaderboard', 'Лидеры'],
   ['family', 'Семьи'],
-  ['business', 'Бизнес']
+  ['business', 'Бизнес'],
+  ['admin', 'Админ-панель']
 ];
 
 const INITIAL_GAME = {
@@ -292,6 +293,29 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
       setGrantUsername('');
     } catch (error) {
       setGrantMessage(error.message || 'Не удалось начислить деньги');
+    } finally {
+      setGrantBusy(false);
+    }
+  };
+
+  const withdrawMoney = async () => {
+    const username = grantUsername.trim().replace(/^@/, '');
+    const amount = Number(grantAmount);
+    if (!username || !Number.isSafeInteger(amount) || amount <= 0) {
+      setGrantMessage('Проверь username и сумму');
+      return;
+    }
+    setGrantBusy(true);
+    setGrantMessage('');
+    try {
+      const result = await api('/api/admin/withdraw', {
+        method: 'POST',
+        body: JSON.stringify({ username, amount })
+      });
+      setGrantMessage(`Снято ${money(result.removed)} у игрока @${result.username}. Новый баланс: ${money(result.balance)}`);
+      setGrantUsername('');
+    } catch (error) {
+      setGrantMessage(error.message || 'Не удалось снять деньги');
     } finally {
       setGrantBusy(false);
     }
@@ -1011,12 +1035,13 @@ useEffect(() => {
         </div>
       )}
 
-      {String(telegramId) === ADMIN_ID && (
+      {tab === 'admin' && String(telegramId) === ADMIN_ID && (
         <section className="spin-card" style={{ margin: '16px' }}>
           <div className="section-head">
-            <div><small className="eyebrow">АДМИНИСТРАТОР</small><h2>Начисление денег</h2></div>
+            <div><small className="eyebrow">ТОЛЬКО ДЛЯ АДМИНИСТРАТОРА</small><h2>Админ-панель</h2></div>
             <Shield size={20} />
           </div>
+          <p>Управление балансом игроков</p>
           <input
             value={grantUsername}
             onChange={event => setGrantUsername(event.target.value)}
@@ -1029,14 +1054,19 @@ useEffect(() => {
             placeholder="Сумма"
             inputMode="numeric"
           />
-          <button type="button" onClick={grantMoney} disabled={grantBusy}>
-            {grantBusy ? 'Начисляю…' : 'Начислить деньги'}
-          </button>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <button type="button" onClick={grantMoney} disabled={grantBusy}>
+              {grantBusy ? 'Обработка…' : 'Начислить деньги'}
+            </button>
+            <button type="button" className="secondary" onClick={withdrawMoney} disabled={grantBusy}>
+              {grantBusy ? 'Обработка…' : 'Снять деньги'}
+            </button>
+          </div>
           {grantMessage && <p>{grantMessage}</p>}
         </section>
       )}
 
-      {tab === 'home' && (
+     {tab === 'home' && (
         <>
           <section className="hero">
             <div className="eyebrow">SEASON 01 · THE HUNT</div>
@@ -2036,7 +2066,7 @@ useEffect(() => {
       )}
 
       <nav>
-        {tabs.map(([id, label]) => (
+        {tabs.filter(([id]) => id !== 'admin' || String(telegramId) === ADMIN_ID).map(([id, label]) => (
           <button
             className={tab === id ? 'active' : ''}
             onClick={() => { setTab(id); setPendingPlateId(null); }}
@@ -2050,7 +2080,8 @@ useEffect(() => {
               market: <Store />,
               leaderboard: <Trophy />,
               family: <Users />,
-              business: <Briefcase />
+              business: <Briefcase />,
+              admin: <Shield />
             })[id]}
             <span>{label}</span>
           </button>
