@@ -223,7 +223,7 @@ def make_id():
 
 def random_letters(length, alphabet=LATIN_LETTERS, tier=0):
     # Повторяющиеся буквы остаются редкими даже в дорогих режимах.
-    repeat_chance = {0: 0.0, 1: 0.04, 2: 0.08, 3: 0.14, 4: 0.22, 5: 0.30}.get(tier, 0.0)
+    repeat_chance = {0: 0.02, 1: 0.06, 2: 0.12, 3: 0.20, 4: 0.30, 5: 0.40}.get(tier, 0.02)
     if length >= 2 and random.random() < repeat_chance:
         letter = random.choice(alphabet)
         if length == 2:
@@ -235,7 +235,7 @@ def random_letters(length, alphabet=LATIN_LETTERS, tier=0):
 def generate_plate_code(country, tier=0):
     def digits(count):
         # Шанс получить повторяющийся/узорный цифровой блок.
-        pattern_chance = {0: 0.0, 1: 0.06, 2: 0.12, 3: 0.20, 4: 0.28, 5: 0.36}.get(tier, 0.0)
+        pattern_chance = {0: 0.03, 1: 0.10, 2: 0.18, 3: 0.28, 4: 0.38, 5: 0.48}.get(tier, 0.03)
         if count >= 2 and random.random() < pattern_chance:
             patterns = {
                 2: ["11", "22", "77", "88", "99"],
@@ -325,7 +325,7 @@ def generate_plate(country, rarity_level=0, spin_cost=None):
     selected_cost = int(spin_cost or SPIN_RARITY_COSTS[level])
     maximum = max(minimum + 1, min(maximum_prices[tier], int(selected_cost * 1.35)))
     # Немного повышаем шанс красивой комбинации, не меняя выпавшую редкость.
-    code_tier = min(5, tier + 1) if random.random() < 0.04 else tier
+    code_tier = min(5, tier + 1) if random.random() < 0.08 else tier
     code = generate_plate_code(country, code_tier)
 
     import re
