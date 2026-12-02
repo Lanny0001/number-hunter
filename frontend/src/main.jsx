@@ -276,6 +276,8 @@ function App() {
   const [businessAccountAmount, setBusinessAccountAmount] = useState('1000000');
   const [grantUsername, setGrantUsername] = useState('');
   const [grantAmount, setGrantAmount] = useState('1000000000');
+  const [grantDonationStars, setGrantDonationStars] = useState('100');
+  const [grantToolLevel, setGrantToolLevel] = useState('1');
   const [grantBusy, setGrantBusy] = useState(false);
   const [grantMessage, setGrantMessage] = useState('');
   const [workChallenge, setWorkChallenge] = useState(null);
@@ -493,6 +495,31 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     }
   };
 
+
+  const grantAdminAssets = async kind => {
+    const username = grantUsername.trim().replace(/^@/, '');
+    const donation_stars = kind === 'stars' ? Number(grantDonationStars) : 0;
+    const tool_level = kind === 'tool' ? Number(grantToolLevel) : 0;
+    if (!username || (kind === 'stars' && (!Number.isSafeInteger(donation_stars) || donation_stars <= 0))) {
+      setGrantMessage('Укажи username и корректное количество Stars');
+      return;
+    }
+    setGrantBusy(true);
+    setGrantMessage('');
+    try {
+      const result = await api('/api/admin/grant-assets', {
+        method: 'POST',
+        body: JSON.stringify({ username, donation_stars, tool_level })
+      });
+      setGrantMessage(kind === 'stars'
+        ? `Выдано ${donation_stars} ⭐ игроку @${result.username}. Донат-баланс: ${result.donation_balance} ⭐`
+        : `Выдан инструмент уровня ${result.tool_level} игроку @${result.username}.`);
+    } catch (error) {
+      setGrantMessage(error.message || 'Не удалось выдать предмет');
+    } finally {
+      setGrantBusy(false);
+    }
+  };
 
   const loadBusinesses = useCallback(async () => {
     setBusinessLoading(true); setBusinessError('');
@@ -1322,6 +1349,24 @@ useEffect(() => {
                 <Wallet size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'СНЯТЬ ДЕНЬГИ'}
               </button>
             </div>
+            <div className="admin-assets-panel">
+              <div className="admin-assets-heading"><Sparkles size={18} /><b>БОНУСЫ И ПРЕДМЕТЫ</b></div>
+              <label className="admin-field-label">ВЫДАТЬ ДОНАТ-БАЛАНС (STARS)</label>
+              <input className="admin-input" value={grantDonationStars} onChange={event => setGrantDonationStars(event.target.value)} inputMode="numeric" placeholder="100" />
+              <button type="button" className="admin-add-button admin-asset-button" onClick={() => grantAdminAssets('stars')} disabled={grantBusy}>
+                <PlusCircle size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'ВЫДАТЬ STARS'}
+              </button>
+              <label className="admin-field-label">ВЫДАТЬ ИНСТРУМЕНТ РАБОТЫ</label>
+              <select className="admin-input" value={grantToolLevel} onChange={event => setGrantToolLevel(event.target.value)}>
+                <option value="1">Инструмент I — 2 000 ₽ за задание</option>
+                <option value="2">Инструмент II — 3 000 ₽ за задание</option>
+                <option value="3">Инструмент III — 4 000 ₽ за задание</option>
+                <option value="4">Инструмент IV — 5 000 ₽ за задание</option>
+              </select>
+              <button type="button" className="admin-add-button admin-asset-button" onClick={() => grantAdminAssets('tool')} disabled={grantBusy}>
+                <PlusCircle size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'ВЫДАТЬ ИНСТРУМЕНТ'}
+              </button>
+            </div>
             {grantMessage && <div className="admin-result"><CheckCircle size={17} /><span>{grantMessage}</span></div>}
           </section>
 
@@ -1398,10 +1443,10 @@ useEffect(() => {
           <section className="shop-products">
             <h2>Инструменты работы</h2>
             {[
-              {id:'tool_1',icon:'🔧',name:'Инструмент I — новичок',desc:'2 000 ₽ за задание · интервал 26 сек.',price:50},
-              {id:'tool_2',icon:'🛠️',name:'Инструмент II — мастер',desc:'3 000 ₽ за задание · интервал 22 сек.',price:100},
-              {id:'tool_3',icon:'⚙️',name:'Инструмент III — профи',desc:'4 000 ₽ за задание · интервал 18 сек.',price:150},
-              {id:'tool_4',icon:'🏆',name:'Инструмент IV — эксперт',desc:'5 000 ₽ за задание · интервал 14 сек.',price:250}
+              {id:'tool_1',icon:'🔧',name:'Инструмент I — новичок',desc:'2 000 ₽ за задание · интервал 26 сек.',price:100},
+              {id:'tool_2',icon:'🛠️',name:'Инструмент II — мастер',desc:'3 000 ₽ за задание · интервал 22 сек.',price:150},
+              {id:'tool_3',icon:'⚙️',name:'Инструмент III — профи',desc:'4 000 ₽ за задание · интервал 18 сек.',price:250},
+              {id:'tool_4',icon:'🏆',name:'Инструмент IV — эксперт',desc:'5 000 ₽ за задание · интервал 14 сек.',price:350}
             ].map(item=>(
               <div className="shop-product" key={item.id}>
                 <div className="shop-product-icon">{item.icon}</div>
@@ -1413,9 +1458,9 @@ useEffect(() => {
             ))}
             <h2>Зелья и усиления</h2>
             {[
-              {id:'luck_2',icon:'🍀',name:'Зелье удачи ×2',desc:'Удваивает шансы редких номеров на 1 час',price:100},
-              {id:'luck_3',icon:'🌟',name:'Зелье удачи ×3',desc:'Утраивает шансы редких номеров на 1 час',price:150},
-              {id:'mining_2',icon:'⛏️',name:'Зелье добычи ×2',desc:'Удваивает награду за работу на 1 час',price:250}
+              {id:'luck_2',icon:'🍀',name:'Зелье удачи ×2',desc:'Удваивает шансы редких номеров на 1 час',price:150},
+              {id:'luck_3',icon:'🌟',name:'Зелье удачи ×3',desc:'Утраивает шансы редких номеров на 1 час',price:250},
+              {id:'mining_2',icon:'⛏️',name:'Зелье добычи ×2',desc:'Удваивает награду за работу на 1 час',price:350}
             ].map(item=>(
               <div className="shop-product" key={item.id}>
                 <div className="shop-product-icon">{item.icon}</div>
