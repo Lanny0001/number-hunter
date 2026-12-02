@@ -18,7 +18,7 @@ import uvicorn
 from urllib.parse import parse_qsl
 
 
-app = FastAPI(title="NUMBER HUNTER API", version="0.9.2")
+app = FastAPI(title="NUMBER HUNTER API", version="0.9.3")
 
 app.add_middleware(
     CORSMiddleware,
@@ -826,7 +826,12 @@ def sell_game_item(
         if request.item_type == "car":
             item["plateId"] = None
 
-        payout = int(item.get("price", 0)) // 2
+        # Номер продаётся государству за 100% стоимости.
+        # Автомобиль по-прежнему продаётся за 50%.
+        if request.item_type == "plate":
+            payout = int(item.get("price", 0))
+        else:
+            payout = int(item.get("price", 0)) // 2
 
         if payout <= 0:
             raise HTTPException(
@@ -1235,7 +1240,7 @@ def health():
     return {
         "status": "ok",
         "project": "NUMBER HUNTER",
-        "version": "0.9.2",
+        "version": "0.9.3",
         "database": "sqlite"
     }
 
