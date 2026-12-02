@@ -2299,7 +2299,7 @@ useEffect(() => {
         </div>
       )}
 
-      <nav>
+      <nav className="bottom-tab-scroller">
         {tabs.filter(([id]) => id !== 'admin' || String(telegramId) === ADMIN_ID).map(([id, label]) => (
           <button
             className={tab === id ? 'active' : ''}
