@@ -1507,7 +1507,54 @@ def get_my_family(telegram_id: int = Depends(get_current_player)):
         if not family:
             return {"ok": True, "family": None}
         return family_response(db, family)
+# --------------------------------------------------
+# РЕЙТИНГ СЕМЕЙ ПО БОГАТСТВУ
+# --------------------------------------------------
 
+@app.get("/api/family/leaderboard")
+def family_leaderboard(telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        rows = db.execute("""
+            SELECT
+                f.id,
+                f.name,
+                f.treasury,
+                f.upgrade_level,
+                f.leader_id,
+                COUNT(fm.telegram_id) AS members_count
+            FROM families f
+            LEFT JOIN family_members fm ON fm.family_id = f.id
+            GROUP BY f.id
+            ORDER BY f.treasury DESC, f.created_at ASC
+            LIMIT 100
+        """).fetchall()
+
+        my_family = get_player_family(db, telegram_id)
+        my_family_id = int(my_family["id"]) if my_family else None
+
+        result = []
+        my_rank = None
+
+        for index, row in enumerate(rows, start=1):
+            item = {
+                "rank": index,
+                "id": row["id"],
+                "name": row["name"],
+                "treasury": row["treasury"],
+                "upgrade_level": row["upgrade_level"],
+                "members_count": row["members_count"],
+                "is_my_family": row["id"] == my_family_id
+            }
+            result.append(item)
+
+            if item["is_my_family"]:
+                my_rank = index
+
+        return {
+            "ok": True,
+            "families": result,
+            "my_rank": my_rank
+        }
 
 # --------------------------------------------------
 # СОЗДАНИЕ СЕМЬИ
