@@ -401,15 +401,25 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
       if (webApp?.openInvoice) {
         webApp.openInvoice(invoice.invoice_url, async status => {
           if (status === 'paid') {
-            try {
-              const profile = await api('/api/player/me');
-              if (profile.game_state) setGame(profile.game_state);
-              setNotice('Покупка оплачена. Товар активирован!');
-            } catch (error) {
-              setNotice('Оплата прошла. Перезапусти игру, чтобы обновить товар.');
+            let confirmed = false;
+            for (let attempt = 0; attempt < 8; attempt++) {
+              try {
+                const payment = await api(`/api/shop/status?order_id=${encodeURIComponent(invoice.order_id)}`);
+                if (payment.status === 'paid') {
+                  const profile = await api('/api/player/me');
+                  if (profile.game_state) setGame(profile.game_state);
+                  setNotice('Покупка оплачена. Товар активирован!');
+                  confirmed = true;
+                  break;
+                }
+              } catch (error) {}
+              await new Promise(resolve => setTimeout(resolve, 1000));
             }
+            if (!confirmed) setNotice('Платёж принят Telegram. Активация задерживается — обнови игру чуть позже.');
           } else if (status === 'failed') {
             setNotice('Telegram не смог обработать оплату.');
+          } else if (status === 'cancelled') {
+            setNotice('Оплата отменена.');
           }
           setShopBusy('');
         });
