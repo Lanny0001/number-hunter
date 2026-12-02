@@ -5,7 +5,7 @@ import {
   Car, Ticket, Store, Users, Briefcase, Wallet,
   ChevronRight, Menu, Shield, X, CheckCircle,
   Search, Coins, Sparkles, RefreshCw, Clock,
-  Tag, PlusCircle
+  Tag, PlusCircle, Trophy, Crown, Medal
 } from 'lucide-react';
 import './style.css';
 
@@ -30,6 +30,7 @@ const tabs = [
   ['numbers', 'Номера'],
   ['showroom', 'Автосалон'],
   ['market', 'Рынок'],
+  ['leaderboard', 'Лидеры'],
   ['family', 'Семьи'],
   ['business', 'Бизнес']
 ];
@@ -200,6 +201,11 @@ function App() {
   const [marketPrice, setMarketPrice] = useState('');
   const [marketHours, setMarketHours] = useState('24');
   const [marketBusy, setMarketBusy] = useState(false);
+
+  const [leaderboard, setLeaderboard] = useState(null);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [leaderboardError, setLeaderboardError] = useState('');
+
   const [notice, setNotice] = useState('');
 
   const { balance = 0, spins = 0, cars = [], plates = [] } = game;
@@ -253,6 +259,20 @@ function App() {
       setMarketLoading(false);
     }
   }, [api, marketCategory]);
+
+  const loadLeaderboard = useCallback(async () => {
+    setLeaderboardLoading(true);
+    setLeaderboardError('');
+
+    try {
+      const data = await api('/api/leaderboard?limit=100');
+      setLeaderboard(data);
+    } catch (error) {
+      setLeaderboardError(error.message);
+    } finally {
+      setLeaderboardLoading(false);
+    }
+  }, [api]);
 
   useEffect(() => {
     let active = true;
@@ -329,6 +349,12 @@ function App() {
   useEffect(() => {
     if (tab === 'market' && !authLoading && !authError) loadMarket(marketCategory);
   }, [tab, marketCategory, authLoading, authError, loadMarket]);
+
+  useEffect(() => {
+    if (tab === 'leaderboard' && !authLoading && !authError) {
+      loadLeaderboard();
+    }
+  }, [tab, authLoading, authError, loadLeaderboard]);
 
   const categories = ['Все', ...new Set(catalog.map(car => car.category).filter(Boolean))];
   const filteredCatalog = catalog.filter(car => {
@@ -1162,6 +1188,153 @@ function App() {
         </section>
       )}
 
+      {tab === 'leaderboard' && (
+        <section className="page leaderboard-page">
+          <div className="leaderboard-hero">
+            <div className="eyebrow">NUMBER HUNTER · CHAMPIONS</div>
+            <div className="leaderboard-title-row">
+              <div>
+                <h1>ЗАЛ СЛАВЫ</h1>
+                <p>Самые богатые охотники NUMBER HUNTER.</p>
+              </div>
+              <div className="leaderboard-trophy">
+                <Trophy size={38} />
+              </div>
+            </div>
+            <div className="leaderboard-total">
+              <span>ВСЕГО ИГРОКОВ</span>
+              <b>{leaderboard?.total_players ?? '—'}</b>
+            </div>
+          </div>
+
+          {leaderboardLoading && (
+            <div className="empty">
+              <RefreshCw size={28} />
+              <b>Загружаем рейтинг...</b>
+              <p>Собираем результаты игроков.</p>
+            </div>
+          )}
+
+          {!leaderboardLoading && leaderboardError && (
+            <div className="empty">
+              <Shield size={30} />
+              <b>Не удалось загрузить рейтинг</b>
+              <p>{leaderboardError}</p>
+              <button className="primary" onClick={loadLeaderboard}>
+                <RefreshCw size={17} /> ПОВТОРИТЬ
+              </button>
+            </div>
+          )}
+
+          {!leaderboardLoading && !leaderboardError && leaderboard && (
+            <>
+              {leaderboard.my_position && (
+                <div className="leaderboard-my-position">
+                  <div className="leaderboard-my-icon"><Crown size={24} /></div>
+                  <div className="leaderboard-my-info">
+                    <small>ТВОЁ МЕСТО В РЕЙТИНГЕ</small>
+                    <b>#{leaderboard.my_position.rank}</b>
+                  </div>
+                  <div className="leaderboard-my-balance">
+                    <small>ТВОЙ БАЛАНС</small>
+                    <b>{money(leaderboard.my_position.balance)}</b>
+                  </div>
+                </div>
+              )}
+
+              {leaderboard.players?.length >= 1 && (
+                <div className="leaderboard-podium">
+                  <div className="leaderboard-section-title">
+                    <Trophy size={20} /> ТОП ИГРОКОВ
+                  </div>
+                  <div className="leaderboard-top-three">
+                    {leaderboard.players.slice(0, 3).map((player, index) => {
+                      const placeClass = ['first', 'second', 'third'][index];
+                      const PlaceIcon = index === 0 ? Crown : Medal;
+
+                      return (
+                        <div className={`leaderboard-podium-card ${placeClass}`} key={player.rank}>
+                          <div className="leaderboard-place-icon">
+                            <PlaceIcon size={index === 0 ? 27 : 23} />
+                          </div>
+                          <div className="leaderboard-place-number">#{player.rank}</div>
+                          <b>{player.player}</b>
+                          <strong>{money(player.balance)}</strong>
+                          <small>{player.cars_count} авто · {player.plates_count} ном.</small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="leaderboard-list-heading">
+                <div>
+                  <div className="eyebrow">GLOBAL RANKING</div>
+                  <h2>Рейтинг игроков</h2>
+                </div>
+                <button
+                  className="market-refresh"
+                  onClick={loadLeaderboard}
+                  disabled={leaderboardLoading}
+                  title="Обновить рейтинг"
+                >
+                  <RefreshCw size={18} />
+                </button>
+              </div>
+
+              {leaderboard.players?.length > 0 ? (
+                <div className="leaderboard-list">
+                  {leaderboard.players.map(player => (
+                    <div
+                      className={`leaderboard-player ${player.is_me ? 'is-me' : ''}`}
+                      key={player.rank}
+                    >
+                      <div className={`leaderboard-rank ${player.rank <= 3 ? `rank-${player.rank}` : ''}`}>
+                        {player.rank <= 3
+                          ? player.rank === 1
+                            ? <Crown size={19} />
+                            : <Medal size={19} />
+                          : player.rank}
+                      </div>
+
+                      <div className="leaderboard-player-info">
+                        <b>
+                          {player.player}
+                          {player.is_me && <span className="leaderboard-you">ВЫ</span>}
+                        </b>
+                        <small>
+                          <Car size={13} /> {player.cars_count}
+                          <Ticket size={13} /> {player.plates_count}
+                          <Sparkles size={13} /> {player.spins}
+                        </small>
+                      </div>
+
+                      <div className="leaderboard-player-balance">
+                        <b>{money(player.balance)}</b>
+                        <small>БАЛАНС</small>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="empty">
+                  <Trophy size={30} />
+                  <b>Пока нет игроков</b>
+                  <p>Рейтинг появится, когда игроки начнут играть.</p>
+                </div>
+              )}
+
+              {leaderboard.total_players > leaderboard.players.length && (
+                <div className="leaderboard-more">
+                  Показаны первые {leaderboard.players.length} из {leaderboard.total_players} игроков.
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
       {tab === 'family' && (
         <section className="page">
           <div className="eyebrow">CREW & CHAMPIONSHIP</div><h1>Семьи</h1>
@@ -1252,16 +1425,21 @@ function App() {
             key={id}
           >
             {({
-              home: <Menu />, garage: <Car />, numbers: <Ticket />,
-              showroom: <Store />, market: <Store />,
-              family: <Users />, business: <Briefcase />
+              home: <Menu />,
+              garage: <Car />,
+              numbers: <Ticket />,
+              showroom: <Store />,
+              market: <Store />,
+              leaderboard: <Trophy />,
+              family: <Users />,
+              business: <Briefcase />
             })[id]}
             <span>{label}</span>
           </button>
         ))}
       </nav>
 
-      <footer>NUMBER HUNTER <span>· TELEGRAM BUILD 0.8</span></footer>
+      <footer>NUMBER HUNTER <span>· TELEGRAM BUILD 0.9.5</span></footer>
     </div>
   );
 }
