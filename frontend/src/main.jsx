@@ -1350,10 +1350,8 @@ useEffect(() => {
               </button>
             </div>
             {grantMessage && <div className="admin-result"><CheckCircle size={17} /><span>{grantMessage}</span></div>}
-          </section>
 
-          <section className="admin-balance-card admin-assets-standalone">
-            <div className="admin-assets-panel">
+            <div className="admin-assets-panel" style={{marginTop: 24}}>
               <div className="admin-assets-heading"><Sparkles size={18} /><b>БОНУСЫ И ПРЕДМЕТЫ</b></div>
               <label className="admin-field-label">ВЫДАТЬ ДОНАТ-БАЛАНС (STARS)</label>
               <input className="admin-input" value={grantDonationStars} onChange={event => setGrantDonationStars(event.target.value)} inputMode="numeric" placeholder="100" />
@@ -1372,6 +1370,7 @@ useEffect(() => {
               </button>
             </div>
           </section>
+
 
           <div className="admin-warning">
             <Shield size={16} />
