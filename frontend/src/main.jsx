@@ -224,6 +224,15 @@ function App() {
 
   const [notice, setNotice] = useState('');
 
+// FAMILY SYSTEM
+const [family, setFamily] = useState(null);
+const [familyLoading, setFamilyLoading] = useState(false);
+const [familyBusy, setFamilyBusy] = useState(false);
+const [familyError, setFamilyError] = useState('');
+const [familyName, setFamilyName] = useState('');
+const [familyInvite, setFamilyInvite] = useState('');
+const [familyDeposit, setFamilyDeposit] = useState('');
+
   const { balance = 0, spins = 0, cars = [], plates = [] } = game;
 
   const getCarName = car => car.name || `${car.brand || ''} ${car.model || ''}`.trim();
@@ -262,6 +271,157 @@ function App() {
     if (profile.game_state) setGame(profile.game_state);
     return profile;
   }, [api]);
+
+  // ==================== FAMILY SYSTEM ====================
+
+const loadFamily = useCallback(async () => {
+  setFamilyLoading(true);
+  setFamilyError('');
+
+  try {
+    const data = await api('/api/family');
+    setFamily(data.family || null);
+  } catch (error) {
+    setFamilyError(error.message || 'Не удалось загрузить семью');
+  } finally {
+    setFamilyLoading(false);
+  }
+}, [api]);
+
+const runFamilyAction = async (path, payload = {}) => {
+  setFamilyBusy(true);
+  setFamilyError('');
+
+  try {
+    const response = await api(path, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (response.game_state) {
+      setGame(response.game_state);
+    }
+
+    if (response.family) {
+      setFamily(response.family);
+    } else {
+      await loadFamily();
+    }
+
+    if (!response.game_state) {
+      await refreshProfile();
+    }
+
+    return response;
+  } catch (error) {
+    setFamilyError(error.message || 'Произошла ошибка');
+    return null;
+  } finally {
+    setFamilyBusy(false);
+  }
+};
+
+const createFamily = async () => {
+  const name = familyName.trim();
+
+  if (!name) {
+    setFamilyError('Введи название семьи');
+    return;
+  }
+
+  const result = await runFamilyAction('/api/family/create', { name });
+
+  if (result) setFamilyName('');
+};
+
+const joinFamily = async () => {
+  const invite_code = familyInvite.trim().toUpperCase();
+
+  if (!invite_code) {
+    setFamilyError('Введи код приглашения');
+    return;
+  }
+
+  const result = await runFamilyAction('/api/family/join', { invite_code });
+
+  if (result) setFamilyInvite('');
+};
+
+const leaveFamily = async () => {
+  if (!window.confirm('Точно покинуть семью?')) return;
+  await runFamilyAction('/api/family/leave');
+};
+
+const depositToFamily = async () => {
+  const amount = Number(familyDeposit);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    setFamilyError('Введи корректную сумму');
+    return;
+  }
+
+  const result = await runFamilyAction('/api/family/deposit', { amount });
+
+  if (result) setFamilyDeposit('');
+};
+
+const refreshFamilyInvite = async () => {
+  setFamilyBusy(true);
+  setFamilyError('');
+
+  try {
+    const response = await api('/api/family/invite/refresh', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+
+    if (response.invite_code) {
+      setFamily(current =>
+        current ? { ...current, invite_code: response.invite_code } : current
+      );
+    }
+  } catch (error) {
+    setFamilyError(error.message || 'Не удалось обновить приглашение');
+  } finally {
+    setFamilyBusy(false);
+  }
+};
+
+const upgradeFamily = async () => {
+  if (!window.confirm('Купить улучшение семьи за средства казны?')) return;
+  await runFamilyAction('/api/family/upgrade');
+};
+
+const kickFamilyMember = async telegram_id => {
+  if (!window.confirm('Исключить участника из семьи?')) return;
+  await runFamilyAction('/api/family/kick', { telegram_id });
+};
+
+const changeFamilyRole = async (telegram_id, role) => {
+  await runFamilyAction('/api/family/role', { telegram_id, role });
+};
+
+const transferFamilyLeadership = async telegram_id => {
+  if (!window.confirm('Передать этому участнику руководство семьёй?')) return;
+  await runFamilyAction('/api/family/transfer', { telegram_id });
+};
+
+const disbandFamily = async () => {
+  if (!window.confirm(
+    'Распустить семью? Казна не возвращается. Это действие нельзя отменить.'
+  )) return;
+
+  await runFamilyAction('/api/family/disband');
+};
+
+// Загружаем семью при открытии вкладки
+useEffect(() => {
+  if (tab === 'family' && !authLoading && !authError) {
+    loadFamily();
+  }
+}, [tab, authLoading, authError, loadFamily]);
+
+// ================== END FAMILY SYSTEM ==================
 
   const loadMarket = useCallback(async (type = marketCategory) => {
     setMarketLoading(true);
@@ -1353,18 +1513,359 @@ function App() {
         </section>
       )}
 
-      {tab === 'family' && (
-        <section className="page">
-          <div className="eyebrow">CREW & CHAMPIONSHIP</div><h1>Семьи</h1>
-          <div className="feature">
-            <Shield /><b>Создай свою команду</b>
-            <p>Семейные ранги, казна, улучшения и еженедельные чемпионаты.</p>
-            <button className="secondary">СКОРО В ИГРЕ</button>
-          </div>
-        </section>
-      )}
+{tab === 'family' && (
+  <section className="page family-page">
+    <div className="eyebrow">NUMBER HUNTER · FAMILY SYSTEM</div>
+    <h1>Семьи</h1>
 
-      {tab === 'business' && (
+    {familyError && (
+      <div className="starter-note">
+        <Shield size={17} />
+        <span>{familyError}</span>
+        <button
+          className="modal-close"
+          onClick={() => setFamilyError('')}
+          aria-label="Закрыть"
+        >
+          <X size={16} />
+        </button>
+      </div>
+    )}
+
+    {familyLoading ? (
+      <div className="empty">
+        <RefreshCw size={30} />
+        <b>Загружаем семейные данные...</b>
+      </div>
+    ) : !family ? (
+      <>
+        <div className="feature family-feature">
+          <Shield size={34} />
+          <b>Создай свою семью</b>
+          <p>
+            Объединяй игроков, собирай общую казну, развивай семью
+            и приглашай друзей.
+          </p>
+          <div className="family-price">
+            Стоимость создания: <b>100 000 000 ₽</b>
+          </div>
+        </div>
+
+        <div className="family-panel">
+          <div className="eyebrow">NEW FAMILY</div>
+          <h2>Создать семью</h2>
+          <input
+            className="market-input"
+            value={familyName}
+            onChange={event => setFamilyName(event.target.value)}
+            placeholder="Название семьи"
+            maxLength={32}
+          />
+          <button
+            className="primary"
+            onClick={createFamily}
+            disabled={familyBusy || !familyName.trim()}
+          >
+            <PlusCircle size={18} />
+            {familyBusy ? 'СОЗДАНИЕ...' : 'СОЗДАТЬ СЕМЬЮ'}
+          </button>
+        </div>
+
+        <div className="family-panel">
+          <div className="eyebrow">JOIN FAMILY</div>
+          <h2>Вступить в семью</h2>
+          <input
+            className="market-input"
+            value={familyInvite}
+            onChange={event => setFamilyInvite(event.target.value.toUpperCase())}
+            placeholder="Код приглашения"
+            maxLength={8}
+          />
+          <button
+            className="secondary"
+            onClick={joinFamily}
+            disabled={familyBusy || !familyInvite.trim()}
+          >
+            <Users size={18} />
+            {familyBusy ? 'ПОДКЛЮЧЕНИЕ...' : 'ВСТУПИТЬ'}
+          </button>
+        </div>
+      </>
+    ) : (
+      <>
+        <div className="family-hero">
+          <div className="family-emblem">
+            <Shield size={38} />
+          </div>
+          <div className="eyebrow">YOUR FAMILY</div>
+          <h2>{family.name}</h2>
+          <span className="family-role">
+            {family.role === 'leader'
+              ? '👑 Глава семьи'
+              : family.role === 'deputy'
+                ? '⭐ Заместитель'
+                : 'Участник'}
+          </span>
+          <div className="family-member-count">
+            <Users size={16} />
+            {family.member_count} / {family.max_members} участников
+          </div>
+        </div>
+
+        <div className="family-stats">
+          <div className="family-stat">
+            <small>КАЗНА СЕМЬИ</small>
+            <b>{money(family.treasury)}</b>
+          </div>
+          <div className="family-stat">
+            <small>ОБЩИЙ БАЛАНС</small>
+            <b>{money(family.aggregate_balance)}</b>
+          </div>
+          <div className="family-stat">
+            <small>УРОВЕНЬ</small>
+            <b>{family.upgrade_level}</b>
+          </div>
+        </div>
+
+        <div className="family-panel">
+          <div className="eyebrow">INVITATION</div>
+          <h2>Приглашение в семью</h2>
+          <div className="family-invite-code">
+            <b>{family.invite_code}</b>
+            <button
+              className="secondary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(family.invite_code);
+                  setNotice('Код приглашения скопирован!');
+                } catch {
+                  window.prompt('Скопируй код приглашения:', family.invite_code);
+                }
+              }}
+            >
+              <CheckCircle size={16} /> КОПИРОВАТЬ
+            </button>
+          </div>
+
+          {(family.role === 'leader' || family.role === 'deputy') && (
+            <button
+              className="secondary"
+              onClick={refreshFamilyInvite}
+              disabled={familyBusy}
+            >
+              <RefreshCw size={16} /> ОБНОВИТЬ КОД
+            </button>
+          )}
+        </div>
+
+        <div className="family-panel">
+          <div className="eyebrow">FAMILY TREASURY</div>
+          <h2>Пополнить казну</h2>
+          <p>Переведи часть личного баланса в общую казну семьи.</p>
+          <input
+            className="market-input"
+            type="number"
+            min="1"
+            value={familyDeposit}
+            onChange={event => setFamilyDeposit(event.target.value)}
+            placeholder="Сумма пополнения"
+          />
+          <button
+            className="primary"
+            onClick={depositToFamily}
+            disabled={familyBusy || !familyDeposit}
+          >
+            <Wallet size={18} />
+            {familyBusy ? 'ПЕРЕВОД...' : 'ПОПОЛНИТЬ КАЗНУ'}
+          </button>
+        </div>
+
+        <div className="family-panel">
+          <div className="eyebrow">FAMILY DEVELOPMENT</div>
+          <h2>Улучшения семьи</h2>
+          <div className="family-upgrade">
+            <div>
+              <small>ТЕКУЩИЙ УРОВЕНЬ</small>
+              <b>{family.upgrade_level}</b>
+            </div>
+            <div>
+              <small>СЛЕДУЮЩЕЕ УЛУЧШЕНИЕ</small>
+              <b>
+                {family.next_upgrade_cost
+                  ? money(family.next_upgrade_cost)
+                  : 'МАКСИМУМ'}
+              </b>
+            </div>
+          </div>
+
+          {family.role === 'leader' && family.next_upgrade_cost && (
+            <button
+              className="primary"
+              onClick={upgradeFamily}
+              disabled={familyBusy || family.treasury < family.next_upgrade_cost}
+            >
+              <Sparkles size={18} />
+              {familyBusy ? 'УЛУЧШЕНИЕ...' : 'УЛУЧШИТЬ СЕМЬЮ'}
+            </button>
+          )}
+
+          {family.role === 'leader' &&
+            family.next_upgrade_cost &&
+            family.treasury < family.next_upgrade_cost && (
+              <small className="prize-choice-note">
+                В казне недостаточно средств.
+              </small>
+            )}
+        </div>
+
+        <div className="family-panel">
+          <div className="eyebrow">YOUR CREW</div>
+          <h2>Участники семьи</h2>
+
+          <div className="family-members">
+            {(family.members || []).map(member => {
+              const isMe =
+                String(member.telegram_id) === String(telegramId);
+
+              const canKick =
+                !isMe &&
+                (
+                  family.role === 'leader' ||
+                  (
+                    family.role === 'deputy' &&
+                    member.role === 'member'
+                  )
+                );
+
+              return (
+                <div
+                  className="family-member"
+                  key={member.telegram_id}
+                >
+                  <div className="family-member-avatar">
+                    {member.role === 'leader'
+                      ? <Crown size={20} />
+                      : member.role === 'deputy'
+                        ? <Medal size={20} />
+                        : <Users size={20} />}
+                  </div>
+
+                  <div className="family-member-info">
+                    <b>
+                      {member.name || member.username || 'Игрок'}
+                      {isMe ? ' (Вы)' : ''}
+                    </b>
+                    <small>
+                      {member.username
+                        ? `@${String(member.username).replace(/^@/, '')}`
+                        : `ID: ${member.telegram_id}`}
+                    </small>
+                    <small>
+                      {member.role === 'leader'
+                        ? 'Глава семьи'
+                        : member.role === 'deputy'
+                          ? 'Заместитель'
+                          : 'Участник'}
+                    </small>
+                  </div>
+
+                  <div className="family-member-balance">
+                    {money(member.balance)}
+                  </div>
+
+                  {!isMe && family.role === 'leader' &&
+                    member.role !== 'leader' && (
+                      <div className="family-member-actions">
+                        <button
+                          className="secondary"
+                          disabled={familyBusy}
+                          onClick={() =>
+                            changeFamilyRole(
+                              member.telegram_id,
+                              member.role === 'deputy'
+                                ? 'member'
+                                : 'deputy'
+                            )
+                          }
+                        >
+                          {member.role === 'deputy'
+                            ? 'СНЯТЬ РАНГ'
+                            : 'ЗАМЕСТИТЕЛЬ'}
+                        </button>
+
+                        <button
+                          className="secondary"
+                          disabled={familyBusy}
+                          onClick={() =>
+                            transferFamilyLeadership(member.telegram_id)
+                          }
+                        >
+                          ПЕРЕДАТЬ ГЛАВЕНСТВО
+                        </button>
+                      </div>
+                    )}
+
+                  {canKick && (
+                    <button
+                      className="family-kick"
+                      disabled={familyBusy}
+                      onClick={() =>
+                        kickFamilyMember(member.telegram_id)
+                      }
+                    >
+                      ИСКЛЮЧИТЬ
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="family-panel">
+          <div className="eyebrow">FAMILY HISTORY</div>
+          <h2>История семьи</h2>
+
+          {family.history?.length ? (
+            <div className="family-history">
+              {family.history.map(item => (
+                <div className="family-history-item" key={item.id}>
+                  <b>{item.actor || 'Система'}</b>
+                  <span>{item.action}</span>
+                  {item.details && <small>{item.details}</small>}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p>История семьи пока пуста.</p>
+          )}
+        </div>
+
+        <div className="family-danger-zone">
+          <div className="eyebrow">FAMILY MANAGEMENT</div>
+
+          <button
+            className="secondary"
+            onClick={leaveFamily}
+            disabled={familyBusy}
+          >
+            ПОКИНУТЬ СЕМЬЮ
+          </button>
+
+          {family.role === 'leader' && (
+            <button
+              className="family-disband"
+              onClick={disbandFamily}
+              disabled={familyBusy}
+            >
+              РАСПУСТИТЬ СЕМЬЮ
+            </button>
+          )}
+        </div>
+      </>
+    )}
+  </section>
+)}
         <section className="page">
           <div className="eyebrow">BUSINESS EMPIRE</div><h1>Бизнесы</h1>
           <div className="feature">
