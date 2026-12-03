@@ -226,7 +226,7 @@ function getCarPhotoModelCandidates(model = '') {
     if (normalized && !candidates.some(item => item.toLowerCase() === normalized.toLowerCase())) candidates.push(normalized);
   };
   // Drop generation codes, trim levels and marketing suffixes when exact lookup misses.
-  add(clean.replace(/\s+(E\\d{2}|F\\d{2}|G\\d{2}|R\\d{2}|C\\d{2}|W\\d{3})$/i, ''));
+  add(clean.replace(/\s+(E\d{2}|F\d{2}|G\d{2}|R\d{2}|C\d{2}|W\d{3})$/i, ''));
   add(clean.replace(/\s+(GTI|GT|GTS|Turbo S|Type R|STI|QV|Sport|Vogue|Travel|RS|S|R|Evo)$/i, ''));
   add(clean.split(' ').slice(0, 2).join(' '));
   add(clean.split(' ')[0]);
