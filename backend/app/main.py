@@ -2559,10 +2559,18 @@ def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get
 # BATTLE PASS: СЕЗОН «ОХОТА ЗА ЛЕГЕНДОЙ»
 # --------------------------------------------------
 BATTLE_PASS_TASKS = [
-    {"id":"login","title":"Зайди в игру","description":"Открой боевой пропуск сегодня","goal":1,"xp":100},
-    {"id":"spins","title":"Охотник за номерами","description":"Сделай 3 прокрутки номеров","goal":3,"xp":250},
-    {"id":"work","title":"На заработках","description":"Заверши 1 раунд кликера","goal":1,"xp":250},
-    {"id":"clicks","title":"Быстрые пальцы","description":"Сделай 20 кликов в кликере","goal":20,"xp":400},
+    {"id":"login","title":"Ежедневный охотник","description":"Зайди в игру сегодня","progress_key":"login","goal":1,"xp":100},
+    {"id":"spins","title":"Первая охота","description":"Сделай 3 прокрутки номеров","progress_key":"spins","goal":3,"xp":250},
+    {"id":"spins10","title":"Коллекционер номеров","description":"Сделай 10 прокруток номеров","progress_key":"spins","goal":10,"xp":500},
+    {"id":"work","title":"На заработках","description":"Заверши 1 раунд кликера","progress_key":"work","goal":1,"xp":250},
+    {"id":"work3","title":"Рабочая смена","description":"Заверши 3 раунда кликера","progress_key":"work","goal":3,"xp":600},
+    {"id":"clicks","title":"Быстрые пальцы","description":"Сделай 20 кликов в кликере","progress_key":"clicks","goal":20,"xp":400},
+    {"id":"clicks75","title":"Мастер кликов","description":"Сделай 75 кликов в кликере","progress_key":"clicks","goal":75,"xp":900},
+    {"id":"clicks150","title":"Кликер-марафон","description":"Сделай 150 кликов в кликере","progress_key":"clicks","goal":150,"xp":1400},
+    {"id":"pro_spins","title":"PRO: легендарная охота","description":"Сделай 20 прокруток номеров","progress_key":"spins","goal":20,"xp":1800,"premium":True},
+    {"id":"pro_work","title":"PRO: без перерыва","description":"Заверши 6 раундов кликера","progress_key":"work","goal":6,"xp":1600,"premium":True},
+    {"id":"pro_clicks","title":"PRO: стальные пальцы","description":"Сделай 250 кликов в кликере","progress_key":"clicks","goal":250,"xp":2200,"premium":True},
+    {"id":"pro_combo","title":"PRO: полный марафон","description":"Сделай 30 прокруток и 10 раундов кликера","progress_key":"pro_combo","goal":40,"xp":3000,"premium":True},
 ]
 def battle_pass_xp_required(level):
     return 200 + (max(1, min(100, int(level))) - 1) * 10
@@ -2621,7 +2629,7 @@ def battle_pass_payload(state):
         "xp":xp,"level":level,"xp_into_level":xp-floor_xp,
         "xp_for_next":next_xp-floor_xp,"xp_to_next":max(0,next_xp-xp),
         "premium":bool(bp.get("premium",False)),"daily_date":daily["date"],
-        "tasks":[{**task,"progress":min(task["goal"],int(daily["progress"].get(task["id"],0))),
+        "tasks":[{**task,"progress":min(task["goal"],int(daily["progress"].get(task.get("progress_key",task["id"]),0))),
                   "claimed":task["id"] in daily.get("claimed",[])} for task in BATTLE_PASS_TASKS],
         "rewards":[{"level":i,"xp_required":battle_pass_total_xp(i),
                     "free":battle_pass_reward(i,False),"premium":battle_pass_reward(i,True),
@@ -2677,10 +2685,12 @@ def claim_battle_pass_task(request: BattlePassClaimRequest, telegram_id: int = D
             raise HTTPException(status_code=404, detail="Задание не найдено")
         if request.task_id in daily["claimed"]:
             raise HTTPException(status_code=400, detail="Награда за задание уже получена")
-        progress = int(daily["progress"].get(request.task_id,0))
+        bp = state.setdefault("battle_pass", {"xp":0,"premium":False,"claimed_levels":[]})
+        if task.get("premium") and not bp.get("premium"):
+            raise HTTPException(status_code=403, detail="Это задание доступно только с Боевой пропуск PRO")
+        progress = int(daily["progress"].get(task.get("progress_key",request.task_id),0))
         if progress < task["goal"]:
             raise HTTPException(status_code=400, detail="Задание ещё не выполнено")
-        bp = state.setdefault("battle_pass", {"xp":0,"premium":False,"claimed_levels":[]})
         bp["xp"] = int(bp.get("xp",0)) + int(task["xp"])
         daily["claimed"].append(request.task_id)
         save_state(db, telegram_id, state)
