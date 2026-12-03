@@ -2672,6 +2672,25 @@ def admin_grant_battle_pass(request: AdminBattlePassGrantRequest, telegram_id: i
         db.commit()
         return {"ok":True,"username":username,"premium":True}
 
+@app.post("/api/admin/revoke-battle-pass")
+def admin_revoke_battle_pass(request: AdminBattlePassGrantRequest, telegram_id: int = Depends(get_current_player)):
+    if not ADMIN_TELEGRAM_ID or str(telegram_id) != ADMIN_TELEGRAM_ID:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    username = request.username.strip().lstrip("@").lower()
+    if not username:
+        raise HTTPException(status_code=400, detail="Укажи Telegram username игрока")
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = db.execute("SELECT * FROM players WHERE LOWER(username)=?", (username,)).fetchone()
+        if player is None:
+            raise HTTPException(status_code=404, detail="Игрок не найден. Попроси его сначала открыть игру.")
+        state = read_state(player)
+        bp = state.setdefault("battle_pass", {"xp":0,"claimed_levels":[]})
+        bp["premium"] = False
+        save_state(db, int(player["telegram_id"]), state)
+        db.commit()
+        return {"ok":True,"username":username,"premium":False}
+
 class BattlePassClaimRequest(BaseModel):
     task_id: str = Field(min_length=1, max_length=20)
 
