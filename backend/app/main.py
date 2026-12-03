@@ -2558,20 +2558,46 @@ def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get
 # --------------------------------------------------
 # BATTLE PASS: СЕЗОН «ОХОТА ЗА ЛЕГЕНДОЙ»
 # --------------------------------------------------
-BATTLE_PASS_LEVEL_XP = 300
 BATTLE_PASS_TASKS = [
-    {"id":"login","title":"Зайди в игру","description":"Открой боевой пропуск сегодня","goal":1,"xp":50},
-    {"id":"spins","title":"Охотник за номерами","description":"Сделай 3 прокрутки номеров","goal":3,"xp":100},
-    {"id":"work","title":"На заработках","description":"Заверши 1 раунд кликера","goal":1,"xp":100},
-    {"id":"clicks","title":"Быстрые пальцы","description":"Сделай 20 кликов в кликере","goal":20,"xp":150},
+    {"id":"login","title":"Зайди в игру","description":"Открой боевой пропуск сегодня","goal":1,"xp":100},
+    {"id":"spins","title":"Охотник за номерами","description":"Сделай 3 прокрутки номеров","goal":3,"xp":250},
+    {"id":"work","title":"На заработках","description":"Заверши 1 раунд кликера","goal":1,"xp":250},
+    {"id":"clicks","title":"Быстрые пальцы","description":"Сделай 20 кликов в кликере","goal":20,"xp":400},
 ]
-BATTLE_PASS_REWARDS = [
-    (100000, 500000), (150000, 750000), (200000, 1000000), (250000, 1500000),
-    (300000, 2000000), (350000, 2500000), (400000, 3000000), (450000, 3500000),
-    (500000, 4000000), (600000, 5000000), (650000, 6000000), (700000, 7000000),
-    (750000, 8000000), (800000, 9000000), (900000, 10000000), (1000000, 12000000),
-    (1100000, 14000000), (1200000, 16000000), (1400000, 18000000), (2000000, 25000000),
-]
+def battle_pass_xp_required(level):
+    return 200 + (max(1, min(100, int(level))) - 1) * 10
+
+def battle_pass_total_xp(level):
+    level = max(0, min(100, int(level)))
+    return sum(battle_pass_xp_required(i) for i in range(1, level + 1))
+
+FREE_BATTLE_PASS_CARS = {
+    10: ("Lada","Vesta Sport",1800000,"🚗"), 20: ("Volkswagen","Golf GTI",4200000,"🚙"),
+    30: ("BMW","320i E90",6500000,"🚘"), 40: ("Audi","A4",9000000,"🚗"),
+    50: ("Mercedes-Benz","C-Class",14000000,"🚙"), 60: ("Toyota","Supra",22000000,"🏎️"),
+    70: ("BMW","M3 E92",35000000,"🏎️"), 80: ("Porsche","Cayman S",52000000,"🏎️"),
+    90: ("Chevrolet","Corvette C7",78000000,"🏎️"), 100: ("Nissan","GT-R R35",120000000,"🏎️"),
+}
+PRO_BATTLE_PASS_CARS = {
+    5: ("Porsche","911 Turbo S",180000000,"🏎️"), 10: ("Lamborghini","Huracan",260000000,"🏎️"),
+    15: ("Ferrari","488 GTB",320000000,"🏎️"), 20: ("McLaren","720S",420000000,"🏎️"),
+    25: ("Lamborghini","Aventador SVJ",550000000,"🏎️"), 30: ("Ferrari","SF90 Stradale",680000000,"🏎️"),
+    35: ("Bugatti","Chiron",900000000,"🏎️"), 40: ("Koenigsegg","Regera",1100000000,"🏎️"),
+    45: ("Pagani","Huayra",1350000000,"🏎️"), 50: ("Bugatti","Chiron Super Sport",1600000000,"🏎️"),
+    55: ("Koenigsegg","Jesko",1900000000,"🏎️"), 60: ("Ferrari","Daytona SP3",2200000000,"🏎️"),
+    65: ("McLaren","Speedtail",2600000000,"🏎️"), 70: ("Mercedes-AMG","One",3000000000,"🏎️"),
+    75: ("Aston Martin","Valkyrie",3500000000,"🏎️"), 80: ("Bugatti","Bolide",4200000000,"🏎️"),
+    85: ("Pagani","Utopia",5000000000,"🏎️"), 90: ("Koenigsegg","Gemera",6000000000,"🏎️"),
+    95: ("Bugatti","Tourbillon",7500000000,"🏎️"), 100: ("Koenigsegg","Jesko Absolut",10000000000,"🏎️"),
+}
+def battle_pass_reward(level, premium=False):
+    level = int(level)
+    cash = (1000000 + level * level * 150000) if premium else (100000 + level * level * 18000)
+    car = (PRO_BATTLE_PASS_CARS if premium else FREE_BATTLE_PASS_CARS).get(level)
+    result = {"type":"car" if car else "money","money":cash}
+    if car:
+        result.update({"brand":car[0],"model":car[1],"car_price":car[2],"icon":car[3]})
+    return result
 
 def battle_pass_day(state):
     today = time.strftime("%Y-%m-%d", time.gmtime())
@@ -2586,17 +2612,22 @@ def battle_pass_payload(state):
     bp = state.setdefault("battle_pass", {"xp":0,"premium":False,"claimed_levels":[]})
     daily = battle_pass_day(state)
     xp = max(0, int(bp.get("xp",0)))
-    level = min(20, xp // BATTLE_PASS_LEVEL_XP)
+    level = 0
+    while level < 100 and xp >= battle_pass_total_xp(level + 1):
+        level += 1
+    floor_xp = battle_pass_total_xp(level)
+    next_xp = battle_pass_total_xp(level + 1) if level < 100 else floor_xp
     return {
-        "xp":xp,"level":level,"xp_into_level":xp % BATTLE_PASS_LEVEL_XP,
-        "xp_per_level":BATTLE_PASS_LEVEL_XP,"premium":bool(bp.get("premium",False)),
-        "daily_date":daily["date"],
+        "xp":xp,"level":level,"xp_into_level":xp-floor_xp,
+        "xp_for_next":next_xp-floor_xp,"xp_to_next":max(0,next_xp-xp),
+        "premium":bool(bp.get("premium",False)),"daily_date":daily["date"],
         "tasks":[{**task,"progress":min(task["goal"],int(daily["progress"].get(task["id"],0))),
                   "claimed":task["id"] in daily.get("claimed",[])} for task in BATTLE_PASS_TASKS],
-        "rewards":[{"level":i+1,"free":free,"premium":paid,
-                    "free_claimed":i+1 in bp.get("claimed_levels",[]),
-                    "premium_claimed":i+1 in bp.get("claimed_premium_levels",[])}
-                   for i,(free,paid) in enumerate(BATTLE_PASS_REWARDS)]
+        "rewards":[{"level":i,"xp_required":battle_pass_total_xp(i),
+                    "free":battle_pass_reward(i,False),"premium":battle_pass_reward(i,True),
+                    "free_claimed":i in bp.get("claimed_levels",[]),
+                    "premium_claimed":i in bp.get("claimed_premium_levels",[])}
+                   for i in range(1,101)]
     }
 
 @app.get("/api/battle-pass")
@@ -2609,6 +2640,27 @@ def get_battle_pass(telegram_id: int = Depends(get_current_player)):
         save_state(db, telegram_id, state)
         db.commit()
         return payload
+
+class AdminBattlePassGrantRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+
+@app.post("/api/admin/grant-battle-pass")
+def admin_grant_battle_pass(request: AdminBattlePassGrantRequest, telegram_id: int = Depends(get_current_player)):
+    if not ADMIN_TELEGRAM_ID or str(telegram_id) != ADMIN_TELEGRAM_ID:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    username = request.username.strip().lstrip("@").lower()
+    if not username:
+        raise HTTPException(status_code=400, detail="Укажи Telegram username игрока")
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = db.execute("SELECT * FROM players WHERE LOWER(username)=?", (username,)).fetchone()
+        if player is None:
+            raise HTTPException(status_code=404, detail="Игрок не найден. Попроси его сначала открыть игру.")
+        state = read_state(player)
+        state.setdefault("battle_pass", {"xp":0,"claimed_levels":[]})["premium"] = True
+        save_state(db, int(player["telegram_id"]), state)
+        db.commit()
+        return {"ok":True,"username":username,"premium":True}
 
 class BattlePassClaimRequest(BaseModel):
     task_id: str = Field(min_length=1, max_length=20)
@@ -2636,7 +2688,7 @@ def claim_battle_pass_task(request: BattlePassClaimRequest, telegram_id: int = D
         return {"ok":True,"xp_added":task["xp"],"battle_pass":battle_pass_payload(state),"game_state":state}
 
 class BattlePassLevelRequest(BaseModel):
-    level: int = Field(ge=1, le=20)
+    level: int = Field(ge=1, le=100)
     track: str = Field(pattern="^(free|premium)$")
 
 @app.post("/api/battle-pass/claim-level")
@@ -2646,7 +2698,7 @@ def claim_battle_pass_level(request: BattlePassLevelRequest, telegram_id: int = 
         player = ensure_player(db, telegram_id)
         state = read_state(player)
         bp = state.setdefault("battle_pass", {"xp":0,"premium":False,"claimed_levels":[]})
-        if int(bp.get("xp",0)) < request.level * BATTLE_PASS_LEVEL_XP:
+        if int(bp.get("xp",0)) < battle_pass_total_xp(request.level):
             raise HTTPException(status_code=400, detail="Недостаточно XP для этого уровня")
         if request.track == "premium" and not bp.get("premium"):
             raise HTTPException(status_code=403, detail="Сначала купи Боевой пропуск PRO")
@@ -2654,9 +2706,14 @@ def claim_battle_pass_level(request: BattlePassLevelRequest, telegram_id: int = 
         claimed = bp.setdefault(key,[])
         if request.level in claimed:
             raise HTTPException(status_code=400, detail="Эта награда уже получена")
-        free_reward, premium_reward = BATTLE_PASS_REWARDS[request.level-1]
-        reward = free_reward if request.track == "free" else premium_reward
-        state["balance"] = int(state.get("balance",0)) + reward
+        reward = battle_pass_reward(request.level, request.track == "premium")
+        state["balance"] = int(state.get("balance",0)) + int(reward["money"])
+        if reward.get("type") == "car":
+            state.setdefault("cars", []).append({
+                "id":int(time.time()*1000)+request.level,"brand":reward["brand"],"model":reward["model"],
+                "name":f'{reward["brand"]} {reward["model"]}',"year":2024,"color":"Эксклюзивный",
+                "power":700,"image":reward["icon"],"plateId":None,"catalogId":None,"price":int(reward["car_price"])
+            })
         claimed.append(request.level)
         save_state(db, telegram_id, state)
         db.commit()
