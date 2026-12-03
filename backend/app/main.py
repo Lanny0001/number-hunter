@@ -2878,7 +2878,7 @@ def health():
 
 @app.get("/")
 def frontend():
-    return FileResponse(INDEX_FILE)
+    return FileResponse(INDEX_FILE, headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Expires": "0"})
 
 
 app.mount(
@@ -2899,7 +2899,7 @@ def frontend_routes(full_path: str):
     requested_file = FRONTEND_DIR / full_path
     if requested_file.is_file():
         return FileResponse(requested_file)
-    return FileResponse(INDEX_FILE)
+    return FileResponse(INDEX_FILE, headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Expires": "0"})
 
 
 if __name__ == "__main__":
