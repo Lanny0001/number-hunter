@@ -2,7 +2,7 @@
 from fastapi import FastAPI, HTTPException, Header, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from pathlib import Path
 from typing import Optional
@@ -18,7 +18,7 @@ import secrets
 import urllib.request
 import urllib.error
 import uvicorn
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlencode
 
 
 app = FastAPI(title="NUMBER HUNTER API", version="1.0.0")
@@ -2872,6 +2872,122 @@ async def telegram_stars_webhook(request: Request):
 # --------------------------------------------------
 # КАТАЛОГИ
 # --------------------------------------------------
+
+
+# --------------------------------------------------
+# ФОТОГРАФИИ АВТОМОБИЛЕЙ (WIKIMEDIA COMMONS ЧЕРЕЗ BACKEND)
+# --------------------------------------------------
+
+CAR_PHOTO_CACHE = {}
+CAR_PHOTO_IMAGE_CACHE = {}
+
+def commons_api(params):
+    query = urlencode(params)
+    url = "https://commons.wikimedia.org/w/api.php?" + query
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "NumberHunterGame/1.0 (car photo lookup; contact: admin@numberhunter.game)"}
+    )
+    with urllib.request.urlopen(request, timeout=12) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+@app.get("/api/car-photo")
+def car_photo(make: str, model: str):
+    make = " ".join(make.split())[:80]
+    model = " ".join(model.split())[:100]
+    if not make or not model:
+        raise HTTPException(status_code=400, detail="Марка и модель обязательны")
+    cache_key = (make.casefold(), model.casefold())
+    cached = CAR_PHOTO_CACHE.get(cache_key)
+    if cached and cached.get("found"):
+        return cached
+    search_terms = [
+        f'"{make} {model}" car',
+        f'"{make} {model}" automobile',
+        f'{make} {model} vehicle'
+    ]
+    for terms in search_terms:
+        try:
+            data = commons_api({
+                "action": "query",
+                "generator": "search",
+                "gsrsearch": terms,
+                "gsrnamespace": 6,
+                "gsrlimit": 8,
+                "prop": "imageinfo",
+                "iiprop": "url|extmetadata",
+                "iiurlwidth": 1000,
+                "iiextmetadatafilter": "Artist|Credit|LicenseShortName",
+                "format": "json"
+            })
+            pages = (data.get("query") or {}).get("pages") or {}
+            for page in sorted(pages.values(), key=lambda item: item.get("index", 999)):
+                info = (page.get("imageinfo") or [{}])[0]
+                thumb = info.get("thumburl") or info.get("url")
+                if not thumb:
+                    continue
+                meta = info.get("extmetadata") or {}
+                def clean_meta(key):
+                    value = str((meta.get(key) or {}).get("value") or "")
+                    import re
+                    return re.sub(r"<[^>]*>", "", value).strip()
+                title = page.get("title", "")
+                attribution = " · ".join(filter(None, [
+                    clean_meta("Artist") or clean_meta("Credit"),
+                    clean_meta("LicenseShortName")
+                ]))
+                result = {
+                    "found": True,
+                    "image_url": "/api/car-photo/image?title=" + urllib.parse.quote(title, safe=""),
+                    "attribution": attribution or "Фото: Wikimedia Commons",
+                    "source_url": info.get("descriptionurl", "")
+                }
+                CAR_PHOTO_CACHE[cache_key] = result
+                CAR_PHOTO_IMAGE_CACHE[title] = thumb
+                return result
+        except Exception:
+            continue
+    result = {"found": False}
+    CAR_PHOTO_CACHE[cache_key] = result
+    return result
+
+@app.get("/api/car-photo/image")
+def car_photo_image(title: str):
+    source_url = CAR_PHOTO_IMAGE_CACHE.get(title)
+    if not source_url:
+        try:
+            data = commons_api({
+                "action": "query",
+                "titles": title,
+                "prop": "imageinfo",
+                "iiprop": "url",
+                "iiurlwidth": 1000,
+                "format": "json"
+            })
+            pages = (data.get("query") or {}).get("pages") or {}
+            page = next(iter(pages.values()), {})
+            info = (page.get("imageinfo") or [{}])[0]
+            source_url = info.get("thumburl") or info.get("url")
+        except Exception:
+            source_url = None
+    if not source_url:
+        raise HTTPException(status_code=404, detail="Фото не найдено")
+    try:
+        request = urllib.request.Request(
+            source_url,
+            headers={"User-Agent": "NumberHunterGame/1.0"}
+        )
+        with urllib.request.urlopen(request, timeout=20) as upstream:
+            content = upstream.read()
+            content_type = upstream.headers.get("Content-Type", "image/jpeg")
+        return Response(
+            content=content,
+            media_type=content_type,
+            headers={"Cache-Control": "public, max-age=86400"}
+        )
+    except Exception:
+        raise HTTPException(status_code=502, detail="Не удалось загрузить фото")
+
 
 @app.get("/api/catalog/cars")
 def cars():
