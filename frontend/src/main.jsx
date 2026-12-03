@@ -585,6 +585,18 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     finally { setGrantBusy(false); }
   };
 
+  const revokeBattlePass = async () => {
+    const username = grantUsername.trim().replace(/^@/, '');
+    if (!username) { setGrantMessage('Укажи Telegram username игрока'); return; }
+    if (!window.confirm(`Забрать Боевой пропуск PRO у @${username}?`)) return;
+    setGrantBusy(true); setGrantMessage('');
+    try {
+      const result = await api('/api/admin/revoke-battle-pass', {method:'POST',body:JSON.stringify({username})});
+      setGrantMessage(`Боевой пропуск PRO забран у игрока @${result.username}.`);
+    } catch (error) { setGrantMessage(error.message || 'Не удалось забрать пропуск'); }
+    finally { setGrantBusy(false); }
+  };
+
   const loadBusinesses = useCallback(async () => {
     setBusinessLoading(true); setBusinessError('');
     try {
@@ -1435,6 +1447,9 @@ useEffect(() => {
               <label className="admin-field-label">ВЫДАТЬ БОЕВОЙ ПРОПУСК PRO ВЫБРАННОМУ ИГРОКУ</label>
               <button type="button" className="admin-add-button admin-asset-button" onClick={grantBattlePass} disabled={grantBusy}>
                 <Crown size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'ВЫДАТЬ ПРОПУСК PRO'}
+              </button>
+              <button type="button" className="admin-remove-button admin-asset-button" onClick={revokeBattlePass} disabled={grantBusy}>
+                <Shield size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'ЗАБРАТЬ ПРОПУСК PRO'}
               </button>
             </div>
           </section>
