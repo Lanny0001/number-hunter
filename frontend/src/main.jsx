@@ -253,60 +253,82 @@ function getCarPhotoModelCandidates(model = '') {
 
 function CarVisual({ car, plate, large = false, compact = false }) {
   const name = String(car?.name || ((car?.brand || '') + ' ' + (car?.model || ''))).trim();
+  const brand = String(car?.brand || name.split(' ')[0] || '').toLowerCase();
+  const model = String(car?.model || name).toLowerCase();
   const seed = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const paints = ['#d7e0e8', '#b9c3cf', '#a52d35', '#176b9b', '#d2a84d', '#2d805f', '#343b49', '#ece9df', '#704d8c'];
-  const paint = paints[seed % paints.length];
-  const sporty = /gt|sport|amg|m[0-9]|rs|turbo|ferrari|lamborghini|supra|corvette|chiron|jesko|720s|911/i.test(name);
-  const suv = /suv|range rover|defender|urus|cayenne|gle|x[0-9]|q[0-9]|niva|patrol|land cruiser/i.test(name);
-  const roofPath = suv
-    ? 'M170 130 L205 78 Q218 65 240 65 L386 65 Q407 67 423 89 L458 130 Z'
-    : sporty
-      ? 'M176 139 L226 104 Q247 91 279 91 L370 91 Q398 93 422 124 L445 139 Z'
-      : 'M172 137 L216 91 Q232 78 258 78 L378 78 Q401 80 426 112 L448 137 Z';
+  const paints = ['#d7e0e8', '#aeb8c4', '#a52d35', '#176b9b', '#c5a15b', '#26745d', '#343b49', '#ece9df', '#704d8c'];
+  const paint = car?.colorHex || paints[seed % paints.length];
+  const suv = /suv|range rover|defender|urus|cayenne|gle|x[0-9]|q[0-9]|niva|patrol|land cruiser|tucson|sportage|duster/i.test(name);
+  const hatch = /golf|gti|golf r|mini|polo|fiesta|focus|civic|megane|clio|vesta|lada/i.test(name);
+  const exotic = /ferrari|lamborghini|mclaren|bugatti|koenigsegg|pagani|huracan|aventador|chiron|jesko|720s|sf90|bolide|regera|huayra|valkyrie/i.test(name);
+  const coupe = exotic || /911|cayman|supra|corvette|mustang|challenger|amg gt|aston martin|continental gt|r8|m4|m3/i.test(name);
+  const tall = suv ? 1 : 0;
+  const roof = suv
+    ? 'M174 139 L205 82 Q216 67 246 65 L386 65 Q415 68 438 103 L470 139 Z'
+    : hatch
+      ? 'M176 143 L211 91 Q227 76 252 76 L375 76 Q405 78 429 119 L448 143 Z'
+      : coupe
+        ? 'M174 145 L230 111 Q256 91 292 91 L374 91 Q408 93 435 130 L453 145 Z'
+        : 'M172 143 L215 94 Q233 78 263 78 L378 78 Q407 80 433 119 L453 143 Z';
+  const body = suv
+    ? 'M108 171 Q126 145 171 140 L470 140 Q508 143 535 177 L550 207 Q552 222 532 228 L101 228 Q83 222 91 203Z'
+    : hatch
+      ? 'M111 178 Q132 148 177 144 L448 144 Q492 147 522 181 L540 207 Q542 220 522 225 L105 225 Q88 220 94 204Z'
+      : coupe
+        ? 'M105 181 Q132 153 184 146 L460 146 Q504 151 532 181 L550 207 Q552 221 530 226 L98 226 Q82 219 91 202Z'
+        : 'M105 180 Q129 151 181 144 L466 144 Q506 148 536 181 L550 207 Q552 221 530 226 L98 226 Q82 219 91 202Z';
+  const glass = suv
+    ? 'M218 84 L267 82 L267 133 L183 133Z M280 82 L383 82 L421 133 L280 133Z'
+    : hatch
+      ? 'M225 94 L264 82 L270 137 L195 137Z M281 82 L374 82 L411 137 L281 137Z'
+      : coupe
+        ? 'M246 112 L289 96 L293 139 L215 139Z M305 96 L372 96 L414 139 L305 139Z'
+        : 'M235 101 L272 83 L278 139 L205 139Z M291 83 L376 83 L416 139 L291 139Z';
+  const wheelY = suv ? 220 : 218;
+  const wheelR = suv ? 38 : 35;
+  const grille = /bmw|mini/.test(brand)
+    ? <><rect x="287" y="178" width="25" height="28" rx="8" fill="#080d12" stroke="#9eabb8" strokeWidth="2"/><rect x="316" y="178" width="25" height="28" rx="8" fill="#080d12" stroke="#9eabb8" strokeWidth="2"/><path d="M296 181V202 M304 181V202 M325 181V202 M333 181V202" stroke="#9ba8b5" strokeWidth="2"/></>
+    : /audi/.test(brand)
+      ? <><rect x="291" y="177" width="48" height="30" rx="5" fill="#080d12" stroke="#aab5bf" strokeWidth="2"/><path d="M298 181V203 M306 181V203 M314 181V203 M322 181V203 M330 181V203" stroke="#8794a2" strokeWidth="2"/></>
+      : /lamborghini|ferrari|mclaren|bugatti|porsche|koenigsegg|pagani/.test(brand)
+        ? <path d="M278 181 L362 181 L351 207 L289 207Z" fill="#080d12" stroke="#aab5bf" strokeOpacity=".7" strokeWidth="2"/>
+        : <path d="M280 181 L359 181 L350 207 L290 207Z" fill="#101820" stroke="#9aa7b5" strokeOpacity=".6" strokeWidth="2"/>;
   const sid = String(seed);
   return (
     <div className={'car-visual ' + (large ? 'car-visual-large ' : '') + (compact ? 'car-visual-compact ' : '') + 'car-art-wrap'}>
       <svg className="car-art" viewBox="0 0 640 300" role="img" aria-label={name}>
         <defs>
-          <linearGradient id={'studio-' + sid} x1="0" y1="0" x2="0.9" y2="1">
-            <stop offset="0" stopColor="#354456"/><stop offset="0.55" stopColor="#18222e"/><stop offset="1" stopColor="#090e14"/>
-          </linearGradient>
-          <linearGradient id={'paint-' + sid} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffffff" stopOpacity=".78"/><stop offset=".18" stopColor={paint}/><stop offset=".7" stopColor={paint}/><stop offset="1" stopColor="#111820"/>
-          </linearGradient>
-          <linearGradient id={'glass-' + sid} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#b9d8e9"/><stop offset=".35" stopColor="#29485e"/><stop offset="1" stopColor="#101923"/>
-          </linearGradient>
-          <radialGradient id={'spot-' + sid}><stop offset="0" stopColor="#dce8f4" stopOpacity=".34"/><stop offset="1" stopColor="#dce8f4" stopOpacity="0"/></radialGradient>
+          <linearGradient id={'studio-' + sid} x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stopColor="#354456"/><stop offset=".55" stopColor="#18222e"/><stop offset="1" stopColor="#090e14"/></linearGradient>
+          <linearGradient id={'paint-' + sid} x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stopColor="#ffffff" stopOpacity=".9"/><stop offset=".16" stopColor={paint}/><stop offset=".62" stopColor={paint}/><stop offset="1" stopColor="#101820"/></linearGradient>
+          <linearGradient id={'glass-' + sid} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#c6e1f1"/><stop offset=".35" stopColor="#29485e"/><stop offset="1" stopColor="#101923"/></linearGradient>
+          <linearGradient id={'metal-' + sid} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4f7fa"/><stop offset=".5" stopColor="#687583"/><stop offset="1" stopColor="#dce4ec"/></linearGradient>
+          <radialGradient id={'spot-' + sid}><stop offset="0" stopColor="#dce8f4" stopOpacity=".35"/><stop offset="1" stopColor="#dce8f4" stopOpacity="0"/></radialGradient>
         </defs>
         <rect width="640" height="300" fill={'url(#studio-' + sid + ')'} />
         <ellipse cx="320" cy="145" rx="270" ry="155" fill={'url(#spot-' + sid + ')'} />
-        <path d="M0 224 Q320 192 640 224 L640 300 L0 300Z" fill="#080d13" opacity=".72"/>
-        <ellipse cx="320" cy="237" rx="224" ry="25" fill="#02060a" opacity=".72"/>
-        <ellipse cx="320" cy="231" rx="185" ry="16" fill="#9db8d8" opacity=".12"/>
-        <path d={roofPath} fill={'url(#paint-' + sid + ')'} stroke="#eaf1f7" strokeOpacity=".7" strokeWidth="3"/>
-        <path d={suv ? 'M225 84 L270 84 L270 125 L190 125Z M282 84 L380 84 L414 125 L282 125Z' : 'M241 105 L278 100 L278 135 L207 135Z M289 100 L368 100 L409 135 L289 135Z'} fill={'url(#glass-' + sid + ')'} stroke="#dce8f4" strokeOpacity=".45" strokeWidth="2"/>
-        <path d="M281 99 L281 137" stroke="#101923" strokeWidth="5"/>
-        <path d="M133 158 Q151 139 190 135 L448 135 Q485 138 511 167 L535 196 Q540 207 526 216 L111 216 Q96 210 105 193Z" fill={'url(#paint-' + sid + ')'} stroke="#e8eef5" strokeOpacity=".65" strokeWidth="3"/>
-        <path d="M113 190 Q170 173 230 174 L436 174 Q493 175 529 192" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="3"/>
-        <path d="M140 183 Q166 174 197 177 L187 194 L122 197Z" fill="#eaf6ff" opacity=".95"/>
-        <path d="M450 177 Q483 174 510 190 L520 199 L453 195Z" fill="#ff4350" opacity=".9"/>
-        <path d="M266 178 L374 178 L392 207 L247 207Z" fill="#111923" stroke="#b9c7d4" strokeOpacity=".35" strokeWidth="2"/>
-        <path d="M278 184 L286 202 M296 184 L304 202 M314 184 L322 202 M332 184 L340 202 M350 184 L358 202" stroke="#718091" strokeWidth="3"/>
-        <path d="M201 159 Q320 169 439 158" fill="none" stroke="#fff" strokeOpacity=".42" strokeWidth="2"/>
-        <path d="M112 207 L528 207" stroke="#090e14" strokeWidth="5"/>
-        <g>
-          <circle cx="203" cy="213" r="37" fill="#070a0e" stroke="#6e7c8b" strokeWidth="5"/>
-          <circle cx="203" cy="213" r="23" fill="#9ba8b5" stroke="#26313d" strokeWidth="5"/>
-          <circle cx="203" cy="213" r="8" fill="#25313d"/>
-          <path d="M203 191 V235 M181 213 H225 M188 198 L218 228 M218 198 L188 228" stroke="#e0e6ec" strokeWidth="3"/>
-          <circle cx="437" cy="213" r="37" fill="#070a0e" stroke="#6e7c8b" strokeWidth="5"/>
-          <circle cx="437" cy="213" r="23" fill="#9ba8b5" stroke="#26313d" strokeWidth="5"/>
-          <circle cx="437" cy="213" r="8" fill="#25313d"/>
-          <path d="M437 191 V235 M415 213 H459 M422 198 L452 228 M452 198 L422 228" stroke="#e0e6ec" strokeWidth="3"/>
-        </g>
-        <path d="M115 204 Q320 224 525 204" fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth="2"/>
-        <text x="320" y="270" fill="#dbe5ef" fontSize="15" textAnchor="middle" letterSpacing="2" opacity=".85">{name}</text>
+        <path d="M0 224 Q320 192 640 224 L640 300 L0 300Z" fill="#080d13" opacity=".8"/>
+        <ellipse cx="320" cy="246" rx="235" ry="22" fill="#02060a" opacity=".8"/>
+        <ellipse cx="320" cy="238" rx="190" ry="13" fill="#b9d8f0" opacity=".15"/>
+        <path d={roof} fill={'url(#paint-' + sid + ')'} stroke="#edf4fb" strokeOpacity=".7" strokeWidth="2.5"/>
+        <path d={glass} fill={'url(#glass-' + sid + ')'} stroke="#dce8f4" strokeOpacity=".48" strokeWidth="2"/>
+        <path d="M281 83 L281 139" stroke="#111923" strokeWidth="5"/>
+        <path d={body} fill={'url(#paint-' + sid + ')'} stroke="#e8eef5" strokeOpacity=".7" strokeWidth="2.5"/>
+        <path d="M108 189 Q178 166 248 168 L430 168 Q495 169 535 191" fill="none" stroke="#fff" strokeOpacity=".42" strokeWidth="3"/>
+        <path d="M112 194 Q147 181 186 184 L175 201 L105 204Z" fill="#dff4ff" opacity=".95"/>
+        <path d="M451 183 Q493 181 526 198 L535 205 L458 201Z" fill="#ff4350" opacity=".95"/>
+        {grille}
+        <path d="M245 173 L390 173" stroke="#fff" strokeOpacity=".28" strokeWidth="2"/>
+        <path d="M130 213 L510 213" stroke="#101820" strokeWidth="5"/>
+        <path d="M190 157 Q318 170 454 155" fill="none" stroke="#fff" strokeOpacity=".38" strokeWidth="2"/>
+        <path d="M210 146 L207 190 M438 145 L448 191" stroke="#fff" strokeOpacity=".2" strokeWidth="2"/>
+        {[205, 445].map((x) => <g key={x}>
+          <circle cx={x} cy={wheelY} r={wheelR+4} fill="#070a0e" stroke="#0a0d11" strokeWidth="5"/>
+          <circle cx={x} cy={wheelY} r={wheelR-11} fill="#151d26" stroke={'url(#metal-' + sid + ')'} strokeWidth="4"/>
+          <circle cx={x} cy={wheelY} r="9" fill="#aebbc8"/>
+          {Array.from({length:8},(_,n)=><path key={n} d={`M${x} ${wheelY-22}V${wheelY+22}`} transform={`rotate(${n*45} ${x} ${wheelY})`} stroke="#b8c4d0" strokeWidth="2.5"/>)}
+        </g>)}
+        <path d="M97 218 Q315 238 543 218" fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth="2"/>
+        <text x="320" y="276" fill="#dbe5ef" fontSize="14" textAnchor="middle" letterSpacing="2" opacity=".85">{name}</text>
       </svg>
       {plate && <div className="car-visual-mounted-plate"><LicensePlate code={plate.code} country={plate.country}/></div>}
     </div>
