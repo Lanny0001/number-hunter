@@ -1072,6 +1072,7 @@ def spin_game(
         state["spins"] = int(state.get("spins", 0)) + 1
         bp_daily = battle_pass_day(state)
         bp_daily["progress"]["spins"] = int(bp_daily["progress"].get("spins",0)) + 1
+        bp_daily["progress"]["pro_combo"] = int(bp_daily["progress"].get("pro_combo",0)) + 1
         state["xp"] = int(state.get("xp", 0)) + 100
         state["spin_money_spent"] = int(state.get("spin_money_spent", 0)) + spin_cost
         previous_best = state.get("best_plate")
@@ -2546,6 +2547,7 @@ def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get
         state["work_actions"] = int(state.get("work_actions",0)) + 1
         bp_daily = battle_pass_day(state)
         bp_daily["progress"]["work"] = int(bp_daily["progress"].get("work",0)) + 1
+        bp_daily["progress"]["pro_combo"] = int(bp_daily["progress"].get("pro_combo",0)) + 1
         bp_daily["progress"]["clicks"] = int(bp_daily["progress"].get("clicks",0)) + hits
         state["work_earned"] = int(state.get("work_earned",0)) + reward
         save_state(db,telegram_id,state)
@@ -2570,7 +2572,7 @@ BATTLE_PASS_TASKS = [
     {"id":"pro_spins","title":"PRO: легендарная охота","description":"Сделай 20 прокруток номеров","progress_key":"spins","goal":20,"xp":1800,"premium":True},
     {"id":"pro_work","title":"PRO: без перерыва","description":"Заверши 6 раундов кликера","progress_key":"work","goal":6,"xp":1600,"premium":True},
     {"id":"pro_clicks","title":"PRO: стальные пальцы","description":"Сделай 250 кликов в кликере","progress_key":"clicks","goal":250,"xp":2200,"premium":True},
-    {"id":"pro_combo","title":"PRO: полный марафон","description":"Сделай 30 прокруток и 10 раундов кликера","progress_key":"pro_combo","goal":40,"xp":3000,"premium":True},
+    {"id":"pro_combo","title":"PRO: полный марафон","description":"Совершай 40 действий: прокрутки номеров или раунды кликера","progress_key":"pro_combo","goal":40,"xp":3000,"premium":True},
 ]
 def battle_pass_xp_required(level):
     return 200 + (max(1, min(100, int(level))) - 1) * 10
