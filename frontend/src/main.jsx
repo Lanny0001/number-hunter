@@ -182,9 +182,45 @@ function LicensePlate({ code, country = 'RU', large = false }) {
   );
 }
 
-function CarVisual({ car, plate, large = false }) {
+const CAR_MAKES = [
+  'Mercedes-Benz', 'Aston Martin', 'Rolls-Royce', 'Land Rover', 'Alfa Romeo',
+  'Volkswagen', 'Chevrolet', 'Lamborghini', 'Mitsubishi', 'Porsche', 'Ferrari',
+  'McLaren', 'Bugatti', 'Koenigsegg', 'Pagani', 'Toyota', 'BMW', 'Mercedes',
+  'Audi', 'Skoda', 'Lexus', 'Nissan', 'Ford', 'Dodge', 'Jeep', 'Cadillac',
+  'Tesla', 'Jaguar', 'Bentley', 'Maserati', 'Honda', 'Hyundai', 'Kia',
+  'Subaru', 'Mazda', 'Volvo', 'Renault', 'Peugeot', 'Lada', 'Dacia'
+];
+
+function getCarPhotoParts(car) {
+  if (car?.brand && car?.model) return { make: String(car.brand).trim(), model: String(car.model).trim() };
+  const name = String(car?.name || '').trim();
+  const make = CAR_MAKES.find(value => name.toLowerCase().startsWith(value.toLowerCase() + ' '));
+  if (make) return { make, model: name.slice(make.length).trim() };
+  const split = name.indexOf(' ');
+  return split > 0 ? { make: name.slice(0, split), model: name.slice(split + 1) } : { make: name, model: '' };
+}
+
+function CarVisual({ car, plate, large = false, compact = false }) {
+  const { make, model } = getCarPhotoParts(car);
+  const [photo, setPhoto] = useState('');
+  const [credit, setCredit] = useState('');
+  useEffect(() => {
+    let active = true;
+    setPhoto('');
+    setCredit('');
+    if (!make || !model) return () => { active = false; };
+    const url = 'https://carapi.trustcar.info/getImage?make=' + encodeURIComponent(make) + '&model=' + encodeURIComponent(model) + '&format=json';
+    fetch(url).then(response => response.ok ? response.json() : null).then(data => {
+      if (active && data?.found && data.image_url) {
+        setPhoto(data.image_url);
+        setCredit(data.attribution || 'Фото: Wikimedia Commons');
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [make, model]);
   return (
-    <div className={`car-visual ${large ? 'car-visual-large' : ''}`}>
+    <div className={`car-visual ${large ? 'car-visual-large' : ''} ${compact ? 'car-visual-compact' : ''} ${photo ? 'has-photo' : ''}`}>
+      {photo && <img className="car-visual-photo" src={photo} alt={`${make} ${model}`} loading="lazy" />}
       <div className="car-visual-glow" />
       <div className="car-visual-top">
         <div className="car-visual-roof" />
@@ -201,9 +237,8 @@ function CarVisual({ car, plate, large = false }) {
         )}
       </div>
       <div className="car-visual-wheels"><i /><i /></div>
-      <div className="car-visual-caption">
-        {car.name || `${car.brand || ''} ${car.model || ''}`}
-      </div>
+      <div className="car-visual-caption">{car.name || `${car.brand || ''} ${car.model || ''}`}</div>
+      {photo && credit && <div className="car-photo-credit">{credit}</div>}
     </div>
   );
 }
@@ -1528,8 +1563,8 @@ useEffect(() => {
             <div className="battle-pass-reward-head"><span>УРОВЕНЬ</span><span>БЕСПЛАТНО</span><span>PRO</span></div>
             {(battlePass?.rewards || []).map(item=><div className="battle-pass-reward-row" key={item.level}>
               <div className="battle-pass-level-number" title={Number(item.xp_required).toLocaleString('ru-RU')+' XP'}>{item.level}</div>
-              <div className="battle-pass-reward-cell"><b>{item.free.type==='car'?item.free.icon+' '+item.free.brand+' '+item.free.model:'💵 '+money(item.free.money)}</b><small>{item.free.type==='car'?'Автомобиль · '+money(item.free.car_price):'Награда уровня'}</small><button disabled={item.free_claimed||(battlePass?.level||0)<item.level||!!battlePassBusy} onClick={()=>claimBattlePassLevel(item.level,'free')}>{item.free_claimed?'✓':'ЗАБРАТЬ'}</button></div>
-              <div className="battle-pass-reward-cell premium"><b>{item.premium.type==='car'?item.premium.icon+' '+item.premium.brand+' '+item.premium.model:'💎 '+money(item.premium.money)}</b><small>{item.premium.type==='car'?'Эксклюзивное авто · '+money(item.premium.car_price):'PRO-награда'}</small><button disabled={!battlePass?.premium||item.premium_claimed||(battlePass?.level||0)<item.level||!!battlePassBusy} onClick={()=>claimBattlePassLevel(item.level,'premium')}>{item.premium_claimed?'✓':battlePass?.premium?'ЗАБРАТЬ':'🔒'}</button></div>
+              <div className="battle-pass-reward-cell">{item.free.type==='car'&&<CarVisual car={{brand:item.free.brand,model:item.free.model}} compact />}<b>{item.free.type==='car'?item.free.icon+' '+item.free.brand+' '+item.free.model:'💵 '+money(item.free.money)}</b><small>{item.free.type==='car'?'Автомобиль · '+money(item.free.car_price):'Награда уровня'}</small><button disabled={item.free_claimed||(battlePass?.level||0)<item.level||!!battlePassBusy} onClick={()=>claimBattlePassLevel(item.level,'free')}>{item.free_claimed?'✓':'ЗАБРАТЬ'}</button></div>
+              <div className="battle-pass-reward-cell premium">{item.premium.type==='car'&&<CarVisual car={{brand:item.premium.brand,model:item.premium.model}} compact />}<b>{item.premium.type==='car'?item.premium.icon+' '+item.premium.brand+' '+item.premium.model:'💎 '+money(item.premium.money)}</b><small>{item.premium.type==='car'?'Эксклюзивное авто · '+money(item.premium.car_price):'PRO-награда'}</small><button disabled={!battlePass?.premium||item.premium_claimed||(battlePass?.level||0)<item.level||!!battlePassBusy} onClick={()=>claimBattlePassLevel(item.level,'premium')}>{item.premium_claimed?'✓':battlePass?.premium?'ЗАБРАТЬ':'🔒'}</button></div>
             </div>)}
           </section>
           <p className="battle-pass-footnote">XP за задания можно получить один раз в день. Награды уровней забираются отдельно. Премиальная дорожка даёт значительно больше игровой валюты.</p>
