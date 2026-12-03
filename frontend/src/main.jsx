@@ -2708,6 +2708,7 @@ useEffect(() => {
               family: <Users />,
               business: <Briefcase />,
               work: <Briefcase />,
+              battlepass: <Trophy />,
               shop: <Store />,
               admin: <Shield />
             })[id]}
