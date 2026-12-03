@@ -264,9 +264,9 @@ function CarVisual({ car, plate, large = false, compact = false }) {
     const loadPhoto = async () => {
       for (const candidate of getCarPhotoModelCandidates(model)) {
         if (!active) return;
-        const params = '?make=' + encodeURIComponent(make) + '&model=' + encodeURIComponent(candidate) + '&format=json';
+        const params = '?make=' + encodeURIComponent(make) + '&model=' + encodeURIComponent(candidate);
         try {
-          const response = await fetch('https://carapi.trustcar.info/getImage' + params);
+          const response = await fetch('/api/car-photo' + params);
           if (!response.ok) continue;
           const data = await response.json();
           if (active && data?.found && data.image_url) {
@@ -275,7 +275,7 @@ function CarVisual({ car, plate, large = false, compact = false }) {
             return;
           }
         } catch (error) {
-          // Continue with simpler model names if the exact lookup fails.
+          // Continue with simpler model names if the exact model is not found.
         }
       }
     };
