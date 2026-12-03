@@ -1070,6 +1070,8 @@ def spin_game(
         plate = generate_plate(request.country, request.rarity_level, spin_cost, active_luck)
         state["balance"] -= spin_cost
         state["spins"] = int(state.get("spins", 0)) + 1
+        bp_daily = battle_pass_day(state)
+        bp_daily["progress"]["spins"] = int(bp_daily["progress"].get("spins",0)) + 1
         state["xp"] = int(state.get("xp", 0)) + 100
         state["spin_money_spent"] = int(state.get("spin_money_spent", 0)) + spin_cost
         previous_best = state.get("best_plate")
@@ -2542,6 +2544,9 @@ def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get
         state["balance"] = int(state.get("balance",0)) + reward
         state["work_next_at"] = int(now) + cooldowns[level]
         state["work_actions"] = int(state.get("work_actions",0)) + 1
+        bp_daily = battle_pass_day(state)
+        bp_daily["progress"]["work"] = int(bp_daily["progress"].get("work",0)) + 1
+        bp_daily["progress"]["clicks"] = int(bp_daily["progress"].get("clicks",0)) + hits
         state["work_earned"] = int(state.get("work_earned",0)) + reward
         save_state(db,telegram_id,state)
         db.commit()
