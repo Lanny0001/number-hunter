@@ -255,10 +255,12 @@ function CarVisual({ car, plate, large = false, compact = false }) {
   const { make, model } = getCarPhotoParts(car);
   const [photo, setPhoto] = useState('');
   const [credit, setCredit] = useState('');
+  const [photoSource, setPhotoSource] = useState('');
   useEffect(() => {
     let active = true;
     setPhoto('');
     setCredit('');
+    setPhotoSource('');
     if (!make || !model) return () => { active = false; };
 
     const loadPhoto = async () => {
@@ -272,6 +274,7 @@ function CarVisual({ car, plate, large = false, compact = false }) {
           if (active && data?.found && data.image_url) {
             setPhoto(data.image_url);
             setCredit(data.attribution || 'Фото: Wikimedia Commons');
+            setPhotoSource(data.source_url || 'https://commons.wikimedia.org/');
             return;
           }
         } catch (error) {
@@ -285,7 +288,7 @@ function CarVisual({ car, plate, large = false, compact = false }) {
 
   return (
     <div className={`car-visual ${large ? 'car-visual-large' : ''} ${compact ? 'car-visual-compact' : ''} ${photo ? 'has-photo' : ''}`}>
-      {photo && <img className="car-visual-photo" src={photo} alt={`${make} ${model}`} loading="lazy" onError={() => { setPhoto(''); setCredit(''); }} />}
+      {photo && <img className="car-visual-photo" src={photo} alt={`${make} ${model}`} loading="lazy" onError={() => { setPhoto(''); setCredit(''); setPhotoSource(''); }} />}
       <div className="car-visual-glow" />
       <div className="car-visual-top">
         <div className="car-visual-roof" />
@@ -303,7 +306,7 @@ function CarVisual({ car, plate, large = false, compact = false }) {
       </div>
       <div className="car-visual-wheels"><i /><i /></div>
       <div className="car-visual-caption">{car.name || `${car.brand || ''} ${car.model || ''}`}</div>
-      {photo && credit && <div className="car-photo-credit">{credit}</div>}
+      {photo && credit && <a className="car-photo-credit" href={photoSource} target="_blank" rel="noreferrer">{credit} · источник и лицензия</a>}
     </div>
   );
 }
