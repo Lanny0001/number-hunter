@@ -206,27 +206,29 @@ function CarVisual({ car, plate, large = false, compact = false }) {
   const [credit, setCredit] = useState('');
   useEffect(() => {
     let active = true;
-    setPhoto('');
     setCredit('');
-    if (!make || !model) return () => { active = false; };
-    const url = 'https://carapi.trustcar.info/getImage?make=' + encodeURIComponent(make) + '&model=' + encodeURIComponent(model) + '&format=json';
-    fetch(url).then(response => response.ok ? response.json() : null).then(data => {
-      if (active && data?.found && data.image_url) {
-        setPhoto(data.image_url);
-        setCredit(data.attribution || 'Фото: Wikimedia Commons');
-      } else if (active) {
-        setPhoto('');
-      }
-    }).catch(() => {
-      // If the metadata request is blocked by the in-app browser,
-      // load the image endpoint directly (no JavaScript CORS read needed).
-      if (active) {
-        setPhoto('https://carapi.trustcar.info/getImage?make=' + encodeURIComponent(make) + '&model=' + encodeURIComponent(model));
-        setCredit('Фото: Wikimedia Commons');
-      }
-    });
+    if (!make || !model) {
+      setPhoto('');
+      return () => { active = false; };
+    }
+
+    const params = '?make=' + encodeURIComponent(make) + '&model=' + encodeURIComponent(model);
+    // Load the image directly. This does not depend on fetch/CORS or JSON parsing.
+    setPhoto('https://carapi.trustcar.info/getImage' + params);
+
+    // Fetch licence/author metadata separately; image loading continues even if this fails.
+    fetch('https://carapi.trustcar.info/getImage' + params + '&format=json')
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (active && data?.found) {
+          setCredit(data.attribution || 'Фото: Wikimedia Commons');
+        }
+      })
+      .catch(() => {});
+
     return () => { active = false; };
   }, [make, model]);
+
   return (
     <div className={`car-visual ${large ? 'car-visual-large' : ''} ${compact ? 'car-visual-compact' : ''} ${photo ? 'has-photo' : ''}`}>
       {photo && <img className="car-visual-photo" src={photo} alt={`${make} ${model}`} loading="lazy" onError={() => { setPhoto(''); setCredit(''); }} />}
