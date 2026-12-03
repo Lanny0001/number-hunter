@@ -574,6 +574,17 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     }
   };
 
+  const grantBattlePass = async () => {
+    const username = grantUsername.trim().replace(/^@/, '');
+    if (!username) { setGrantMessage('Укажи Telegram username игрока'); return; }
+    setGrantBusy(true); setGrantMessage('');
+    try {
+      const result = await api('/api/admin/grant-battle-pass', {method:'POST',body:JSON.stringify({username})});
+      setGrantMessage(`Боевой пропуск PRO выдан игроку @${result.username}.`);
+    } catch (error) { setGrantMessage(error.message || 'Не удалось выдать пропуск'); }
+    finally { setGrantBusy(false); }
+  };
+
   const loadBusinesses = useCallback(async () => {
     setBusinessLoading(true); setBusinessError('');
     try {
@@ -1421,6 +1432,10 @@ useEffect(() => {
               <button type="button" className="admin-add-button admin-asset-button" onClick={() => grantAdminAssets('tool')} disabled={grantBusy}>
                 <PlusCircle size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'ВЫДАТЬ ИНСТРУМЕНТ'}
               </button>
+              <label className="admin-field-label">ВЫДАТЬ БОЕВОЙ ПРОПУСК PRO ВЫБРАННОМУ ИГРОКУ</label>
+              <button type="button" className="admin-add-button admin-asset-button" onClick={grantBattlePass} disabled={grantBusy}>
+                <Crown size={17} /> {grantBusy ? 'ОБРАБОТКА…' : 'ВЫДАТЬ ПРОПУСК PRO'}
+              </button>
             </div>
           </section>
 
@@ -1479,9 +1494,9 @@ useEffect(() => {
           <section className="battle-pass-hero">
             <div className="battle-pass-kicker">SEASON 01 · NUMBER HUNTER</div><div className="battle-pass-emblem">🏆</div>
             <h1>ОХОТА ЗА ЛЕГЕНДОЙ</h1><p>Выполняй ежедневные задания, собирай XP и забирай награды каждого уровня.</p>
-            <div className="battle-pass-level-line"><b>УРОВЕНЬ {battlePass?.level || 0} / 20</b><strong>{Number(battlePass?.xp || 0).toLocaleString('ru-RU')} XP</strong></div>
-            <div className="battle-pass-track"><i style={{width:Math.min(100,Number(battlePass?.xp_into_level || 0)/300*100)+'%'}}/></div>
-            <small>{Number(battlePass?.xp_into_level || 0)} / 300 XP до следующего уровня</small>
+            <div className="battle-pass-level-line"><b>УРОВЕНЬ {battlePass?.level || 0} / 100</b><strong>{Number(battlePass?.xp || 0).toLocaleString('ru-RU')} XP</strong></div>
+            <div className="battle-pass-track"><i style={{width:Math.min(100,Number(battlePass?.xp_into_level || 0)/Number(battlePass?.xp_for_next || 1)*100)+'%'}}/></div>
+            <small>{Number(battlePass?.xp_to_next || 0).toLocaleString('ru-RU')} XP до следующего уровня</small>
             <div className={battlePass?.premium?'battle-pass-pro-owned':'battle-pass-pro-lock'}>{battlePass?.premium?'⭐ PRO АКТИВИРОВАН — премиальные награды открыты':'🔒 PRO закрыт — открой премиальную дорожку за 800 ⭐ в магазине'}</div>
           </section>
           <section className="battle-pass-panel">
@@ -1494,12 +1509,12 @@ useEffect(() => {
             {battlePassError && <p className="battle-pass-error">{battlePassError}</p>}
           </section>
           <section className="battle-pass-panel">
-            <div className="battle-pass-section-title"><h2>НАГРАДЫ СЕЗОНА</h2><span>20 УРОВНЕЙ</span></div>
+            <div className="battle-pass-section-title"><h2>НАГРАДЫ СЕЗОНА</h2><span>100 УРОВНЕЙ</span></div>
             <div className="battle-pass-reward-head"><span>УРОВЕНЬ</span><span>БЕСПЛАТНО</span><span>PRO</span></div>
             {(battlePass?.rewards || []).map(item=><div className="battle-pass-reward-row" key={item.level}>
-              <div className="battle-pass-level-number">{item.level}</div>
-              <div className="battle-pass-reward-cell"><b>💵 {money(item.free)}</b><button disabled={item.free_claimed||(battlePass?.level||0)<item.level||!!battlePassBusy} onClick={()=>claimBattlePassLevel(item.level,'free')}>{item.free_claimed?'✓':'ЗАБРАТЬ'}</button></div>
-              <div className="battle-pass-reward-cell premium"><b>💎 {money(item.premium)}</b><button disabled={!battlePass?.premium||item.premium_claimed||(battlePass?.level||0)<item.level||!!battlePassBusy} onClick={()=>claimBattlePassLevel(item.level,'premium')}>{item.premium_claimed?'✓':battlePass?.premium?'ЗАБРАТЬ':'🔒'}</button></div>
+              <div className="battle-pass-level-number" title={Number(item.xp_required).toLocaleString('ru-RU')+' XP'}>{item.level}</div>
+              <div className="battle-pass-reward-cell"><b>{item.free.type==='car'?item.free.icon+' '+item.free.brand+' '+item.free.model:'💵 '+money(item.free.money)}</b><small>{item.free.type==='car'?'Автомобиль · '+money(item.free.car_price):'Награда уровня'}</small><button disabled={item.free_claimed||(battlePass?.level||0)<item.level||!!battlePassBusy} onClick={()=>claimBattlePassLevel(item.level,'free')}>{item.free_claimed?'✓':'ЗАБРАТЬ'}</button></div>
+              <div className="battle-pass-reward-cell premium"><b>{item.premium.type==='car'?item.premium.icon+' '+item.premium.brand+' '+item.premium.model:'💎 '+money(item.premium.money)}</b><small>{item.premium.type==='car'?'Эксклюзивное авто · '+money(item.premium.car_price):'PRO-награда'}</small><button disabled={!battlePass?.premium||item.premium_claimed||(battlePass?.level||0)<item.level||!!battlePassBusy} onClick={()=>claimBattlePassLevel(item.level,'premium')}>{item.premium_claimed?'✓':battlePass?.premium?'ЗАБРАТЬ':'🔒'}</button></div>
             </div>)}
           </section>
           <p className="battle-pass-footnote">XP за задания можно получить один раз в день. Награды уровней забираются отдельно. Премиальная дорожка даёт значительно больше игровой валюты.</p>
@@ -1517,7 +1532,7 @@ useEffect(() => {
           </section>
           <section className="shop-products battle-pass-shop-card">
             <h2>🏆 Боевой пропуск PRO</h2>
-            <div className="shop-product"><div className="shop-product-icon">💎</div><div className="shop-product-info"><b>Охота за легендой — PRO</b><small>Открывает все 20 премиальных наград сезона. Награды намного ценнее бесплатных.</small><strong>800 ⭐</strong></div><button disabled={!!shopBusy||!!game.battle_pass?.premium} onClick={()=>buyShopProduct('battle_pass_pro')}>{game.battle_pass?.premium?'АКТИВЕН':shopBusy==='battle_pass_pro'?'…':'КУПИТЬ'}</button></div>
+            <div className="shop-product"><div className="shop-product-icon">💎</div><div className="shop-product-info"><b>Охота за легендой — PRO</b><small>Открывает все 100 премиальных наград, включая 20 эксклюзивных суперкаров.</small><strong>800 ⭐</strong></div><button disabled={!!shopBusy||!!game.battle_pass?.premium} onClick={()=>buyShopProduct('battle_pass_pro')}>{game.battle_pass?.premium?'АКТИВЕН':shopBusy==='battle_pass_pro'?'…':'КУПИТЬ'}</button></div>
           </section>
           <section className="shop-products">
             <h2>Инструменты работы</h2>
