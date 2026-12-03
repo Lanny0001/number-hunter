@@ -18,7 +18,7 @@ import secrets
 import urllib.request
 import urllib.error
 import uvicorn
-from urllib.parse import parse_qsl, urlencode
+from urllib.parse import parse_qsl, urlencode, quote
 
 
 app = FastAPI(title="NUMBER HUNTER API", version="1.0.0")
@@ -2938,7 +2938,7 @@ def car_photo(make: str, model: str):
                 ]))
                 result = {
                     "found": True,
-                    "image_url": "/api/car-photo/image?title=" + urllib.parse.quote(title, safe=""),
+                    "image_url": "/api/car-photo/image?title=" + quote(title, safe=""),
                     "attribution": attribution or "Фото: Wikimedia Commons",
                     "source_url": info.get("descriptionurl", "")
                 }
