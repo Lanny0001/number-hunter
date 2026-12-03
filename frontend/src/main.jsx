@@ -183,21 +183,66 @@ function LicensePlate({ code, country = 'RU', large = false }) {
 }
 
 const CAR_MAKES = [
-  'Mercedes-Benz', 'Aston Martin', 'Rolls-Royce', 'Land Rover', 'Alfa Romeo',
-  'Volkswagen', 'Chevrolet', 'Lamborghini', 'Mitsubishi', 'Porsche', 'Ferrari',
-  'McLaren', 'Bugatti', 'Koenigsegg', 'Pagani', 'Toyota', 'BMW', 'Mercedes',
-  'Audi', 'Skoda', 'Lexus', 'Nissan', 'Ford', 'Dodge', 'Jeep', 'Cadillac',
-  'Tesla', 'Jaguar', 'Bentley', 'Maserati', 'Honda', 'Hyundai', 'Kia',
-  'Subaru', 'Mazda', 'Volvo', 'Renault', 'Peugeot', 'Lada', 'Dacia'
+  'Mercedes-Benz', 'Mercedes-AMG', 'Aston Martin', 'Rolls-Royce',
+  'Range Rover', 'Land Rover', 'Alfa Romeo', 'Volkswagen', 'Chevrolet',
+  'Lamborghini', 'Mitsubishi', 'Porsche', 'Ferrari', 'McLaren', 'Bugatti',
+  'Koenigsegg', 'Polestar', 'Genesis', 'Citroen', 'Mini', 'Rimac', 'Lotus',
+  'Pagani', 'Toyota', 'BMW', 'Mercedes', 'Audi', 'Skoda', 'Lexus', 'Nissan',
+  'Ford', 'Dodge', 'Jeep', 'Cadillac', 'Tesla', 'Jaguar', 'Bentley',
+  'Maserati', 'Honda', 'Hyundai', 'Subaru', 'Mazda', 'Volvo', 'Renault',
+  'Peugeot', 'Lada', 'UAZ', 'Dacia', 'Kia'
 ];
 
 function getCarPhotoParts(car) {
-  if (car?.brand && car?.model) return { make: String(car.brand).trim(), model: String(car.model).trim() };
+  let make = String(car?.brand || '').trim();
+  let model = String(car?.model || '').trim();
   const name = String(car?.name || '').trim();
-  const make = CAR_MAKES.find(value => name.toLowerCase().startsWith(value.toLowerCase() + ' '));
-  if (make) return { make, model: name.slice(make.length).trim() };
-  const split = name.indexOf(' ');
-  return split > 0 ? { make: name.slice(0, split), model: name.slice(split + 1) } : { make: name, model: '' };
+
+  if (!make || !model) {
+    const matchedMake = CAR_MAKES.find(value => name.toLowerCase().startsWith(value.toLowerCase() + ' '));
+    if (matchedMake) {
+      make = matchedMake;
+      model = name.slice(matchedMake.length).trim();
+    } else if (name.includes(' ')) {
+      [make, ...model] = name.split(' ');
+      model = model.join(' ');
+    } else {
+      make = name || make;
+      model = '';
+    }
+  }
+
+  // Brand aliases used by the Wikidata vehicle resolver.
+  if (make === 'Range Rover') make = 'Land Rover';
+  if (make === 'Mercedes-AMG') make = 'Mercedes-Benz';
+  return { make, model };
+}
+
+function getCarPhotoModelCandidates(model = '') {
+  const clean = String(model).replace(/\\s+/g, ' ').trim();
+  const candidates = [clean];
+  const add = value => {
+    const normalized = String(value || '').trim();
+    if (normalized && !candidates.some(item => item.toLowerCase() === normalized.toLowerCase())) candidates.push(normalized);
+  };
+  // Drop generation codes, trim levels and marketing suffixes when exact lookup misses.
+  add(clean.replace(/\\s+(E\\d{2}|F\\d{2}|G\\d{2}|R\\d{2}|C\\d{2}|W\\d{3})$/i, ''));
+  add(clean.replace(/\\s+(GTI|GT|GTS|Turbo S|Type R|STI|QV|Sport|Vogue|Travel|RS|S|R|Evo)$/i, ''));
+  add(clean.split(' ').slice(0, 2).join(' '));
+  add(clean.split(' ')[0]);
+  const aliases = {
+    'Lancer Evo': 'Lancer Evolution',
+    'GT-R R35': 'GT-R',
+    'Civic Type R': 'Civic',
+    'Giulia QV': 'Giulia',
+    'Vesta Sport': 'Vesta',
+    'Niva Travel': 'Niva',
+    'Golf R': 'Golf',
+    'M3 E46': 'M3',
+    '320i E90': '3 Series'
+  };
+  if (aliases[clean]) add(aliases[clean]);
+  return candidates;
 }
 
 function CarVisual({ car, plate, large = false, compact = false }) {
@@ -206,26 +251,29 @@ function CarVisual({ car, plate, large = false, compact = false }) {
   const [credit, setCredit] = useState('');
   useEffect(() => {
     let active = true;
+    setPhoto('');
     setCredit('');
-    if (!make || !model) {
-      setPhoto('');
-      return () => { active = false; };
-    }
+    if (!make || !model) return () => { active = false; };
 
-    const params = '?make=' + encodeURIComponent(make) + '&model=' + encodeURIComponent(model);
-    // Load the image directly. This does not depend on fetch/CORS or JSON parsing.
-    setPhoto('https://carapi.trustcar.info/getImage' + params);
-
-    // Fetch licence/author metadata separately; image loading continues even if this fails.
-    fetch('https://carapi.trustcar.info/getImage' + params + '&format=json')
-      .then(response => response.ok ? response.json() : null)
-      .then(data => {
-        if (active && data?.found) {
-          setCredit(data.attribution || 'Фото: Wikimedia Commons');
+    const loadPhoto = async () => {
+      for (const candidate of getCarPhotoModelCandidates(model)) {
+        if (!active) return;
+        const params = '?make=' + encodeURIComponent(make) + '&model=' + encodeURIComponent(candidate) + '&format=json';
+        try {
+          const response = await fetch('https://carapi.trustcar.info/getImage' + params);
+          if (!response.ok) continue;
+          const data = await response.json();
+          if (active && data?.found && data.image_url) {
+            setPhoto(data.image_url);
+            setCredit(data.attribution || 'Фото: Wikimedia Commons');
+            return;
+          }
+        } catch (error) {
+          // Continue with simpler model names if the exact lookup fails.
         }
-      })
-      .catch(() => {});
-
+      }
+    };
+    loadPhoto();
     return () => { active = false; };
   }, [make, model]);
 
