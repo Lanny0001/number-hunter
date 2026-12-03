@@ -261,38 +261,65 @@ function CarVisual({ car, plate, large = false, compact = false }) {
   const suv = /suv|range rover|defender|urus|cayenne|gle|x[0-9]|q[0-9]|niva|patrol|land cruiser|tucson|sportage|duster/i.test(name);
   const hatch = /golf|gti|golf r|mini|polo|fiesta|focus|civic|megane|clio|vesta|lada/i.test(name);
   const exotic = /ferrari|lamborghini|mclaren|bugatti|koenigsegg|pagani|huracan|aventador|chiron|jesko|720s|sf90|bolide|regera|huayra|valkyrie/i.test(name);
-  const coupe = exotic || /911|cayman|supra|corvette|mustang|challenger|amg gt|aston martin|continental gt|r8|m4|m3/i.test(name);
-  const tall = suv ? 1 : 0;
+  const porsche = /porsche|911|cayman|boxster|macan/i.test(name);
+  const bmw = /bmw|m[234568]|x[1-7]/i.test(name);
+  const mercedes = /mercedes|amg|maybach/i.test(name);
+  const audi = /audi|r8/i.test(name);
+  const lambo = /lamborghini|huracan|aventador|urus/i.test(name);
+  const pickup = /ram 1500|f-150|ranger|hilux|tacoma|pickup/i.test(name);
+  const coupe = exotic || porsche || /supra|corvette|mustang|challenger|amg gt|aston martin|continental gt|r8|m4|m3/i.test(name);
   const roof = suv
-    ? 'M174 139 L205 82 Q216 67 246 65 L386 65 Q415 68 438 103 L470 139 Z'
-    : hatch
-      ? 'M176 143 L211 91 Q227 76 252 76 L375 76 Q405 78 429 119 L448 143 Z'
-      : coupe
-        ? 'M174 145 L230 111 Q256 91 292 91 L374 91 Q408 93 435 130 L453 145 Z'
-        : 'M172 143 L215 94 Q233 78 263 78 L378 78 Q407 80 433 119 L453 143 Z';
-  const body = suv
-    ? 'M108 171 Q126 145 171 140 L470 140 Q508 143 535 177 L550 207 Q552 222 532 228 L101 228 Q83 222 91 203Z'
-    : hatch
-      ? 'M111 178 Q132 148 177 144 L448 144 Q492 147 522 181 L540 207 Q542 220 522 225 L105 225 Q88 220 94 204Z'
-      : coupe
-        ? 'M105 181 Q132 153 184 146 L460 146 Q504 151 532 181 L550 207 Q552 221 530 226 L98 226 Q82 219 91 202Z'
-        : 'M105 180 Q129 151 181 144 L466 144 Q506 148 536 181 L550 207 Q552 221 530 226 L98 226 Q82 219 91 202Z';
-  const glass = suv
-    ? 'M218 84 L267 82 L267 133 L183 133Z M280 82 L383 82 L421 133 L280 133Z'
-    : hatch
-      ? 'M225 94 L264 82 L270 137 L195 137Z M281 82 L374 82 L411 137 L281 137Z'
-      : coupe
-        ? 'M246 112 L289 96 L293 139 L215 139Z M305 96 L372 96 L414 139 L305 139Z'
-        : 'M235 101 L272 83 L278 139 L205 139Z M291 83 L376 83 L416 139 L291 139Z';
+    ? 'M166 139 L191 73 Q202 58 234 58 L392 58 Q426 61 448 101 L476 139 Z'
+    : porsche
+      ? 'M174 145 Q207 100 252 91 Q298 80 372 91 Q416 99 450 145 Z'
+      : lambo
+        ? 'M165 147 L225 111 L279 87 L389 87 L456 147 Z'
+        : exotic
+          ? 'M168 147 L224 116 Q257 88 300 88 L382 88 Q421 95 456 147 Z'
+          : hatch
+            ? 'M176 143 L211 91 Q227 76 252 76 L375 76 Q405 78 429 119 L448 143 Z'
+            : coupe
+              ? 'M174 145 L230 111 Q256 91 292 91 L374 91 Q408 93 435 130 L453 145 Z'
+              : 'M172 143 L215 94 Q233 78 263 78 L378 78 Q407 80 433 119 L453 143 Z';
+  const body = pickup
+    ? 'M78 164 L170 143 L477 143 Q520 147 548 179 L565 215 L565 235 L75 235 L75 208Z'
+    : suv
+      ? 'M91 166 Q111 137 164 137 L475 137 Q518 140 545 178 L558 216 Q558 232 535 237 L88 237 Q70 230 78 204Z'
+      : porsche
+        ? 'M88 184 Q111 157 166 149 Q220 137 276 145 L461 145 Q518 150 548 184 L555 207 Q553 224 529 228 L102 228 Q79 222 81 204Z'
+        : lambo
+          ? 'M83 183 L147 157 L205 147 L475 147 L535 181 L557 211 L541 228 L93 228 L75 209Z'
+          : exotic
+            ? 'M91 182 Q132 151 192 145 L463 145 Q516 150 545 182 L557 207 L540 226 L95 226 Q78 219 82 202Z'
+            : hatch
+              ? 'M111 178 Q132 148 177 144 L448 144 Q492 147 522 181 L540 207 Q542 220 522 225 L105 225 Q88 220 94 204Z'
+              : 'M105 180 Q129 151 181 144 L466 144 Q506 148 536 181 L550 207 Q552 221 530 226 L98 226 Q82 219 91 202Z';
+  const glass = suv || pickup
+    ? 'M205 75 L258 73 L258 132 L168 132Z M272 73 L390 73 L430 132 L272 132Z'
+    : porsche
+      ? 'M231 112 Q266 91 301 94 L371 96 Q406 103 424 141 L231 141Z'
+      : lambo
+        ? 'M237 116 L286 91 L377 91 L414 141 L237 141Z'
+        : exotic
+          ? 'M231 116 L278 94 L373 94 L414 141 L231 141Z'
+          : hatch
+            ? 'M225 94 L264 82 L270 137 L195 137Z M281 82 L374 82 L411 137 L281 137Z'
+            : coupe
+              ? 'M246 112 L289 96 L293 139 L215 139Z M305 96 L372 96 L414 139 L305 139Z'
+              : 'M235 101 L272 83 L278 139 L205 139Z M291 83 L376 83 L416 139 L291 139Z';
   const wheelY = suv ? 220 : 218;
   const wheelR = suv ? 38 : 35;
-  const grille = /bmw|mini/.test(brand)
-    ? <><rect x="287" y="178" width="25" height="28" rx="8" fill="#080d12" stroke="#9eabb8" strokeWidth="2"/><rect x="316" y="178" width="25" height="28" rx="8" fill="#080d12" stroke="#9eabb8" strokeWidth="2"/><path d="M296 181V202 M304 181V202 M325 181V202 M333 181V202" stroke="#9ba8b5" strokeWidth="2"/></>
-    : /audi/.test(brand)
-      ? <><rect x="291" y="177" width="48" height="30" rx="5" fill="#080d12" stroke="#aab5bf" strokeWidth="2"/><path d="M298 181V203 M306 181V203 M314 181V203 M322 181V203 M330 181V203" stroke="#8794a2" strokeWidth="2"/></>
-      : /lamborghini|ferrari|mclaren|bugatti|porsche|koenigsegg|pagani/.test(brand)
-        ? <path d="M278 181 L362 181 L351 207 L289 207Z" fill="#080d12" stroke="#aab5bf" strokeOpacity=".7" strokeWidth="2"/>
-        : <path d="M280 181 L359 181 L350 207 L290 207Z" fill="#101820" stroke="#9aa7b5" strokeOpacity=".6" strokeWidth="2"/>;
+  const grille = bmw
+    ? <><path d="M286 177 Q300 172 310 179 L308 207 L286 207Z M316 179 Q328 172 341 177 L341 207 L318 207Z" fill="#070b10" stroke="#aab7c4" strokeWidth="2"/><path d="M294 180V204 M301 179V204 M324 179V204 M332 180V204" stroke="#8d9aa8" strokeWidth="2"/></>
+    : audi
+      ? <><path d="M279 176 L362 176 L352 210 L289 210Z" fill="#080d12" stroke="#b3bfca" strokeWidth="2"/><path d="M289 181H353 M287 188H355 M287 195H354 M290 202H351" stroke="#566575" strokeWidth="2"/></>
+      : mercedes
+        ? <><path d="M280 177 L360 177 L350 210 L290 210Z" fill="#101820" stroke="#b9c5d0" strokeWidth="2"/><circle cx="320" cy="189" r="10" fill="none" stroke="#d7e2eb" strokeWidth="2"/><path d="M320 179V199 M311 194L320 189L329 194" stroke="#d7e2eb" strokeWidth="2"/></>
+        : porsche
+          ? <><path d="M288 180 Q320 172 352 180 L344 207 Q320 213 296 207Z" fill="#101820" stroke="#d1d9e1" strokeWidth="2"/><path d="M300 184 Q320 180 340 184" stroke="#8493a2" strokeWidth="3"/></>
+          : lambo
+            ? <path d="M266 178 L374 178 L350 211 L290 211Z" fill="#080d12" stroke="#d6e0e9" strokeWidth="2"/>
+            : <path d="M280 181 L359 181 L350 207 L290 207Z" fill="#101820" stroke="#9aa7b5" strokeOpacity=".6" strokeWidth="2"/>;
   const sid = String(seed);
   return (
     <div className={'car-visual ' + (large ? 'car-visual-large ' : '') + (compact ? 'car-visual-compact ' : '') + 'car-art-wrap'}>
