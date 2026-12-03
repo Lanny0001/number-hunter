@@ -4428,7 +4428,10 @@ footer span {
 
 /* Custom studio-rendered vehicle artwork (offline, no external photo API) */
 .car-art-wrap { background: #101923; }
-.car-art { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.car-art { position:absolute; inset:0; width:100%; height:100%; display:block; overflow:visible; filter: drop-shadow(0 10px 12px rgba(0,0,0,.28)); }
+.car-art-wrap { isolation:isolate; background:radial-gradient(ellipse at 50% 78%, #354456 0%, #17212d 52%, #090e14 100%); }
+.car-art-wrap::after { content:""; position:absolute; inset:auto 8% 10% 8%; height:1px; background:linear-gradient(90deg,transparent,#d8e6f4aa,transparent); box-shadow:0 0 18px 5px #b8d7f022; pointer-events:none; }
+.car-art-wrap.car-visual-compact .car-art { filter:drop-shadow(0 4px 5px rgba(0,0,0,.3)); }
 .car-art-wrap .car-visual-mounted-plate { z-index:4; bottom:31px; }
 .car-art-wrap.car-visual-large .car-visual-mounted-plate { bottom:38px; }
 .car-art-wrap.car-visual-compact .car-visual-mounted-plate { bottom:9px; transform:scale(.72); transform-origin:center bottom; }
