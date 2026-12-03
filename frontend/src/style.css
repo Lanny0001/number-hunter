@@ -4332,3 +4332,48 @@ footer span {
 .clicker-target:active{transform:translate(-50%,-46%) scale(.96);box-shadow:0 3px 0 #9c5c1c,0 0 24px rgba(255,171,48,.5)}
 .clicker-target:disabled{opacity:.55}
 @keyframes clicker-pulse{from{filter:brightness(1)}to{filter:brightness(1.12)}}
+
+
+/* BATTLE PASS — season one */
+.battle-pass-screen{max-width:760px;margin:0 auto;padding:12px 0 30px}
+.battle-pass-hero{position:relative;overflow:hidden;padding:23px 19px;margin-bottom:13px;border:1px solid rgba(220,184,105,.28);border-radius:23px;background:radial-gradient(circle at 90% 5%,rgba(229,183,91,.22),transparent 42%),linear-gradient(145deg,#302b24,#171d2b 75%);box-shadow:0 15px 34px rgba(0,0,0,.2)}
+.battle-pass-kicker{color:#e5c785;font-size:9px;font-weight:950;letter-spacing:1.6px}
+.battle-pass-emblem{display:grid;place-items:center;width:57px;height:57px;margin:16px 0 12px;border:1px solid rgba(240,205,132,.3);border-radius:18px;background:rgba(222,177,91,.13);font-size:30px}
+.battle-pass-hero h1{margin:0 0 8px;color:#ffedc5;font-size:24px;letter-spacing:-.7px}
+.battle-pass-hero p{margin:0;color:#b8bdc9;font-size:11px;line-height:1.5}
+.battle-pass-level-line{display:flex;justify-content:space-between;gap:10px;margin:20px 0 9px;color:#f0dfb8;font-size:11px}
+.battle-pass-level-line strong{color:#ffe0a0}
+.battle-pass-track,.battle-pass-task-meter{height:8px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.1)}
+.battle-pass-track i,.battle-pass-task-meter i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#c99445,#ffe3a2);transition:width .25s}
+.battle-pass-hero>small{display:block;margin-top:8px;color:#a8aeba;font-size:9px}
+.battle-pass-pro-lock,.battle-pass-pro-owned{margin-top:16px;padding:11px;border:1px solid rgba(220,184,105,.22);border-radius:12px;color:#e7ca8e;background:rgba(220,184,105,.08);font-size:10px;font-weight:850;line-height:1.45}
+.battle-pass-pro-owned{border-color:rgba(103,218,157,.25);color:#9ce8bd;background:rgba(63,166,112,.1)}
+.battle-pass-panel{margin:13px 0;padding:15px;border:1px solid rgba(153,177,211,.14);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.02))}
+.battle-pass-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.battle-pass-section-title h2{margin:0;color:#eaf0fa;font-size:12px;letter-spacing:.5px}
+.battle-pass-section-title span{color:#91a4bc;font-size:8px;font-weight:850;text-align:right}
+.battle-pass-task{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid rgba(255,255,255,.07)}
+.battle-pass-task-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.06);font-size:20px}
+.battle-pass-task-info{flex:1;min-width:0}
+.battle-pass-task-info>b{display:block;color:#eaf0fa;font-size:10px}
+.battle-pass-task-info>small{display:block;margin:4px 0 7px;color:#92a3b8;font-size:9px}
+.battle-pass-task-meter{height:5px}
+.battle-pass-task-meter i{background:linear-gradient(90deg,#63b7ed,#9be2ff)}
+.battle-pass-task-info em{display:block;margin-top:4px;color:#7f93aa;font-size:8px;font-style:normal}
+.battle-pass-task-action{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.battle-pass-task-action strong{color:#9ce8bd;font-size:10px}
+.battle-pass-task-action button,.battle-pass-reward-cell button{min-height:29px;padding:0 9px;border:1px solid rgba(111,207,157,.28);border-radius:9px;color:#a9efc8;background:rgba(58,157,107,.13);font-size:8px;font-weight:950}
+.battle-pass-task-action button:disabled,.battle-pass-reward-cell button:disabled{opacity:.42}
+.battle-pass-reward-head,.battle-pass-reward-row{display:grid;grid-template-columns:48px 1fr 1fr;gap:7px;align-items:center}
+.battle-pass-reward-head{padding:0 0 9px;color:#8395ab;font-size:8px;font-weight:900;text-align:center}
+.battle-pass-reward-row{padding:9px 0;border-top:1px solid rgba(255,255,255,.07)}
+.battle-pass-level-number{display:grid;place-items:center;width:32px;height:32px;border:1px solid rgba(215,182,112,.2);border-radius:10px;color:#f1d59d;background:rgba(210,169,91,.08);font-size:11px;font-weight:950}
+.battle-pass-reward-cell{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.battle-pass-reward-cell>b{color:#dce8f8;font-size:9px;white-space:nowrap}
+.battle-pass-reward-cell.premium{padding:7px 3px;border:1px solid rgba(220,184,105,.16);border-radius:10px;background:rgba(220,184,105,.045)}
+.battle-pass-reward-cell.premium>b{color:#f2d394}
+.battle-pass-reward-cell.premium button{border-color:rgba(220,184,105,.3);color:#f1d59d;background:rgba(220,184,105,.1)}
+.battle-pass-footnote{margin:12px 4px;color:#8495aa;font-size:9px;line-height:1.5}
+.battle-pass-error{color:#ffaaa6;font-size:10px}
+.battle-pass-shop-card{margin-bottom:12px;border-color:rgba(220,184,105,.25);background:linear-gradient(145deg,rgba(200,158,76,.1),rgba(255,255,255,.02))}
+@media(max-width:370px){.battle-pass-panel{padding:12px}.battle-pass-reward-head,.battle-pass-reward-row{grid-template-columns:36px 1fr 1fr;gap:4px}.battle-pass-reward-cell>b{font-size:8px}.battle-pass-task{gap:7px}.battle-pass-task-icon{flex-basis:32px;width:32px;height:32px}}
