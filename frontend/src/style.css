@@ -4424,3 +4424,13 @@ footer span {
 .battle-pass-error{color:#ffaaa6;font-size:10px}
 .battle-pass-shop-card{margin-bottom:12px;border-color:rgba(220,184,105,.25);background:linear-gradient(145deg,rgba(200,158,76,.1),rgba(255,255,255,.02))}
 @media(max-width:370px){.battle-pass-panel{padding:12px}.battle-pass-reward-head,.battle-pass-reward-row{grid-template-columns:36px 1fr 1fr;gap:4px}.battle-pass-reward-cell>b{font-size:8px}.battle-pass-task{gap:7px}.battle-pass-task-icon{flex-basis:32px;width:32px;height:32px}}
+
+
+/* Custom studio-rendered vehicle artwork (offline, no external photo API) */
+.car-art-wrap { background: #101923; }
+.car-art { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.car-art-wrap .car-visual-mounted-plate { z-index:4; bottom:31px; }
+.car-art-wrap.car-visual-large .car-visual-mounted-plate { bottom:38px; }
+.car-art-wrap.car-visual-compact .car-visual-mounted-plate { bottom:9px; transform:scale(.72); transform-origin:center bottom; }
+.car-art-wrap .car-visual-caption { display:none; }
+.car-art-wrap.car-visual-compact .car-art { min-height:62px; }
