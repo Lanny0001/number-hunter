@@ -374,7 +374,7 @@ const [familyLeaderboardLoading, setFamilyLeaderboardLoading] = useState(false);
     try {
       const result = await api('/api/battle-pass/claim-level', {method:'POST',body:JSON.stringify({level,track})});
       setBattlePass(result.battle_pass); if (result.game_state) setGame(result.game_state);
-      setNotice(`Награда уровня ${level}: +${money(result.reward)}`);
+      setNotice(result.reward?.type === 'car' ? `Уровень ${level}: получен автомобиль ${result.reward.brand} ${result.reward.model} и ${money(result.reward.money)}!` : `Награда уровня ${level}: +${money(result.reward?.money ?? result.reward)}`);
     } catch (error) { setBattlePassError(error.message || 'Не удалось забрать награду'); }
     finally { setBattlePassBusy(''); }
   };
