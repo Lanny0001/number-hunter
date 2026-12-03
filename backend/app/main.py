@@ -2393,7 +2393,8 @@ SHOP_PRODUCTS = {
     "tool_4": {"title":"Инструмент IV — эксперт","description":"Постоянный доход 5 000 ₽ за задание. Интервал 14 секунд.","stars":350,"kind":"tool","level":4},
     "luck_2": {"title":"Зелье удачи ×2","description":"Удваивает шансы редких номеров на 1 час.","stars":150,"kind":"luck","multiplier":2},
     "luck_3": {"title":"Зелье удачи ×3","description":"Утраивает шансы редких номеров на 1 час.","stars":250,"kind":"luck","multiplier":3},
-    "mining_2": {"title":"Зелье добычи ×2","description":"Удваивает заработок за работу на 1 час.","stars":350,"kind":"mining","multiplier":2}
+    "mining_2": {"title":"Зелье добычи ×2","description":"Удваивает заработок за работу на 1 час.","stars":350,"kind":"mining","multiplier":2},
+    "battle_pass_pro": {"title":"Боевой пропуск PRO","description":"Открывает премиальную дорожку наград сезона Охота за легендой.","stars":800,"kind":"battle_pass"}
 }
 
 class WorkAnswerRequest(BaseModel):
@@ -2548,6 +2549,115 @@ def claim_work_reward(request: WorkAnswerRequest, telegram_id: int = Depends(get
                 "mining_active":mining_active}
 
 
+
+# --------------------------------------------------
+# BATTLE PASS: СЕЗОН «ОХОТА ЗА ЛЕГЕНДОЙ»
+# --------------------------------------------------
+BATTLE_PASS_LEVEL_XP = 300
+BATTLE_PASS_TASKS = [
+    {"id":"login","title":"Зайди в игру","description":"Открой боевой пропуск сегодня","goal":1,"xp":50},
+    {"id":"spins","title":"Охотник за номерами","description":"Сделай 3 прокрутки номеров","goal":3,"xp":100},
+    {"id":"work","title":"На заработках","description":"Заверши 1 раунд кликера","goal":1,"xp":100},
+    {"id":"clicks","title":"Быстрые пальцы","description":"Сделай 20 кликов в кликере","goal":20,"xp":150},
+]
+BATTLE_PASS_REWARDS = [
+    (100000, 500000), (150000, 750000), (200000, 1000000), (250000, 1500000),
+    (300000, 2000000), (350000, 2500000), (400000, 3000000), (450000, 3500000),
+    (500000, 4000000), (600000, 5000000), (650000, 6000000), (700000, 7000000),
+    (750000, 8000000), (800000, 9000000), (900000, 10000000), (1000000, 12000000),
+    (1100000, 14000000), (1200000, 16000000), (1400000, 18000000), (2000000, 25000000),
+]
+
+def battle_pass_day(state):
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    daily = state.get("battle_pass_daily")
+    if not isinstance(daily, dict) or daily.get("date") != today:
+        daily = {"date":today,"progress":{"login":1,"spins":0,"work":0,"clicks":0},"claimed":[]}
+        state["battle_pass_daily"] = daily
+    daily.setdefault("progress", {}).setdefault("login", 1)
+    return daily
+
+def battle_pass_payload(state):
+    bp = state.setdefault("battle_pass", {"xp":0,"premium":False,"claimed_levels":[]})
+    daily = battle_pass_day(state)
+    xp = max(0, int(bp.get("xp",0)))
+    level = min(20, xp // BATTLE_PASS_LEVEL_XP)
+    return {
+        "xp":xp,"level":level,"xp_into_level":xp % BATTLE_PASS_LEVEL_XP,
+        "xp_per_level":BATTLE_PASS_LEVEL_XP,"premium":bool(bp.get("premium",False)),
+        "daily_date":daily["date"],
+        "tasks":[{**task,"progress":min(task["goal"],int(daily["progress"].get(task["id"],0))),
+                  "claimed":task["id"] in daily.get("claimed",[])} for task in BATTLE_PASS_TASKS],
+        "rewards":[{"level":i+1,"free":free,"premium":paid,
+                    "free_claimed":i+1 in bp.get("claimed_levels",[]),
+                    "premium_claimed":i+1 in bp.get("claimed_premium_levels",[])}
+                   for i,(free,paid) in enumerate(BATTLE_PASS_REWARDS)]
+    }
+
+@app.get("/api/battle-pass")
+def get_battle_pass(telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+        payload = battle_pass_payload(state)
+        save_state(db, telegram_id, state)
+        db.commit()
+        return payload
+
+class BattlePassClaimRequest(BaseModel):
+    task_id: str = Field(min_length=1, max_length=20)
+
+@app.post("/api/battle-pass/claim-task")
+def claim_battle_pass_task(request: BattlePassClaimRequest, telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+        daily = battle_pass_day(state)
+        task = next((x for x in BATTLE_PASS_TASKS if x["id"] == request.task_id), None)
+        if not task:
+            raise HTTPException(status_code=404, detail="Задание не найдено")
+        if request.task_id in daily["claimed"]:
+            raise HTTPException(status_code=400, detail="Награда за задание уже получена")
+        progress = int(daily["progress"].get(request.task_id,0))
+        if progress < task["goal"]:
+            raise HTTPException(status_code=400, detail="Задание ещё не выполнено")
+        bp = state.setdefault("battle_pass", {"xp":0,"premium":False,"claimed_levels":[]})
+        bp["xp"] = int(bp.get("xp",0)) + int(task["xp"])
+        daily["claimed"].append(request.task_id)
+        save_state(db, telegram_id, state)
+        db.commit()
+        return {"ok":True,"xp_added":task["xp"],"battle_pass":battle_pass_payload(state),"game_state":state}
+
+class BattlePassLevelRequest(BaseModel):
+    level: int = Field(ge=1, le=20)
+    track: str = Field(pattern="^(free|premium)$")
+
+@app.post("/api/battle-pass/claim-level")
+def claim_battle_pass_level(request: BattlePassLevelRequest, telegram_id: int = Depends(get_current_player)):
+    with closing(get_db()) as db:
+        db.execute("BEGIN IMMEDIATE")
+        player = ensure_player(db, telegram_id)
+        state = read_state(player)
+        bp = state.setdefault("battle_pass", {"xp":0,"premium":False,"claimed_levels":[]})
+        if int(bp.get("xp",0)) < request.level * BATTLE_PASS_LEVEL_XP:
+            raise HTTPException(status_code=400, detail="Недостаточно XP для этого уровня")
+        if request.track == "premium" and not bp.get("premium"):
+            raise HTTPException(status_code=403, detail="Сначала купи Боевой пропуск PRO")
+        key = "claimed_levels" if request.track == "free" else "claimed_premium_levels"
+        claimed = bp.setdefault(key,[])
+        if request.level in claimed:
+            raise HTTPException(status_code=400, detail="Эта награда уже получена")
+        free_reward, premium_reward = BATTLE_PASS_REWARDS[request.level-1]
+        reward = free_reward if request.track == "free" else premium_reward
+        state["balance"] = int(state.get("balance",0)) + reward
+        claimed.append(request.level)
+        save_state(db, telegram_id, state)
+        db.commit()
+        return {"ok":True,"reward":reward,"track":request.track,"game_state":state,"battle_pass":battle_pass_payload(state)}
+
+
 @app.post("/api/shop/invoice")
 def create_shop_invoice(request: ShopInvoiceRequest, telegram_id: int = Depends(get_current_player)):
     product = SHOP_PRODUCTS.get(request.product_id)
@@ -2651,6 +2761,8 @@ async def telegram_stars_webhook(request: Request):
                     elif product["kind"]=="mining":
                         shop["mining_until"] = max(now,int(shop.get("mining_until",0))) + 3600
                         shop["mining_multiplier"] = 2
+                    elif product["kind"]=="battle_pass":
+                        state.setdefault("battle_pass", {"xp":0,"claimed_levels":[]})["premium"] = True
                     state["donation_balance"] = int(state.get("donation_balance",0)) + int(order["stars"])
                     shop["total_stars_spent"] = int(shop.get("total_stars_spent",0)) + int(order["stars"])
                     save_state(db,payer_id,state)
