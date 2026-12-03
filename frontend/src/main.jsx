@@ -213,8 +213,14 @@ function getCarPhotoParts(car) {
   }
 
   // Brand aliases used by the Wikidata vehicle resolver.
-  if (make === 'Range Rover') make = 'Land Rover';
-  if (make === 'Mercedes-AMG') make = 'Mercedes-Benz';
+  if (make === 'Range Rover') {
+    make = 'Land Rover';
+    model = 'Range Rover ' + model;
+  }
+  if (make === 'Mercedes-AMG') {
+    make = 'Mercedes-Benz';
+    model = 'AMG ' + model;
+  }
   return { make, model };
 }
 
