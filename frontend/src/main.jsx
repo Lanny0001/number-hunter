@@ -1501,10 +1501,10 @@ useEffect(() => {
           </section>
           <section className="battle-pass-panel">
             <div className="battle-pass-section-title"><h2>ЕЖЕДНЕВНЫЕ ЗАДАНИЯ</h2><span>ОБНОВЛЯЮТСЯ КАЖДЫЙ ДЕНЬ</span></div>
-            {(battlePass?.tasks || []).map(task => <div className="battle-pass-task" key={task.id}>
-              <div className="battle-pass-task-icon">{task.id==='login'?'📅':task.id==='spins'?'🎰':task.id==='work'?'💼':'👆'}</div>
-              <div className="battle-pass-task-info"><b>{task.title}</b><small>{task.description}</small><div className="battle-pass-task-meter"><i style={{width:Math.min(100,task.progress/task.goal*100)+'%'}}/></div><em>{task.progress} / {task.goal}</em></div>
-              <div className="battle-pass-task-action"><strong>+{task.xp} XP</strong><button disabled={task.claimed||task.progress<task.goal||!!battlePassBusy} onClick={()=>claimBattlePassTask(task.id)}>{task.claimed?'ГОТОВО':task.progress>=task.goal?'ЗАБРАТЬ':'В ПРОЦЕССЕ'}</button></div>
+            {(battlePass?.tasks || []).map(task => <div className={`battle-pass-task ${task.premium?'battle-pass-task-pro':''}`} key={task.id}>
+              <div className="battle-pass-task-icon">{task.premium?'💎':task.id==='login'?'📅':task.id.includes('spins')?'🎰':task.id.includes('work')?'💼':'👆'}</div>
+              <div className="battle-pass-task-info"><b>{task.title} {task.premium&&<span className="battle-pass-task-pro-label">PRO</span>}</b><small>{task.description}</small><div className="battle-pass-task-meter"><i style={{width:Math.min(100,task.progress/task.goal*100)+'%'}}/></div><em>{task.progress} / {task.goal}</em></div>
+              <div className="battle-pass-task-action"><strong>+{task.xp} XP</strong><button disabled={(task.premium&&!battlePass?.premium)||task.claimed||task.progress<task.goal||!!battlePassBusy} onClick={()=>claimBattlePassTask(task.id)}>{task.claimed?'ГОТОВО':task.premium&&!battlePass?.premium?'🔒 PRO':task.progress>=task.goal?'ЗАБРАТЬ':'В ПРОЦЕССЕ'}</button></div>
             </div>)}
             {battlePassError && <p className="battle-pass-error">{battlePassError}</p>}
           </section>
