@@ -214,13 +214,22 @@ function CarVisual({ car, plate, large = false, compact = false }) {
       if (active && data?.found && data.image_url) {
         setPhoto(data.image_url);
         setCredit(data.attribution || 'Фото: Wikimedia Commons');
+      } else if (active) {
+        setPhoto('');
       }
-    }).catch(() => {});
+    }).catch(() => {
+      // If the metadata request is blocked by the in-app browser,
+      // load the image endpoint directly (no JavaScript CORS read needed).
+      if (active) {
+        setPhoto('https://carapi.trustcar.info/getImage?make=' + encodeURIComponent(make) + '&model=' + encodeURIComponent(model));
+        setCredit('Фото: Wikimedia Commons');
+      }
+    });
     return () => { active = false; };
   }, [make, model]);
   return (
     <div className={`car-visual ${large ? 'car-visual-large' : ''} ${compact ? 'car-visual-compact' : ''} ${photo ? 'has-photo' : ''}`}>
-      {photo && <img className="car-visual-photo" src={photo} alt={`${make} ${model}`} loading="lazy" />}
+      {photo && <img className="car-visual-photo" src={photo} alt={`${make} ${model}`} loading="lazy" onError={() => { setPhoto(''); setCredit(''); }} />}
       <div className="car-visual-glow" />
       <div className="car-visual-top">
         <div className="car-visual-roof" />
