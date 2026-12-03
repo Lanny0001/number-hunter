@@ -2668,6 +2668,8 @@ def create_shop_invoice(request: ShopInvoiceRequest, telegram_id: int = Depends(
         player = ensure_player(db,telegram_id)
         state = read_state(player)
         shop = state.setdefault("shop",{})
+        if product["kind"] == "battle_pass" and state.get("battle_pass", {}).get("premium"):
+            raise HTTPException(status_code=400,detail="Боевой пропуск PRO уже активирован")
         if product["kind"] == "tool" and int(product["level"]) != int(shop.get("tool_level",0)) + 1:
             raise HTTPException(status_code=400,detail="Инструменты покупаются по порядку: сначала предыдущий уровень")
         pending = db.execute(
